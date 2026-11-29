@@ -30,7 +30,10 @@ const {
   getScanIntervalMinutes,
   getCorsConfig,
   isAuthEnabled,
-  getAuthConfig
+  getAuthConfig,
+  getReadingOrdersIntervalDays,
+  getReadingOrdersMode,
+  getTaggerServiceUrl
 } = require('./server/config');
 
 const { log } = require('./server/logger');
@@ -39,6 +42,7 @@ const { loadSettings } = require('./server/settings');
 const { scanLibrary, scheduleNextScan } = require('./server/services/library');
 const { scheduleCtRun } = require('./server/services/tagger');
 const { scheduleRetentionSweep } = require('./server/services/log-retention');
+const { scheduleStoryArcsSync } = require('./server/services/story-arcs-sync-scheduler');
 const { startTaggerWorker } = require('./server/services/tagger-process');
 const guidedReader = require('./server/services/guided-reader');
 
@@ -207,6 +211,12 @@ const dbReady = initializeDatabase();
 
   scheduleCtRun();
   scheduleRetentionSweep(24);
+  scheduleStoryArcsSync({
+    getIntervalDays: getReadingOrdersIntervalDays,
+    getMode: getReadingOrdersMode,
+    getTaggerBaseUrl: () => getTaggerServiceUrl() || process.env.TAGGER_SERVICE_URL || 'http://127.0.0.1:5000',
+    log
+  });
   await guidedReader.initialize();
 
   (async () => {

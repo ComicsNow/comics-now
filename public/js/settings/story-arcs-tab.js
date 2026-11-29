@@ -262,7 +262,8 @@ export function initStoryArcsTab() {
       const readingOrdersMode = modeSelect ? modeSelect.value : 'both';
 
       try {
-        const res = await fetch(`${global.API_BASE_URL}/api/v1/settings`, {
+        // Dedicated partial-update endpoint: never resets unrelated settings.
+        const res = await fetch(`${global.API_BASE_URL}/api/v1/settings/story-arcs`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ readingOrdersIntervalDays, readingOrdersMode })

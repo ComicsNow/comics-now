@@ -807,7 +807,6 @@ exports[`Tailwind class inventory (public/**/*.{html,js}) snapshots the sorted u
   "ring-1",
   "ring-2",
   "ring-amber-400",
-  "ring-amber-500",
   "ring-blue-500/30",
   "ring-green-500",
   "ring-white/10",

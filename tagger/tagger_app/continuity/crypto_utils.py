@@ -14,6 +14,19 @@ if not (REPO_ROOT / "comics-now.db").exists() and (Path(__file__).resolve().pare
 
 DEFAULT_SECRET = REPO_ROOT / "data" / ".app_secret"
 DEFAULT_CONFIG = REPO_ROOT / "config.json"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite"
+_DEPRECATED_GEMINI_MODELS = {
+    "gemini-flash-lite-latest",
+    "models/gemini-flash-lite-latest",
+}
+
+
+def normalize_gemini_model(model: str | None) -> str:
+    """Normalize Gemini model identifier, replacing deprecated aliases."""
+    cleaned = str(model).strip() if model else ""
+    if not cleaned or cleaned in _DEPRECATED_GEMINI_MODELS:
+        return DEFAULT_GEMINI_MODEL
+    return cleaned
 
 
 def decrypt_secret(enc_str: str, secret_file: Path | str = DEFAULT_SECRET) -> str:
@@ -53,12 +66,14 @@ def load_continuity_gemini_config(config_path: Path | str = DEFAULT_CONFIG) -> D
     raw_key = os.environ.get("GEMINI_API_KEY") or cfg.get("geminiApiKey", "")
     secret_path = p.parent / "data" / ".app_secret" if (p.parent / "data" / ".app_secret").exists() else DEFAULT_SECRET
     decrypted_key = decrypt_secret(raw_key, secret_path)
-    model = os.environ.get("GEMINI_MODEL") or cfg.get("geminiModel", "gemini-3.1-flash-lite")
+    model = normalize_gemini_model(
+        os.environ.get("GEMINI_MODEL") or cfg.get("geminiModel", DEFAULT_GEMINI_MODEL)
+    )
     storage_mode = cfg.get("metadata_storage", "sidecar")
 
     return {
         "api_key": str(decrypted_key).strip(),
-        "model": str(model).strip() or "gemini-3.1-flash-lite",
+        "model": model,
         "metadata_storage": str(storage_mode).strip().lower() or "sidecar",
     }
 

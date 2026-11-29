@@ -915,11 +915,11 @@
             </div>
             <div class="flex items-center">
               <div class="w-full p-2.5 bg-gray-900/60 rounded-lg border border-gray-700/50 text-xs flex items-center justify-between gap-1">
-                <span class="text-gray-400">&lt; 80%: <strong class="text-red-400">Skip</strong></span>
+                <span class="text-gray-400">&lt; <span id="ct-thresh-skip-val">80</span>%: <strong class="text-red-400">Skip</strong></span>
                 <span class="text-gray-500">|</span>
-                <span class="text-gray-400">80%–89%: <strong class="text-amber-400">Queue Review</strong></span>
+                <span class="text-gray-400"><span id="ct-thresh-review-range">80%–89%</span>: <strong class="text-amber-400">Queue Review</strong></span>
                 <span class="text-gray-500">|</span>
-                <span class="text-gray-400">≥ 90%: <strong class="text-green-400">Auto-Tag</strong></span>
+                <span class="text-gray-400">≥ <span id="ct-thresh-auto-val">90</span>%: <strong class="text-green-400">Auto-Tag</strong></span>
               </div>
             </div>
             <div class="md:col-span-2 pt-2 border-t border-gray-700/60">

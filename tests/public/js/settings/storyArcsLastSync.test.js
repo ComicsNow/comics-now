@@ -88,22 +88,57 @@ describe('Story Arcs Last Synchronization timestamp formatting', () => {
     expect(text).toContain('2026');
   });
 
-  test('refreshStoryArcsSyncStatus renders non-1970 date in #reading-orders-last-sync-text', async () => {
-    const settingsMod = loadStoryArcsModule('public/js/settings/story-arcs-settings.js');
-    document.body.innerHTML = '<span id="reading-orders-last-sync-text">Last Sync: Never</span>';
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        isSyncing: false,
-        orderCount: 146,
-        lastSyncTime: 1794626217
-      })
+});
+
+describe('Story Arcs settings dead wiring cleanup', () => {
+  const readSource = (relPath) => fs.readFileSync(path.resolve(__dirname, '../../../../', relPath), 'utf8');
+
+  test('story-arcs-settings.js only keeps the shared timestamp formatter', () => {
+    const src = readSource('public/js/settings/story-arcs-settings.js');
+    expect(src).toContain('export function formatLastSyncTimestamp');
+    for (const dead of ['loadStoryArcsSettings', 'refreshStoryArcsSyncStatus', 'triggerSettingsSync',
+      'openStoryArcsSettingsModal', 'initStoryArcsSettings', 'reading-orders-']) {
+      expect(src).not.toContain(dead);
+    }
+  });
+
+  test('settings form and modal no longer reference removed reading-orders-* elements', () => {
+    expect(readSource('public/js/settings/form-sync.js')).not.toContain('reading-orders-');
+    expect(readSource('public/js/settings.js')).not.toContain('refreshStoryArcsSyncStatus');
+  });
+});
+
+describe('Story Arcs tab preference save', () => {
+  afterEach(() => {
+    delete global.fetch;
+    document.body.innerHTML = '';
+  });
+
+  test('saves via the dedicated story arcs endpoint without clobbering other settings', async () => {
+    document.body.innerHTML = `
+      <input id="story-arcs-interval-input" value="14">
+      <select id="story-arcs-mode-select"><option value="both">both</option><option value="issues" selected>issues</option></select>
+      <button id="save-story-arcs-config-btn"></button>
+      <div id="story-arcs-settings-status"></div>`;
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    loadStoryArcsModule('public/js/settings/story-arcs-tab.js', {
+      formatLastSyncTimestamp: () => '',
+      smartScrollToBottom: () => {},
+      fetchBatchTagPublishers: () => {},
+      refreshBatchTagStatus: () => {},
+      initBatchTaggerListeners: () => {},
+      clearStoryArcsCache: () => {},
+      fetchAllStoryArcs: () => {},
+      setTimeout: () => {}
     });
 
-    await settingsMod.refreshStoryArcsSyncStatus();
+    document.getElementById('save-story-arcs-config-btn').click();
+    await new Promise((r) => setTimeout(r, 0));
 
-    const text = document.getElementById('reading-orders-last-sync-text').textContent;
-    expect(text).not.toContain('1970');
-    expect(text).toContain('2026');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    const [url, opts] = global.fetch.mock.calls[0];
+    expect(url).toBe('http://localhost:3000/api/v1/settings/story-arcs');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ readingOrdersIntervalDays: 14, readingOrdersMode: 'issues' });
   });
 });

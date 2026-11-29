@@ -54,6 +54,7 @@ jest.mock('../../../server/routes/admin/users', () => jest.fn());
 jest.mock('../../../server/routes/admin/comictagger', () => jest.fn());
 jest.mock('../../../server/routes/admin/guided', () => jest.fn());
 jest.mock('../../../server/routes/admin/settings', () => jest.fn());
+jest.mock('../../../server/routes/admin/story-arcs-settings', () => jest.fn());
 jest.mock('../../../server/routes/admin/library-mgmt', () => jest.fn());
 jest.mock('../../../server/routes/admin/rename', () => jest.fn());
 jest.mock('../../../server/routes/admin/mcp-tools', () => jest.fn());
@@ -65,7 +66,7 @@ jest.mock('../../../server/routes/admin/publisher-logos', () => ({ use: jest.fn(
 const mockSubRouters = [
   './public/auth', './public/health',
   './user/settings', './user/devices', './user/reading-lists', './user/reading', './user/progress', './user/sync-stream', './user/library', './user/pages', './user/metadata',
-  './admin/users', './admin/comictagger', './admin/guided', './admin/settings', './admin/library-mgmt', './admin/rename', './admin/mcp-tools', './admin/user-stats', './admin/gemini',
+  './admin/users', './admin/comictagger', './admin/guided', './admin/settings', './admin/story-arcs-settings', './admin/library-mgmt', './admin/rename', './admin/mcp-tools', './admin/user-stats', './admin/gemini',
   './admin/impersonate'
 ];
 

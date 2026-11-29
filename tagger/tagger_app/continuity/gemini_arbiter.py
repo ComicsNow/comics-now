@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 from PIL import Image
 
+from tagger_app.continuity.crypto_utils import DEFAULT_GEMINI_MODEL, normalize_gemini_model
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if not (REPO_ROOT / "config.json").exists() and (Path(__file__).resolve().parents[2] / "config.json").exists():
     REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,12 +27,14 @@ def load_gemini_config() -> Dict[str, Any]:
             pass
 
     api_key = os.environ.get("GEMINI_API_KEY") or cfg.get("geminiApiKey", "")
-    model = os.environ.get("GEMINI_MODEL") or cfg.get("geminiModel", "gemini-3.5-flash-lite")
+    model = normalize_gemini_model(
+        os.environ.get("GEMINI_MODEL") or cfg.get("geminiModel", DEFAULT_GEMINI_MODEL)
+    )
     enabled = bool(cfg.get("geminiCoverMatchEnabled", True))
 
     return {
         "api_key": api_key.strip() if api_key else "",
-        "model": model.strip() if model else "gemini-3.5-flash-lite",
+        "model": model,
         "enabled": enabled,
     }
 

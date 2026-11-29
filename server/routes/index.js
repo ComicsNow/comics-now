@@ -44,6 +44,7 @@ const attachAdminUsersRoutes = require('./admin/users');
 const attachAdminComictaggerRoutes = require('./admin/comictagger');
 const attachAdminGuidedRoutes = require('./admin/guided');
 const attachAdminSettingsRoutes = require('./admin/settings');
+const attachAdminStoryArcsSettingsRoutes = require('./admin/story-arcs-settings');
 const attachAdminLibraryMgmtRoutes = require('./admin/library-mgmt');
 const attachAdminRenameRoutes = require('./admin/rename');
 const attachAdminMcpToolsRoutes = require('./admin/mcp-tools');
@@ -147,6 +148,7 @@ function setupAdminRoutes(router, extendedDeps, requireAdminAuth) {
   attachAdminComictaggerRoutes(adminRouter, extendedDeps);
   attachAdminGuidedRoutes(adminRouter, extendedDeps);
   attachAdminSettingsRoutes(adminRouter, extendedDeps);
+  attachAdminStoryArcsSettingsRoutes(adminRouter, extendedDeps);
   attachAdminLibraryMgmtRoutes(adminRouter, extendedDeps);
   attachAdminRenameRoutes(adminRouter, extendedDeps);
   attachAdminMcpToolsRoutes(adminRouter, extendedDeps);

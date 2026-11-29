@@ -70,16 +70,6 @@ export async function fetchSettings() {
     }
 
     applyFormatControlsToDom(data);
-
-    const readingOrdersIntervalInput = document.getElementById('reading-orders-interval-input');
-    if (readingOrdersIntervalInput && data.readingOrdersIntervalDays !== undefined) {
-      readingOrdersIntervalInput.value = data.readingOrdersIntervalDays;
-    }
-
-    const readingOrdersModeSelect = document.getElementById('reading-orders-mode-select');
-    if (readingOrdersModeSelect && data.readingOrdersMode) {
-      readingOrdersModeSelect.value = data.readingOrdersMode;
-    }
   } catch (error) {
     if (settingsStatusDiv) {
       settingsStatusDiv.textContent = 'Failed to load settings.';
@@ -118,12 +108,6 @@ export function initSettingsFormEvents() {
       const pageCacheMaxMb = pageCacheInput && pageCacheInput.value !== ''
         ? Number(pageCacheInput.value)
         : undefined;
-      const readingOrdersIntervalInput = document.getElementById('reading-orders-interval-input');
-      const readingOrdersIntervalDays = readingOrdersIntervalInput && readingOrdersIntervalInput.value !== ''
-        ? Number(readingOrdersIntervalInput.value)
-        : undefined;
-      const readingOrdersModeSelect = document.getElementById('reading-orders-mode-select');
-      const readingOrdersMode = readingOrdersModeSelect ? readingOrdersModeSelect.value : undefined;
       let apiKey = '';
       let allowedFormats = 'cbz';
       let autoConvertEnabled = false;
@@ -161,9 +145,7 @@ export function initSettingsFormEvents() {
             pageCacheMaxMb,
             deleteCbrAfterConversion,
             deletePdfAfterConversion,
-            deleteEpubAfterConversion,
-            readingOrdersIntervalDays,
-            readingOrdersMode
+            deleteEpubAfterConversion
           })
         });
 

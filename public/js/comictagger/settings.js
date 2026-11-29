@@ -15,6 +15,34 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
   set: (t, p, v) => { if (typeof state !== 'undefined') state[p] = v; try { t[p] = v; } catch {} return true; }
 });
 
+export function updateThresholdSummary() {
+  const upperInput = document.getElementById('ct-upper-threshold-input');
+  const lowerInput = document.getElementById('ct-lower-threshold-input');
+  const skipEl = document.getElementById('ct-thresh-skip-val');
+  const reviewEl = document.getElementById('ct-thresh-review-range');
+  const autoEl = document.getElementById('ct-thresh-auto-val');
+
+  const upper = Math.min(100, Math.max(0, parseInt(upperInput?.value, 10) || 90));
+  const lower = Math.min(100, Math.max(0, parseInt(lowerInput?.value, 10) || 80));
+
+  if (skipEl) skipEl.textContent = String(lower);
+  if (reviewEl) {
+    reviewEl.textContent = lower < upper ? `${lower}%–${upper - 1}%` : `${lower}%`;
+  }
+  if (autoEl) autoEl.textContent = String(upper);
+}
+
+function attachThresholdListeners() {
+  const upperInput = document.getElementById('ct-upper-threshold-input');
+  const lowerInput = document.getElementById('ct-lower-threshold-input');
+  [upperInput, lowerInput].forEach((el) => {
+    if (el && !el.dataset.threshListenerAttached) {
+      el.addEventListener('input', updateThresholdSummary);
+      el.dataset.threshListenerAttached = '1';
+    }
+  });
+}
+
 export async function fetchCtSettings() {
   try {
     const res = await fetch(`${global.API_BASE_URL}/api/v1/tag-comics-now/schedule`);
@@ -33,6 +61,9 @@ export async function fetchCtSettings() {
 
     const lowerInput = document.getElementById('ct-lower-threshold-input');
     if (lowerInput) lowerInput.value = Math.round((data.lowerThreshold || 0.80) * 100);
+
+    attachThresholdListeners();
+    updateThresholdSummary();
 
     const cvKeyInput = document.getElementById('ct-cv-key-input');
     if (cvKeyInput) cvKeyInput.value = data.comicVineApiKey || '';
