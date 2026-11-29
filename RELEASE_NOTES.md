@@ -17,6 +17,6 @@
 ## 🐛 Bug Fixes
 
 * **Gemini Batch Tagging & Cover Arbiter Model**:
-  * Updated the default Gemini model to `gemini-2.5-flash-lite` and normalized deprecated `gemini-flash-lite-latest` model identifiers in continuity configuration loading to prevent `404 NOT_FOUND` errors from the Gemini API.
+  * Updated the default Gemini model to `gemini-3.5-flash-lite` and normalized deprecated `gemini-flash-lite-latest` model identifiers in continuity configuration loading to prevent `404 NOT_FOUND` errors from the Gemini API.
 * **Dynamic Tagging Threshold Summary**:
   * Updated the Sources & AI settings threshold breakdown (`Skip` / `Queue Review` / `Auto-Tag`) to dynamically reflect the loaded and edited `Auto-Tag` and `Review Confirmation` threshold values.

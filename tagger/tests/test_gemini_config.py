@@ -13,7 +13,7 @@ def test_continuity_gemini_config_default_model(tmp_path, monkeypatch):
     cfg_path.write_text(json.dumps({"geminiApiKey": "mock-api-key-test-001"}), encoding="utf-8")
 
     cfg = load_continuity_gemini_config(cfg_path)
-    assert cfg["model"] == "gemini-2.5-flash-lite"
+    assert cfg["model"] == "gemini-3.5-flash-lite"
 
 
 def test_continuity_gemini_config_normalizes_deprecated_latest(tmp_path, monkeypatch):
@@ -26,7 +26,7 @@ def test_continuity_gemini_config_normalizes_deprecated_latest(tmp_path, monkeyp
             encoding="utf-8",
         )
         cfg = load_continuity_gemini_config(cfg_path)
-        assert cfg["model"] == "gemini-2.5-flash-lite"
+        assert cfg["model"] == "gemini-3.5-flash-lite"
 
 
 def test_continuity_gemini_config_respects_env_override(tmp_path, monkeypatch):
@@ -53,4 +53,4 @@ def test_arbiter_gemini_config_normalizes_deprecated_latest(tmp_path, monkeypatc
     monkeypatch.setattr(gemini_arbiter, "CONFIG_FILE", cfg_path)
 
     cfg = gemini_arbiter.load_gemini_config()
-    assert cfg["model"] == "gemini-2.5-flash-lite"
+    assert cfg["model"] == "gemini-3.5-flash-lite"

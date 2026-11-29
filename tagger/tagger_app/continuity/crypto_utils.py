@@ -14,7 +14,7 @@ if not (REPO_ROOT / "comics-now.db").exists() and (Path(__file__).resolve().pare
 
 DEFAULT_SECRET = REPO_ROOT / "data" / ".app_secret"
 DEFAULT_CONFIG = REPO_ROOT / "config.json"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 _DEPRECATED_GEMINI_MODELS = {
     "gemini-flash-lite-latest",
     "models/gemini-flash-lite-latest",
