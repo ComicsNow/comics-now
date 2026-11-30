@@ -248,6 +248,7 @@ Settings are resolved in the following order:
 | `metronPassword` | `string` | `""` | Metron comic database account password. |
 | `gcdUser` | `string` | `""` | Grand Comics Database (GCD) login email/username. |
 | `gcdPassword` | `string` | `""` | Grand Comics Database (GCD) password. |
+| `tagger.hardcoverApiKey` | `string` | `""` | Hardcover GraphQL v1 API token for TPB and Graphic Novel metadata and edition covers. |
 | `readingOrdersIntervalDays` | `number` | `7` | Auto-refresh interval in days for checking readingorders.com for continuity updates. Set to `0` to disable automatic scheduled runs. |
 | `readingOrdersMode` | `string` | `"both"` | Ingestion scope: `"both"` (single issues and collected editions), `"issues"`, or `"collected"`. |
 
@@ -571,6 +572,10 @@ The tagger queries the following providers:
 - **Grand Comics Database (GCD)**: Comprehensive historical comic archive.
 - **Goodreads & Amazon**: Ideal for trade paperbacks, graphic novels, and ISBN lookups.
 - **Google Books, Blackwells, Waterstones, LCG**: Supplemental publisher and store indicia.
+- **MangaDex**: REST v5 API for Manga and Manhwa with per-volume cover resolution (zero-key).
+- **Hardcover**: GraphQL v1 API for TPBs and Graphic Novels with edition covers (requires `tagger.hardcoverApiKey` config token).
+- **Open Library**: REST API for ISBN, year, and author querying (zero-key).
+- **Bédéthèque (BDGest)**: European and Franco-Belgian comics with genre mapping (zero-key).
 
 ### Web URL Tagging & Gemini AI Synthesis
 Comics Now! supports direct one-click tagging from any web URL:

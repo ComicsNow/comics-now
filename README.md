@@ -26,7 +26,7 @@ Most digital comic servers were built a decade ago as basic file browsers. **Com
 * 🖼️ **Fullscreen Page Preview Grid, Filmstrip & Scrubber**: Navigate issues with a lazy-loaded page grid, precision scrubber, and touch-scrollable thumbnail filmstrip backed by cached WebP transcoding.
 * 🔄 **True Cross-Device Sync**: Pick up right where you left off with real-time reading progress sync across phone, tablet, and desktop.
 * 📱 **Resumable Offline PWA**: Install to iOS, iPadOS, Android, or desktop home screens with resumable downloads, Background Fetch, and automatic reconnect recovery.
-* 🤖 **Google Gemini AI Vision & Multi-Source Tagging**: Enrich metadata from ComicVine, Metron, GCD, Goodreads, Amazon, Google Books, and web URLs with perceptual cover hashing and Gemini Vision cover matching.
+* 🤖 **Google Gemini AI Vision & Multi-Source Tagging**: Enrich metadata from ComicVine, Metron, GCD, Goodreads, Amazon, Google Books, MangaDex, Hardcover, Open Library, Bédéthèque (BDGest), and web URLs with perceptual cover hashing and Gemini Vision cover matching.
 * ⚡ **High-Throughput SQLite Architecture**: Instantaneous server boots with indexed reading lists and guarded startup migrations.
 * 🎨 **DC All In Typography & Clean 2-Line Hierarchy**: Bold Anton display typography with electric blue selection halos and a 2-line layout (**Series & Issue Number** on Line 1, **Story Title** on Line 2) free of raw filename clutter.
 * 📁 **Configurable File & Folder Organization**: 4-tab management panel with customizable token naming rules, folder hierarchy templates, live previews, and safe batch execution.
