@@ -119,6 +119,8 @@ if (formEl) {
       const resourcesContainer = document.getElementById('cv-resources-container');
       const sortContainer = document.getElementById('cv-sort-container');
 
+      const supportsYearAndIssue = ['all', 'metron', 'mangadex', 'hardcover', 'openlibrary', 'bedetheque'].includes(source);
+
       if (isComicVine) {
         if (resourcesContainer) resourcesContainer.classList.remove('hidden');
         if (sortContainer) sortContainer.classList.remove('hidden');
@@ -130,10 +132,14 @@ if (formEl) {
           if (issueNumContainer) issueNumContainer.classList.remove('hidden');
         }
       } else {
-        if (issueNumContainer) issueNumContainer.classList.add('hidden');
-        if (yearContainer) yearContainer.classList.add('hidden');
         if (resourcesContainer) resourcesContainer.classList.add('hidden');
         if (sortContainer) sortContainer.classList.add('hidden');
+        if (yearContainer) {
+          yearContainer.classList.toggle('hidden', !supportsYearAndIssue);
+        }
+        if (issueNumContainer) {
+          issueNumContainer.classList.toggle('hidden', !supportsYearAndIssue);
+        }
       }
     };
 

@@ -1034,6 +1034,15 @@
                         </p>
                     </div>
 
+                    <!-- Hardcover API Token block -->
+                    <div class="setting-group" style="margin-top: 1rem;">
+                        <label for="hardcover-api-key">Hardcover API Token (Optional)</label>
+                        <input type="password" id="hardcover-api-key" placeholder="Enter your Hardcover Bearer token" value="">
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;">
+                            Enables Hardcover GraphQL metadata and edition cover lookup.
+                        </p>
+                    </div>
+
                     <!-- Active Search Sources block -->
                     <div class="setting-group" style="margin-top: 1rem;">
                         <label style="margin-bottom: 0.5rem; display: block;">Active Search Sources</label>
@@ -1091,6 +1100,34 @@
                                 <span style="font-size: 0.85rem; color: var(--text-secondary);">Forbidden Planet</span>
                                 <label class="toggle sm" for="src-forbiddenplanet">
                                     <input type="checkbox" id="src-forbiddenplanet" checked>
+                                    <div class="track"><div class="thumb"></div></div>
+                                </label>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 0.5rem;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">MangaDex</span>
+                                <label class="toggle sm" for="src-mangadex">
+                                    <input type="checkbox" id="src-mangadex" checked>
+                                    <div class="track"><div class="thumb"></div></div>
+                                </label>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 0.5rem;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Bédéthèque (BDGest)</span>
+                                <label class="toggle sm" for="src-bedetheque">
+                                    <input type="checkbox" id="src-bedetheque" checked>
+                                    <div class="track"><div class="thumb"></div></div>
+                                </label>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 0.5rem;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Hardcover</span>
+                                <label class="toggle sm" for="src-hardcover">
+                                    <input type="checkbox" id="src-hardcover" checked>
+                                    <div class="track"><div class="thumb"></div></div>
+                                </label>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.03); padding-top: 0.5rem;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Open Library</span>
+                                <label class="toggle sm" for="src-openlibrary">
+                                    <input type="checkbox" id="src-openlibrary" checked>
                                     <div class="track"><div class="thumb"></div></div>
                                 </label>
                             </div>
@@ -1749,11 +1786,16 @@
         const metronPassInput = document.getElementById('metron-pass');
         const gcdUserInput = document.getElementById('gcd-user');
         const gcdPassInput = document.getElementById('gcd-pass');
+        const hardcoverKeyInput = document.getElementById('hardcover-api-key');
         const batchConcurrencySelect = document.getElementById('batch-concurrency');
         const srcComicvine = document.getElementById('src-comicvine');
         const srcMetron = document.getElementById('src-metron');
         const srcGcd = document.getElementById('src-gcd');
         const srcLcg = document.getElementById('src-lcg');
+        const srcMangadex = document.getElementById('src-mangadex');
+        const srcBedetheque = document.getElementById('src-bedetheque');
+        const srcHardcover = document.getElementById('src-hardcover');
+        const srcOpenlibrary = document.getElementById('src-openlibrary');
         const srcGoodreads = document.getElementById('src-goodreads');
         const srcBlackwells = document.getElementById('src-blackwells');
         const srcWaterstones = document.getElementById('src-waterstones');
@@ -2394,6 +2436,10 @@
             if (srcBlackwells && srcBlackwells.checked) enabledSources.push('src-blackwells');
             if (srcWaterstones && srcWaterstones.checked) enabledSources.push('src-waterstones');
             if (srcForbiddenPlanet && srcForbiddenPlanet.checked) enabledSources.push('src-forbiddenplanet');
+            if (srcMangadex && srcMangadex.checked) enabledSources.push('src-mangadex');
+            if (srcBedetheque && srcBedetheque.checked) enabledSources.push('src-bedetheque');
+            if (srcHardcover && srcHardcover.checked) enabledSources.push('src-hardcover');
+            if (srcOpenlibrary && srcOpenlibrary.checked) enabledSources.push('src-openlibrary');
 
             if (enabledSources.length === 0) {
                 showError(rightError, 'Please enable at least one search source in Search API Settings.');
@@ -2611,6 +2657,10 @@
             if (srcBlackwells && srcBlackwells.checked) enabledSources.push('src-blackwells');
             if (srcWaterstones && srcWaterstones.checked) enabledSources.push('src-waterstones');
             if (srcForbiddenPlanet && srcForbiddenPlanet.checked) enabledSources.push('src-forbiddenplanet');
+            if (srcMangadex && srcMangadex.checked) enabledSources.push('src-mangadex');
+            if (srcBedetheque && srcBedetheque.checked) enabledSources.push('src-bedetheque');
+            if (srcHardcover && srcHardcover.checked) enabledSources.push('src-hardcover');
+            if (srcOpenlibrary && srcOpenlibrary.checked) enabledSources.push('src-openlibrary');
 
             if (enabledSources.length === 0) {
                 showError(rightError, 'Please enable at least one search source in Search API Settings.');
@@ -3102,7 +3152,7 @@
                         if (cfg.batch_concurrency !== undefined && batchConcurrencySelect) {
                             batchConcurrencySelect.value = cfg.batch_concurrency.toString();
                         }
-                        const enabledSrcs = cfg.enabled_sources || ['src-comicvine', 'src-metron', 'src-gcd', 'src-lcg', 'src-forbiddenplanet', 'src-googlebooks', 'src-goodreads', 'src-blackwells', 'src-waterstones', 'src-amazon'];
+                        const enabledSrcs = cfg.enabled_sources || ['src-comicvine', 'src-metron', 'src-gcd', 'src-lcg', 'src-mangadex', 'src-bedetheque', 'src-forbiddenplanet', 'src-googlebooks', 'src-hardcover', 'src-openlibrary', 'src-goodreads', 'src-blackwells', 'src-waterstones', 'src-amazon'];
                         const hasComicvine = enabledSrcs.includes('src-comicvine');
                         const hasMetron = enabledSrcs.includes('src-metron') || enabledSrcs.includes('src-metron-gcd');
                         const hasGcd = enabledSrcs.includes('src-gcd') || enabledSrcs.includes('src-metron-gcd');
@@ -3111,10 +3161,17 @@
                         if (srcMetron) srcMetron.checked = hasMetron;
                         if (srcGcd) srcGcd.checked = hasGcd;
                         if (srcLcg) srcLcg.checked = enabledSrcs.includes('src-lcg');
+                        if (srcMangadex) srcMangadex.checked = enabledSrcs.includes('src-mangadex');
+                        if (srcBedetheque) srcBedetheque.checked = enabledSrcs.includes('src-bedetheque');
+                        if (srcHardcover) srcHardcover.checked = enabledSrcs.includes('src-hardcover');
+                        if (srcOpenlibrary) srcOpenlibrary.checked = enabledSrcs.includes('src-openlibrary');
                         if (srcGoodreads) srcGoodreads.checked = enabledSrcs.includes('src-goodreads');
                         if (srcBlackwells) srcBlackwells.checked = enabledSrcs.includes('src-blackwells');
                         if (srcWaterstones) srcWaterstones.checked = enabledSrcs.includes('src-waterstones');
                         if (srcForbiddenPlanet) srcForbiddenPlanet.checked = enabledSrcs.includes('src-forbiddenplanet');
+                        if (hardcoverKeyInput && cfg.hardcover_api_key && document.activeElement !== hardcoverKeyInput) {
+                            hardcoverKeyInput.value = cfg.hardcover_api_key;
+                        }
                         if (forceReprocessCheckbox) forceReprocessCheckbox.checked = cfg.force_reprocess || false;
                     }
                     
@@ -3247,6 +3304,10 @@
             if (srcBlackwells && srcBlackwells.checked) enabledSources.push('src-blackwells');
             if (srcWaterstones && srcWaterstones.checked) enabledSources.push('src-waterstones');
             if (srcForbiddenPlanet && srcForbiddenPlanet.checked) enabledSources.push('src-forbiddenplanet');
+            if (srcMangadex && srcMangadex.checked) enabledSources.push('src-mangadex');
+            if (srcBedetheque && srcBedetheque.checked) enabledSources.push('src-bedetheque');
+            if (srcHardcover && srcHardcover.checked) enabledSources.push('src-hardcover');
+            if (srcOpenlibrary && srcOpenlibrary.checked) enabledSources.push('src-openlibrary');
 
             if (enabledSources.length === 0) {
                 showError(schedError, 'Please enable at least one search source.');
@@ -3266,6 +3327,7 @@
                     metron_pass: metronPass,
                     gcd_user: gcdUser,
                     gcd_pass: gcdPass,
+                    hardcover_api_key: hardcoverKeyInput ? hardcoverKeyInput.value.trim() : '',
                     lower_threshold: lowerThreshold,
                     upper_threshold: upperThreshold,
                     confidence_threshold: upperThreshold,
@@ -3879,6 +3941,10 @@
             if (srcBlackwells && srcBlackwells.checked) enabledSources.push('src-blackwells');
             if (srcWaterstones && srcWaterstones.checked) enabledSources.push('src-waterstones');
             if (srcForbiddenPlanet && srcForbiddenPlanet.checked) enabledSources.push('src-forbiddenplanet');
+            if (srcMangadex && srcMangadex.checked) enabledSources.push('src-mangadex');
+            if (srcBedetheque && srcBedetheque.checked) enabledSources.push('src-bedetheque');
+            if (srcHardcover && srcHardcover.checked) enabledSources.push('src-hardcover');
+            if (srcOpenlibrary && srcOpenlibrary.checked) enabledSources.push('src-openlibrary');
 
             if (enabledSources.length === 0 && !isReconnect) {
                 alert("Please enable at least one search source in Search API Settings.");

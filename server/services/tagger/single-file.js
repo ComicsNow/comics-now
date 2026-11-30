@@ -58,6 +58,7 @@ function buildTaggerRequest({ filePath, isCbr, forceReprocess, publisherCodex, c
     metadata_storage: isCbr ? 'sidecar' : config.getMetadataStorage(),
     comicvine_api_key: config.getComicVineApiKey(),
     google_books_api_key: config.getGoogleBooksApiKey(),
+    hardcover_api_key: typeof config.getHardcoverApiKey === 'function' ? config.getHardcoverApiKey() : '',
     metron_user: config.getMetronUser(),
     metron_pass: config.getMetronPassword(),
     gcd_user: typeof config.getGcdUser === 'function' ? config.getGcdUser() : '',

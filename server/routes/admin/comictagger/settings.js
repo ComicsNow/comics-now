@@ -21,6 +21,8 @@ module.exports = function attachSettingsRoutes(router, deps) {
     setComicVineApiKey,
     getGoogleBooksApiKey,
     setGoogleBooksApiKey,
+    getHardcoverApiKey,
+    setHardcoverApiKey,
     formatErrorMessage,
     getTaggerServiceUrl,
     setTaggerServiceUrl,
@@ -74,7 +76,9 @@ module.exports = function attachSettingsRoutes(router, deps) {
       hasComicVineKey: !!(getComicVineApiKey && getComicVineApiKey()),
       comicVineApiKey: cryptoVault.mask(getComicVineApiKey ? getComicVineApiKey() : ''),
       hasGoogleBooksKey: !!(getGoogleBooksApiKey && getGoogleBooksApiKey()),
-      googleBooksApiKey: cryptoVault.mask(getGoogleBooksApiKey ? getGoogleBooksApiKey() : '')
+      googleBooksApiKey: cryptoVault.mask(getGoogleBooksApiKey ? getGoogleBooksApiKey() : ''),
+      hasHardcoverKey: !!(getHardcoverApiKey && getHardcoverApiKey()),
+      hardcoverApiKey: cryptoVault.mask(getHardcoverApiKey ? getHardcoverApiKey() : '')
     });
   });
 
@@ -94,6 +98,7 @@ module.exports = function attachSettingsRoutes(router, deps) {
         gcdPassword,
         comicVineApiKey,
         googleBooksApiKey,
+        hardcoverApiKey,
         taggerServicePort
       } = req.body || {};
 
@@ -189,6 +194,12 @@ module.exports = function attachSettingsRoutes(router, deps) {
         await saveSetting('googleBooksApiKey', encGb);
       }
 
+      if (hardcoverApiKey !== undefined && setHardcoverApiKey && !cryptoVault.isMasked(hardcoverApiKey)) {
+        const encHc = cryptoVault.encrypt(typeof hardcoverApiKey === 'string' ? hardcoverApiKey.trim() : '');
+        setHardcoverApiKey(encHc);
+        await saveSetting('hardcoverApiKey', encHc);
+      }
+
       const currentUrl = getTaggerServiceUrl ? getTaggerServiceUrl() : 'http://127.0.0.1:5000';
       let taggerServiceUrl = currentUrl;
       let changed = false;
@@ -237,10 +248,14 @@ module.exports = function attachSettingsRoutes(router, deps) {
       { id: 'src-metron', label: 'Metron', requiresAuth: true },
       { id: 'src-gcd', label: 'Grand Comics Database (GCD)' },
       { id: 'src-lcg', label: 'League of Comic Geeks (LCG)' },
+      { id: 'src-mangadex', label: 'MangaDex' },
+      { id: 'src-bedetheque', label: 'Bédéthèque (BDGest)' },
       { id: 'src-goodreads', label: 'Goodreads' },
       { id: 'src-blackwells', label: "Blackwell's" },
       { id: 'src-waterstones', label: 'Waterstones' },
       { id: 'src-googlebooks', label: 'Google Books', requiresApiKey: true },
+      { id: 'src-hardcover', label: 'Hardcover', requiresApiKey: true },
+      { id: 'src-openlibrary', label: 'Open Library' },
       { id: 'src-amazon', label: 'Amazon' },
       { id: 'src-forbiddenplanet', label: 'Forbidden Planet' }
     ];

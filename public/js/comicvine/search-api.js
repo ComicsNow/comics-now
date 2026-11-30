@@ -64,6 +64,8 @@ export async function performCvSearch() {
         source,
         query
       });
+      if (year) params.set('year', year);
+      if (issueNumber) params.set('issueNumber', issueNumber);
       response = await fetch(`${state.API_BASE_URL || ''}/api/v1/search/external?${params.toString()}`);
     }
 

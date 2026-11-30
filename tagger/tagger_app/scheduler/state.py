@@ -20,6 +20,7 @@ scheduler_config = {
     "enabled": False,
     "comicvine_api_key": "",
     "google_books_api_key": "",
+    "hardcover_api_key": "",
     "metron_user": "",
     "metron_pass": "",
     "gcd_user": "",
@@ -29,7 +30,12 @@ scheduler_config = {
     "upper_threshold": 0.90,
     "batch_concurrency": 4,
     "selected_fields": ["Writer", "Penciller", "Inker", "Colorist", "Letterer", "CoverArtist", "Editor", "Genre", "PageCount", "Characters", "Teams", "Locations"],
-    "enabled_sources": ["src-comicvine", "src-metron", "src-gcd", "src-lcg", "src-forbiddenplanet", "src-googlebooks", "src-goodreads", "src-blackwells", "src-waterstones", "src-amazon"],
+    "enabled_sources": [
+        "src-comicvine", "src-metron", "src-gcd", "src-lcg",
+        "src-mangadex", "src-bedetheque",
+        "src-forbiddenplanet", "src-googlebooks", "src-hardcover", "src-openlibrary",
+        "src-goodreads", "src-blackwells", "src-waterstones", "src-amazon",
+    ],
     "force_reprocess": False,
     "legacy_xml_fallback": True
 }
@@ -59,6 +65,7 @@ def load_scheduler_data():
 SECRET_CONFIG_KEYS = (
     "comicvine_api_key",
     "google_books_api_key",
+    "hardcover_api_key",
     "metron_pass",
     "gcd_pass",
 )

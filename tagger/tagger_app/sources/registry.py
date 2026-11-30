@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from tagger_app.sources import (
-    comicvine, metron, gcd, lcg, goodreads, blackwells, waterstones, googlebooks, amazon,
-    forbiddenplanet, readingorders,
+    comicvine, metron, gcd, lcg, mangadex, bedetheque,
+    goodreads, blackwells, waterstones, googlebooks, hardcover, openlibrary,
+    amazon, forbiddenplanet, readingorders,
 )
 
 
@@ -18,6 +19,7 @@ class SourceContext:
     """Inputs shared across all source resolvers for a single lookup."""
     comicvine_api_key: Optional[str] = None
     google_books_api_key: Optional[str] = None
+    hardcover_api_key: Optional[str] = None
     metron_user: Optional[str] = None
     metron_pass: Optional[str] = None
     gcd_user: Optional[str] = None
@@ -82,6 +84,22 @@ SOURCES = [
         tier=1,
     ),
     Source(
+        "src-mangadex", "MangaDex",
+        frozenset({"src-mangadex", "mangadex", "md"}),
+        "Searching MangaDex...",
+        lambda f, ctx, prog: mangadex.resolve_mangadex(
+            f, cover_path=ctx.cover_path, on_progress=prog, existing_meta=ctx.existing_meta),
+        tier=1,
+    ),
+    Source(
+        "src-bedetheque", "Bédéthèque",
+        frozenset({"src-bedetheque", "bedetheque", "bdgest", "bd"}),
+        "Searching Bédéthèque (BDGest)...",
+        lambda f, ctx, prog: bedetheque.resolve_bedetheque(
+            f, cover_path=ctx.cover_path, on_progress=prog, existing_meta=ctx.existing_meta),
+        tier=1,
+    ),
+    Source(
         "src-forbiddenplanet", "Forbidden Planet",
         frozenset({"src-forbiddenplanet", "forbiddenplanet", "fp"}),
         "Searching Forbidden Planet...",
@@ -96,6 +114,23 @@ SOURCES = [
         lambda f, ctx, prog: googlebooks.resolve_googlebooks(
             f, api_key=ctx.google_books_api_key, cover_path=ctx.cover_path,
             on_progress=prog, existing_meta=ctx.existing_meta),
+        tier=2,
+    ),
+    Source(
+        "src-hardcover", "Hardcover",
+        frozenset({"src-hardcover", "hardcover", "hc"}),
+        "Searching Hardcover...",
+        lambda f, ctx, prog: hardcover.resolve_hardcover(
+            f, api_key=ctx.hardcover_api_key, cover_path=ctx.cover_path,
+            on_progress=prog, existing_meta=ctx.existing_meta),
+        tier=2,
+    ),
+    Source(
+        "src-openlibrary", "Open Library",
+        frozenset({"src-openlibrary", "openlibrary", "open_library", "open-library", "ol"}),
+        "Searching Open Library...",
+        lambda f, ctx, prog: openlibrary.resolve_openlibrary(
+            f, cover_path=ctx.cover_path, on_progress=prog, existing_meta=ctx.existing_meta),
         tier=2,
     ),
     Source(

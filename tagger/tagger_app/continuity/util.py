@@ -19,7 +19,7 @@ def normalize_series(series: str, strip_article: bool = True) -> str:
         s,
         flags=re.IGNORECASE,
     )
-    s = re.sub(r"\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|hc|tpb)\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|tome\s*\d+|intégrale|integrale|hc|tpb)\b", " ", s, flags=re.IGNORECASE)
     s = re.sub(r"[^a-zA-Z0-9']", " ", s)
     tokens = s.lower().split()
     if strip_article and tokens and tokens[0] == "the":
@@ -80,9 +80,11 @@ def is_publisher_compatible(comic_pub: Optional[str], arc_pub: Optional[str]) ->
             return "dark horse"
         if "idw" in p:
             return "idw"
-        if "boom" in p:
+        if "boom" in p or "archaia" in p:
             return "boom"
-        if "europe" in p:
+        if any(k in p for k in ["humanoids", "humanoïdes", "humanoides"]):
+            return "humanoids"
+        if any(k in p for k in ["europe comics", "dargaud", "dupuis", "le lombard", "lombard"]):
             return "europe"
         return None
 
@@ -197,6 +199,19 @@ def expand_publisher_aliases(pub: str) -> List[str]:
             "Marvel Knights",
             "Epic Graphic Novels",
         ]
+    pl = p.lower()
+    if "dark horse" in pl:
+        return ["Dark Horse", "Dark Horse Comics", "Dark Horse Books"]
+    if "boom" in pl or "archaia" in pl:
+        return ["Boom! Studios", "BOOM! Studios", "Boom Studios", "Archaia"]
+    if "image" in pl or "skybound" in pl:
+        return ["Image", "Image Comics", "Skybound", "Skybound Entertainment"]
+    if "idw" in pl:
+        return ["IDW", "IDW Publishing"]
+    if any(k in pl for k in ["humanoids", "humanoïdes", "humanoides"]):
+        return ["Humanoids", "Les Humanoïdes Associés"]
+    if any(k in pl for k in ["europe comics", "dargaud", "dupuis", "lombard"]):
+        return ["Europe Comics", "Dargaud", "Dupuis", "Le Lombard"]
     return [p]
 
 

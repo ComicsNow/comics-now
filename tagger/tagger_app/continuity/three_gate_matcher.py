@@ -11,6 +11,7 @@ from tagger_app.continuity.util import (
     normalize_series,
     extract_year,
     extract_issue_number,
+    extract_collected_issues,
     is_publisher_compatible,
     is_issue_in_range,
     is_year_compatible,
@@ -39,13 +40,13 @@ def extract_volume_number(text: Any) -> Optional[int]:
         except ValueError:
             return None
     m = re.search(
-        r"\b(?:vol(?:ume)?\.?\s*0*(\d+)|book\.?\s*0*(\d+)|v\.?\s*0*(\d+))\b",
+        r"\b(?:vol(?:ume)?\.?\s*0*(\d+)|book\.?\s*0*(\d+)|tome\.?\s*0*(\d+)|v\.?\s*0*(\d+))\b",
         s,
         re.IGNORECASE,
     )
     if m:
         try:
-            return int(m.group(1) or m.group(2) or m.group(3))
+            return int(m.group(1) or m.group(2) or m.group(3) or m.group(4))
         except ValueError:
             pass
     return None
@@ -213,6 +214,7 @@ class ThreeGateMatcher:
         else:
             comic_vol = extract_volume_number(comic_series) or extract_volume_number(comic_name)
         comic_yr = extract_year(meta.get("Year") or comic_name)
+        collected_range = extract_collected_issues(meta.get("Summary") or meta.get("description") or "")
 
         use_gemini = enable_gemini_arbiter and (self.gemini_arbiter is not None)
         effective_max_coll = 16 if use_gemini else max_collection_distance
@@ -312,7 +314,7 @@ class ThreeGateMatcher:
                     continue
 
             # GATE 3: Issue Number Alignment
-            if not is_issue_in_range(comic_num, cand["issue_number"]):
+            if not is_issue_in_range(comic_num, cand["issue_number"], collected_range=collected_range):
                 continue
 
             if comic_yr and cand.get("release_year"):

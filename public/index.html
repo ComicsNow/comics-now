@@ -957,6 +957,14 @@
                   <input type="checkbox" id="src-cb-lcg" class="rounded bg-gray-700 text-blue-600">
                   <span class="font-medium text-gray-200">LCG</span>
                 </label>
+                <label class="flex items-center gap-2 cursor-pointer bg-gray-800/80 hover:bg-gray-800 px-3 py-2 rounded-md border border-gray-700/80 transition-colors">
+                  <input type="checkbox" id="src-cb-mangadex" class="rounded bg-gray-700 text-blue-600">
+                  <span class="font-medium text-gray-200">MangaDex</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer bg-gray-800/80 hover:bg-gray-800 px-3 py-2 rounded-md border border-gray-700/80 transition-colors">
+                  <input type="checkbox" id="src-cb-bedetheque" class="rounded bg-gray-700 text-blue-600">
+                  <span class="font-medium text-gray-200">Bédéthèque</span>
+                </label>
               </div>
 
               <!-- Tier 1 Credentials -->
@@ -1021,12 +1029,26 @@
                   <input type="checkbox" id="src-cb-waterstones" class="rounded bg-gray-700 text-blue-600">
                   <span class="font-medium text-gray-200">Waterstones</span>
                 </label>
+                <label class="flex items-center gap-2 cursor-pointer bg-gray-800/80 hover:bg-gray-800 px-3 py-2 rounded-md border border-gray-700/80 transition-colors">
+                  <input type="checkbox" id="src-cb-hardcover" class="rounded bg-gray-700 text-blue-600">
+                  <span class="font-medium text-gray-200">Hardcover</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer bg-gray-800/80 hover:bg-gray-800 px-3 py-2 rounded-md border border-gray-700/80 transition-colors">
+                  <input type="checkbox" id="src-cb-openlibrary" class="rounded bg-gray-700 text-blue-600">
+                  <span class="font-medium text-gray-200">Open Library</span>
+                </label>
               </div>
 
               <!-- Tier 2 Credentials -->
-              <div class="p-3 bg-gray-800/40 rounded-lg border border-gray-700/50">
-                <label for="ct-gb-key-input" class="block text-xs text-gray-400 mb-1">Google Books API Key</label>
-                <input type="password" id="ct-gb-key-input" class="w-full bg-gray-800 text-white p-2 rounded text-xs border border-gray-700" placeholder="API Key for Google Books...">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-800/40 rounded-lg border border-gray-700/50">
+                <div>
+                  <label for="ct-gb-key-input" class="block text-xs text-gray-400 mb-1">Google Books API Key</label>
+                  <input type="password" id="ct-gb-key-input" class="w-full bg-gray-800 text-white p-2 rounded text-xs border border-gray-700" placeholder="API Key for Google Books...">
+                </div>
+                <div>
+                  <label for="ct-hc-key-input" class="block text-xs text-gray-400 mb-1">Hardcover API Token</label>
+                  <input type="password" id="ct-hc-key-input" class="w-full bg-gray-800 text-white p-2 rounded text-xs border border-gray-700" placeholder="Bearer token for Hardcover...">
+                </div>
               </div>
             </div>
 
@@ -2472,6 +2494,10 @@
                 <option value="blackwells">Blackwell's</option>
                 <option value="waterstones">Waterstones</option>
                 <option value="googlebooks">Google Books</option>
+                <option value="hardcover">Hardcover</option>
+                <option value="openlibrary">Open Library</option>
+                <option value="mangadex">MangaDex</option>
+                <option value="bedetheque">Bédéthèque (BDGest)</option>
                 <option value="amazon">Amazon</option>
                 <option value="forbiddenplanet">Forbidden Planet</option>
               </select>

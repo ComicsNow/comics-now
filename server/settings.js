@@ -22,6 +22,7 @@ const {
   setGcdUser,
   setGcdPassword,
   setGoogleBooksApiKey,
+  setHardcoverApiKey,
   setNamingRules,
   setFolderRules,
   setGeminiApiKey,
@@ -164,6 +165,11 @@ async function loadSettings() {
         let val;
         try { val = JSON.parse(row.value); } catch { val = row.value; }
         setGoogleBooksApiKey(val, true);
+      }
+      if (row.key === 'hardcoverApiKey') {
+        let val;
+        try { val = JSON.parse(row.value); } catch { val = row.value; }
+        setHardcoverApiKey(val, true);
       }
       if (row.key === 'namingRules') {
         let val;

@@ -201,7 +201,7 @@ export async function synthesizeStagedSources() {
   try {
     const resolvedSources = await Promise.all(
       cvState.stagedSources.map(async (item) => {
-        if (!item.fullMetadata && (item.type === 'issue' || item.volumeId) && item.source !== 'gcd' && item.source !== 'metron' && item.source !== 'lcg') {
+        if (!item.fullMetadata && item.source === 'comicvine' && (item.type === 'issue' || item.volumeId)) {
           try {
             const res = await fetch(`${apiBaseUrl}/api/v1/comicvine/issue/${item.id}`);
             if (res.ok) {

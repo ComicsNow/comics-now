@@ -1,13 +1,11 @@
 """Blueprint for REST API v1 endpoints (tagging, streaming, metadata search, health)."""
 
-import os
-from tagger_app.config import is_safe_cbz_path
 import json
 import queue
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from flask import Blueprint, request, jsonify, Response
 
+from tagger_app.config import is_safe_cbz_path
 from tagger_app.scheduler.state import scheduler_config, scheduler_status
 from tagger_app.persistence.scan_logs import write_scan_log
 from tagger_app.persistence.tracking_db import mark_as_enhanced
@@ -16,6 +14,7 @@ from tagger_app.core.tagger import process_single_cbz_file
 from tagger_app.continuity.enricher import enrich_with_continuity
 
 from tagger_app.core.metadata import normalize_metadata
+from tagger_app.blueprints.search_dispatch import execute_external_search
 from tagger_app.sources.comicvine import search_comicvine_multi
 from tagger_app.sources.gcd import search_gcd_multi
 from tagger_app.sources.lcg import search_lcg_multi
@@ -26,8 +25,31 @@ from tagger_app.sources.waterstones import search_waterstones_multi
 from tagger_app.sources.googlebooks import search_googlebooks_multi
 from tagger_app.sources.amazon import search_amazon_multi
 from tagger_app.sources.forbiddenplanet import search_forbiddenplanet_multi
+from tagger_app.sources.mangadex import search_mangadex_multi
+from tagger_app.sources.hardcover import search_hardcover_multi
+from tagger_app.sources.openlibrary import search_openlibrary_multi
+from tagger_app.sources.bedetheque import search_bedetheque_multi
 
 api_v1_bp = Blueprint('api_v1', __name__)
+
+
+def _extract_tag_request_params(data):
+    """Extract normalized tagging credentials and options from an API request payload."""
+    return {
+        "comicvine_api_key": data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key"),
+        "google_books_api_key": data.get("google_books_api_key") or scheduler_config.get("google_books_api_key"),
+        "hardcover_api_key": data.get("hardcover_api_key") or scheduler_config.get("hardcover_api_key"),
+        "metron_user": data.get("metron_user") or scheduler_config.get("metron_user"),
+        "metron_pass": data.get("metron_pass") or scheduler_config.get("metron_pass"),
+        "lower_threshold": float(data.get("lower_threshold") or scheduler_config.get("lower_threshold", 0.80)),
+        "upper_threshold": float(data.get("upper_threshold") or scheduler_config.get("upper_threshold", 0.90)),
+        "enabled_fields": scheduler_config.get("selected_fields"),
+        "enabled_sources": data.get("enabled_sources") or scheduler_config.get("enabled_sources"),
+        "force_reprocess": bool(data.get("force_reprocess", scheduler_config.get("force_reprocess", False))),
+        "metadata_storage": data.get("metadata_storage") or scheduler_config.get("metadata_storage", "sidecar"),
+        "publisher_codex": data.get("publisher_codex"),
+        "cover_path": data.get("cover_path"),
+    }
 
 
 @api_v1_bp.route('/api/health', methods=['GET'])
@@ -62,34 +84,10 @@ def api_tag_file():
         return jsonify({"error": "Invalid or unsupported .cbz file path."}), 400
 
     try:
-        comicvine_api_key = data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key")
-        google_books_api_key = data.get("google_books_api_key") or scheduler_config.get("google_books_api_key")
-        metron_user = data.get("metron_user") or scheduler_config.get("metron_user")
-        metron_pass = data.get("metron_pass") or scheduler_config.get("metron_pass")
-        lower_threshold = float(data.get("lower_threshold") or scheduler_config.get("lower_threshold", 0.80))
-        upper_threshold = float(data.get("upper_threshold") or scheduler_config.get("upper_threshold", 0.90))
-        enabled_sources = data.get("enabled_sources") or scheduler_config.get("enabled_sources")
-        force_reprocess = bool(data.get("force_reprocess", scheduler_config.get("force_reprocess", False)))
-        metadata_storage = data.get("metadata_storage") or scheduler_config.get("metadata_storage", "sidecar")
-        publisher_codex = data.get("publisher_codex")
-        cover_path = data.get("cover_path")
+        params = _extract_tag_request_params(data)
         skip_scan_log = bool(data.get("skip_scan_log", False))
 
-        res = process_single_cbz_file(
-            file_path=file_path,
-            comicvine_api_key=comicvine_api_key,
-            google_books_api_key=google_books_api_key,
-            metron_user=metron_user,
-            metron_pass=metron_pass,
-            lower_threshold=lower_threshold,
-            upper_threshold=upper_threshold,
-            enabled_fields=scheduler_config.get("selected_fields"),
-            enabled_sources=enabled_sources,
-            force_reprocess=force_reprocess,
-            metadata_storage=metadata_storage,
-            publisher_codex=publisher_codex,
-            cover_path=cover_path
-        )
+        res = process_single_cbz_file(file_path=file_path, **params)
 
         if not skip_scan_log:
             write_scan_log(
@@ -129,35 +127,10 @@ def api_tag_file_stream():
 
         def run_worker():
             try:
-                comicvine_api_key = data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key")
-                google_books_api_key = data.get("google_books_api_key") or scheduler_config.get("google_books_api_key")
-                metron_user = data.get("metron_user") or scheduler_config.get("metron_user")
-                metron_pass = data.get("metron_pass") or scheduler_config.get("metron_pass")
-                lower_threshold = float(data.get("lower_threshold") or scheduler_config.get("lower_threshold", 0.80))
-                upper_threshold = float(data.get("upper_threshold") or scheduler_config.get("upper_threshold", 0.90))
-                enabled_sources = data.get("enabled_sources") or scheduler_config.get("enabled_sources")
-                force_reprocess = bool(data.get("force_reprocess", scheduler_config.get("force_reprocess", False)))
-                metadata_storage = data.get("metadata_storage") or scheduler_config.get("metadata_storage", "sidecar")
-                publisher_codex = data.get("publisher_codex")
-                cover_path = data.get("cover_path")
+                params = _extract_tag_request_params(data)
                 skip_scan_log = bool(data.get("skip_scan_log", False))
 
-                res = process_single_cbz_file(
-                    file_path=file_path,
-                    comicvine_api_key=comicvine_api_key,
-                    google_books_api_key=google_books_api_key,
-                    metron_user=metron_user,
-                    metron_pass=metron_pass,
-                    lower_threshold=lower_threshold,
-                    upper_threshold=upper_threshold,
-                    on_progress=prog_cb,
-                    enabled_fields=scheduler_config.get("selected_fields"),
-                    enabled_sources=enabled_sources,
-                    force_reprocess=force_reprocess,
-                    metadata_storage=metadata_storage,
-                    publisher_codex=publisher_codex,
-                    cover_path=cover_path
-                )
+                res = process_single_cbz_file(file_path=file_path, on_progress=prog_cb, **params)
                 worker_res["result"] = res
 
                 if not skip_scan_log:
@@ -222,130 +195,36 @@ def api_apply_tag():
         return jsonify({"error": "Failed to apply tag"}), 500
 
 
-def _append_results(dest, items, src_name):
-    for item in (items or []):
-        if isinstance(item, dict):
-            item.setdefault("source", src_name)
-            dest.append(item)
-
-
 @api_v1_bp.route('/api/search', methods=['POST'])
 def api_search_external():
     data = request.json or {}
-    source = data.get("source", "").lower()
-    query = data.get("query", "").strip()
-    if not source or not query:
-        return jsonify({"error": "source and query are required."}), 400
+    source = str(data.get("source") or "").strip().lower()
 
-    _fn_cv = search_comicvine_multi
-    _fn_gcd = search_gcd_multi
-    _fn_lcg = search_lcg_multi
-    _fn_metron = search_metron_multi
-    _fn_goodreads = search_goodreads_multi
-    _fn_blackwells = search_blackwells_multi
-    _fn_waterstones = search_waterstones_multi
-    _fn_googlebooks = search_googlebooks_multi
-    _fn_amazon = search_amazon_multi
-    _fn_forbiddenplanet = search_forbiddenplanet_multi
+    search_fns = {
+        "comicvine": search_comicvine_multi,
+        "gcd": search_gcd_multi,
+        "lcg": search_lcg_multi,
+        "metron": search_metron_multi,
+        "goodreads": search_goodreads_multi,
+        "blackwells": search_blackwells_multi,
+        "waterstones": search_waterstones_multi,
+        "googlebooks": search_googlebooks_multi,
+        "amazon": search_amazon_multi,
+        "forbiddenplanet": search_forbiddenplanet_multi,
+        "mangadex": search_mangadex_multi,
+        "hardcover": search_hardcover_multi,
+        "openlibrary": search_openlibrary_multi,
+        "bedetheque": search_bedetheque_multi,
+    }
 
     try:
-        results = []
-        if source == "all":
-            cv_key = data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key")
-            metron_user = data.get("metron_user") or scheduler_config.get("metron_user")
-            metron_pass = data.get("metron_pass") or scheduler_config.get("metron_pass")
-            gcd_user = data.get("gcd_user") or scheduler_config.get("gcd_user")
-            gcd_pass = data.get("gcd_pass") or scheduler_config.get("gcd_pass")
-
-            def _run_gcd():
-                try:
-                    return _fn_gcd(query, gcd_user=gcd_user, gcd_pass=gcd_pass, comicvine_api_key=cv_key, metron_user=metron_user, metron_pass=metron_pass)
-                except TypeError:
-                    try:
-                        return _fn_gcd(query, comicvine_api_key=cv_key, metron_user=metron_user, metron_pass=metron_pass)
-                    except TypeError:
-                        return _fn_gcd(query)
-
-            sources_to_run = [
-                ("gcd", _run_gcd),
-                ("lcg", lambda: _fn_lcg(query)),
-                ("forbiddenplanet", lambda: _fn_forbiddenplanet(query)),
-                ("googlebooks", lambda: _fn_googlebooks(query, api_key=data.get("google_books_api_key") or scheduler_config.get("google_books_api_key"))),
-                ("goodreads", lambda: _fn_goodreads(query)),
-                ("blackwells", lambda: _fn_blackwells(query)),
-                ("waterstones", lambda: _fn_waterstones(query)),
-                ("amazon", lambda: _fn_amazon(query)),
-            ]
-
-            if cv_key:
-                sources_to_run.append(("comicvine", lambda: _fn_cv(query, cv_key)))
-
-            if metron_user and metron_pass:
-                sources_to_run.append(("metron", lambda: _fn_metron(query, metron_user, metron_pass)))
-
-            with ThreadPoolExecutor(max_workers=min(len(sources_to_run), 8)) as executor:
-                future_to_src = {executor.submit(fn): src_name for src_name, fn in sources_to_run}
-                for future in as_completed(future_to_src):
-                    src_name = future_to_src[future]
-                    try:
-                        res = future.result()
-                        _append_results(results, res, src_name)
-                    except Exception as exc:
-                        print(f"[-] Search source '{src_name}' error: {exc}")
-
-        elif source == "comicvine":
-            api_key = data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key")
-            if not api_key:
-                return jsonify({"error": "ComicVine API key not set"}), 400
-            _append_results(results, _fn_cv(query, api_key), "comicvine")
-
-        elif source == "gcd":
-            cv_key = data.get("comicvine_api_key") or scheduler_config.get("comicvine_api_key")
-            metron_user = data.get("metron_user") or scheduler_config.get("metron_user")
-            metron_pass = data.get("metron_pass") or scheduler_config.get("metron_pass")
-            gcd_user = data.get("gcd_user") or scheduler_config.get("gcd_user")
-            gcd_pass = data.get("gcd_pass") or scheduler_config.get("gcd_pass")
-            try:
-                res = _fn_gcd(query, gcd_user=gcd_user, gcd_pass=gcd_pass, comicvine_api_key=cv_key, metron_user=metron_user, metron_pass=metron_pass)
-            except TypeError:
-                try:
-                    res = _fn_gcd(query, comicvine_api_key=cv_key, metron_user=metron_user, metron_pass=metron_pass)
-                except TypeError:
-                    res = _fn_gcd(query)
-            _append_results(results, res, "gcd")
-
-        elif source == "lcg":
-            _append_results(results, _fn_lcg(query), "lcg")
-
-        elif source == "metron":
-            user = data.get("metron_user") or scheduler_config.get("metron_user")
-            pwd = data.get("metron_pass") or scheduler_config.get("metron_pass")
-            _append_results(results, _fn_metron(query, user, pwd, year=data.get("year")), "metron")
-
-        elif source == "goodreads":
-            _append_results(results, _fn_goodreads(query), "goodreads")
-
-        elif source == "blackwells":
-            _append_results(results, _fn_blackwells(query), "blackwells")
-
-        elif source == "waterstones":
-            _append_results(results, _fn_waterstones(query), "waterstones")
-
-        elif source in ("googlebooks", "google_books", "google-books"):
-            api_key = data.get("google_books_api_key") or scheduler_config.get("google_books_api_key")
-            _append_results(results, _fn_googlebooks(query, api_key=api_key), "googlebooks")
-
-        elif source in ("amazon", "src-amazon", "amz"):
-            _append_results(results, _fn_amazon(query), "amazon")
-
-        elif source in ("forbiddenplanet", "src-forbiddenplanet", "fp"):
-            _append_results(results, _fn_forbiddenplanet(query), "forbiddenplanet")
-        else:
-            return jsonify({"error": f"Unsupported search source: {source}"}), 400
+        status_code, payload = execute_external_search(data, scheduler_config, search_fns)
+        if status_code != 200:
+            return jsonify(payload), status_code
 
         publisher_codex = data.get("publisher_codex")
         normalized = []
-        for r in results:
+        for r in payload:
             if r:
                 src = r.get("source") or source
                 norm = normalize_metadata(r, codex=publisher_codex)

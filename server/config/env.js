@@ -5,6 +5,7 @@ function applyEnvOverrides(config) {
   if (process.env.SCAN_INTERVAL_MINUTES) config.scanIntervalMinutes = parseInt(process.env.SCAN_INTERVAL_MINUTES, 10);
   if (process.env.COMICVINE_API_KEY) config.comicVineApiKey = process.env.COMICVINE_API_KEY;
   if (process.env.GOOGLE_BOOKS_API_KEY) config.googleBooksApiKey = process.env.GOOGLE_BOOKS_API_KEY;
+  if (process.env.HARDCOVER_API_KEY) config.hardcoverApiKey = process.env.HARDCOVER_API_KEY;
   if (process.env.GEMINI_API_KEY) config.geminiApiKey = process.env.GEMINI_API_KEY;
   if (process.env.GEMINI_MODEL) config.geminiModel = process.env.GEMINI_MODEL;
   if (process.env.GEMINI_COVER_DAILY_CAP) config.geminiCoverDailyCap = parseInt(process.env.GEMINI_COVER_DAILY_CAP, 10);

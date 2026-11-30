@@ -29,6 +29,13 @@ class DomainRateLimiter:
             "amazon.co.uk": 2.5,
             "amazon.": 2.5,
             "media-amazon.com": 0.2,
+            "api.mangadex.org": 0.4,       # MangaDex v5 limit is 5 req/s; 0.4s = 2.5 req/s max
+            "uploads.mangadex.org": 0.2,
+            "api.hardcover.app": 1.0,      # Hardcover free tier is 60 req/min (1 req/s)
+            "assets.hardcover.app": 0.2,
+            "openlibrary.org": 1.0,        # Polite 1 req/s per Open Library API guidelines
+            "covers.openlibrary.org": 0.3,
+            "bedetheque.com": 2.0,         # Polite 2.0s + jitter for BDGest/Cloudflare
         }
         self._local = threading.local()
         self._default_delay = 0.5

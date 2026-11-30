@@ -13,6 +13,10 @@ export const SOURCE_DISPLAY_CONFIG = {
   blackwells:  { name: "Blackwell's",  badgeBg: 'bg-teal-600' },
   waterstones: { name: 'Waterstones',  badgeBg: 'bg-emerald-600' },
   googlebooks: { name: 'Google Books', badgeBg: 'bg-blue-600' },
+  mangadex:    { name: 'MangaDex',     badgeBg: 'bg-orange-600' },
+  hardcover:   { name: 'Hardcover',    badgeBg: 'bg-indigo-600' },
+  openlibrary: { name: 'Open Library', badgeBg: 'bg-teal-600' },
+  bedetheque:  { name: 'Bédéthèque',   badgeBg: 'bg-blue-600' },
   amazon:      { name: 'Amazon',       badgeBg: 'bg-yellow-600' },
   forbiddenplanet: { name: 'Forbidden Planet', badgeBg: 'bg-orange-600' }
 };

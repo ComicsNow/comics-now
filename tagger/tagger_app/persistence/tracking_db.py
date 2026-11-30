@@ -115,6 +115,14 @@ def parse_sources_from_cbz_xml(file_path):
                                     sources.add("src-forbiddenplanet")
                                 elif "googlebooks" in line.lower() or "google" in line.lower():
                                     sources.add("src-googlebooks")
+                                elif "mangadex" in line.lower():
+                                    sources.add("src-mangadex")
+                                elif "hardcover" in line.lower():
+                                    sources.add("src-hardcover")
+                                elif "openlibrary" in line.lower() or "open library" in line.lower():
+                                    sources.add("src-openlibrary")
+                                elif "bedetheque" in line.lower() or "bédéthèque" in line.lower() or "bdgest" in line.lower():
+                                    sources.add("src-bedetheque")
                                 else:
                                     sources.add("unknown")
     except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError):
@@ -140,6 +148,10 @@ def check_sources_match(has_sources, enabled_sources):
         "src-googlebooks": ["googlebooks", "google", "src-googlebooks"],
         "src-amazon": ["amazon", "src-amazon"],
         "src-forbiddenplanet": ["forbiddenplanet", "forbidden planet", "forbidden-planet", "fp", "src-forbiddenplanet"],
+        "src-mangadex": ["mangadex", "src-mangadex"],
+        "src-hardcover": ["hardcover", "src-hardcover"],
+        "src-openlibrary": ["openlibrary", "open library", "src-openlibrary"],
+        "src-bedetheque": ["bedetheque", "bédéthèque", "bdgest", "src-bedetheque"],
     }
     
     for src in enabled_sources:
@@ -155,6 +167,10 @@ def check_sources_match(has_sources, enabled_sources):
             elif "amazon" in src_key: src_key = "src-amazon"
             elif "forbidden" in src_key: src_key = "src-forbiddenplanet"
             elif "google" in src_key: src_key = "src-googlebooks"
+            elif "mangadex" in src_key: src_key = "src-mangadex"
+            elif "hardcover" in src_key: src_key = "src-hardcover"
+            elif "openlibrary" in src_key or "open library" in src_key: src_key = "src-openlibrary"
+            elif "bedetheque" in src_key or "bédéthèque" in src_key or "bdgest" in src_key: src_key = "src-bedetheque"
             
         keywords = source_keywords.get(src_key, [src_key])
         has_source = any(any(kw in hs for kw in keywords) for hs in has_sources)

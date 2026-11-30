@@ -15,6 +15,7 @@ from tagger_app.core.comicinfo import read_comic_info_xml, generate_comic_info_x
 from tagger_app.core.enrichment import check_comic_info_completeness, enrich_metadata_from_other_sources, query_all_sources_sequentially
 from tagger_app.persistence.tracking_db import mark_as_enhanced, is_already_enhanced
 from tagger_app.scheduler.state import scheduler_config
+from tagger_app.sources.registry import SOURCES
 from tagger_app.continuity.enricher import enrich_with_continuity
 
 
@@ -32,7 +33,7 @@ def _is_readable_cover(file_path):
         return False
 
 
-def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=None, metron_user=None, metron_pass=None, lower_threshold=0.80, upper_threshold=0.90, on_progress=None, enabled_fields=None, enabled_sources=None, force_reprocess=False, metadata_storage="sidecar", publisher_codex=None, cover_path=None):
+def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=None, hardcover_api_key=None, metron_user=None, metron_pass=None, lower_threshold=0.80, upper_threshold=0.90, on_progress=None, enabled_fields=None, enabled_sources=None, force_reprocess=False, metadata_storage="sidecar", publisher_codex=None, cover_path=None):
     filename = os.path.basename(file_path)
     print(f"[*] Processing comic file: {filename}")
 
@@ -74,7 +75,7 @@ def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
     except Exception:
         pass
 
-    active_sources = enabled_sources if enabled_sources else ["src-comicvine", "src-metron", "src-gcd", "src-lcg", "src-forbiddenplanet", "src-googlebooks", "src-goodreads", "src-blackwells", "src-waterstones", "src-amazon"]
+    active_sources = enabled_sources if enabled_sources else [s.id for s in SOURCES if s.id != "src-readingorders"]
 
     metadata = None
     source_url = None
@@ -135,6 +136,7 @@ def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
             cover_path=resolved_cover_path,
             comicvine_api_key=comicvine_api_key,
             google_books_api_key=google_books_api_key,
+            hardcover_api_key=hardcover_api_key,
             metron_user=metron_user,
             metron_pass=metron_pass,
             enabled_sources=enabled_sources,

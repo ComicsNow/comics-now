@@ -53,6 +53,7 @@ def run_scheduled_scan():
                 file_path,
                 scheduler_config.get("comicvine_api_key"),
                 google_books_api_key=scheduler_config.get("google_books_api_key"),
+                hardcover_api_key=scheduler_config.get("hardcover_api_key"),
                 metron_user=scheduler_config.get("metron_user"),
                 metron_pass=scheduler_config.get("metron_pass"),
                 lower_threshold=scheduler_config.get("lower_threshold", 0.80),
@@ -176,7 +177,7 @@ def start_scheduler():
     t.start()
 
 
-def run_library_enhance_background(folder_path, cbz_files, comicvine_api_key, google_books_api_key, metron_user, metron_pass, lower_threshold, upper_threshold, enabled_sources, max_concurrency, scan_id):
+def run_library_enhance_background(folder_path, cbz_files, comicvine_api_key, google_books_api_key, metron_user, metron_pass, lower_threshold, upper_threshold, enabled_sources, max_concurrency, scan_id, hardcover_api_key=None):
     total_count = len(cbz_files)
     results = []
     tagged_count = 0
@@ -210,6 +211,7 @@ def run_library_enhance_background(folder_path, cbz_files, comicvine_api_key, go
             res = enhance_single_cbz_file(
                 file_path, comicvine_api_key,
                 google_books_api_key=google_books_api_key,
+                hardcover_api_key=hardcover_api_key,
                 metron_user=metron_user, metron_pass=metron_pass,
                 lower_threshold=lower_threshold, upper_threshold=upper_threshold,
                 on_progress=cb,

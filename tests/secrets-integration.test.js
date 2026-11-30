@@ -36,6 +36,7 @@ describe('Full Secrets Migration & Integration Suite', () => {
       ['metronPassword', JSON.stringify('mock-metron-password-sequence-999')],
       ['gcdPassword', JSON.stringify('mock-gcd-password-mutable-888')],
       ['googleBooksApiKey', JSON.stringify('AIzaSyMockGoogleBooksKeyForTesting0034')],
+      ['hardcoverApiKey', JSON.stringify('mock-hardcover-token-test-001')],
       ['guided.modalTokenSecret', JSON.stringify('as-mockModalTokenSecret1234567890')],
       ['folderRules', '{"hierarchy":["publisher"]}'],
       ['scanInterval', '1400']
@@ -62,15 +63,16 @@ describe('Full Secrets Migration & Integration Suite', () => {
 
     // 1. Run migration
     const stats = await migratePlaintextSecrets(mockDb, cryptoVault);
-    expect(stats.migratedCount).toBe(6);
+    expect(stats.migratedCount).toBe(7);
 
-    // 2. Verify all 6 secrets are now encrypted
+    // 2. Verify all 7 secrets are now encrypted
     const encryptedKeys = [
       'comicVineApiKey',
       'geminiApiKey',
       'metronPassword',
       'gcdPassword',
       'googleBooksApiKey',
+      'hardcoverApiKey',
       'guided.modalTokenSecret'
     ];
 
@@ -90,6 +92,7 @@ describe('Full Secrets Migration & Integration Suite', () => {
     expect(cryptoVault.decrypt(settingsDb.get('metronPassword'))).toBe('mock-metron-password-sequence-999');
     expect(cryptoVault.decrypt(settingsDb.get('gcdPassword'))).toBe('mock-gcd-password-mutable-888');
     expect(cryptoVault.decrypt(settingsDb.get('googleBooksApiKey'))).toBe('AIzaSyMockGoogleBooksKeyForTesting0034');
+    expect(cryptoVault.decrypt(settingsDb.get('hardcoverApiKey'))).toBe('mock-hardcover-token-test-001');
     expect(cryptoVault.decrypt(settingsDb.get('guided.modalTokenSecret'))).toBe('as-mockModalTokenSecret1234567890');
 
     // 5. Verify masked previews never leak the secrets
@@ -104,7 +107,8 @@ describe('Full Secrets Migration & Integration Suite', () => {
       geminiApiKey: 'AIzaSyMockGeminiKeyForUnitTestingOnly12',
       metronPassword: 'mock-metron-password-sequence-999',
       gcdPassword: 'mock-gcd-password-mutable-888',
-      googleBooksApiKey: 'AIzaSyMockGoogleBooksKeyForTesting0034'
+      googleBooksApiKey: 'AIzaSyMockGoogleBooksKeyForTesting0034',
+      hardcoverApiKey: 'mock-hardcover-token-test-001'
     };
 
     config.setComicVineApiKey(cryptoVault.encrypt(plainSecrets.comicVineApiKey), true);
@@ -112,19 +116,22 @@ describe('Full Secrets Migration & Integration Suite', () => {
     config.setMetronPassword(cryptoVault.encrypt(plainSecrets.metronPassword), true);
     config.setGcdPassword(cryptoVault.encrypt(plainSecrets.gcdPassword), true);
     config.setGoogleBooksApiKey(cryptoVault.encrypt(plainSecrets.googleBooksApiKey), true);
+    config.setHardcoverApiKey(cryptoVault.encrypt(plainSecrets.hardcoverApiKey), true);
 
     expect(config.getComicVineApiKey()).toBe(plainSecrets.comicVineApiKey);
     expect(config.getGeminiApiKey()).toBe(plainSecrets.geminiApiKey);
     expect(config.getMetronPassword()).toBe(plainSecrets.metronPassword);
     expect(config.getGcdPassword()).toBe(plainSecrets.gcdPassword);
     expect(config.getGoogleBooksApiKey()).toBe(plainSecrets.googleBooksApiKey);
+    expect(config.getHardcoverApiKey()).toBe(plainSecrets.hardcoverApiKey);
 
     for (const getter of [
       config.getComicVineApiKey,
       config.getGeminiApiKey,
       config.getMetronPassword,
       config.getGcdPassword,
-      config.getGoogleBooksApiKey
+      config.getGoogleBooksApiKey,
+      config.getHardcoverApiKey
     ]) {
       expect(getter().startsWith('enc:v1:')).toBe(false);
     }
@@ -137,6 +144,7 @@ describe('Full Secrets Migration & Integration Suite', () => {
         default_directory: '/comics',
         comicvine_api_key: 'mock-plaintext-cv-key-1234',
         google_books_api_key: 'mock-plaintext-gb-key-5678',
+        hardcover_api_key: 'mock-plaintext-hc-token-9999',
         metron_user: 'mockMetronUser',
         metron_pass: 'mock-plaintext-metron-pass',
         gcd_user: 'mockGcdUser',
@@ -152,6 +160,7 @@ describe('Full Secrets Migration & Integration Suite', () => {
     const updated = JSON.parse(fs.readFileSync(schedPath, 'utf8'));
     expect(updated.config.comicvine_api_key).toBe('');
     expect(updated.config.google_books_api_key).toBe('');
+    expect(updated.config.hardcover_api_key).toBe('');
     expect(updated.config.metron_pass).toBe('');
     expect(updated.config.gcd_pass).toBe('');
     // Non-secrets and usernames remain untouched

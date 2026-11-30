@@ -15,9 +15,10 @@ from tagger_app.core.enrichment import (
 from tagger_app.core.tagger import get_comics_now_cover
 from tagger_app.persistence.tracking_db import mark_as_enhanced, is_already_enhanced
 from tagger_app.scheduler.state import scheduler_config
+from tagger_app.sources.registry import SOURCES
 
 
-def enhance_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=None, metron_user=None, metron_pass=None, lower_threshold=0.80, upper_threshold=0.90, on_progress=None, enabled_fields=None, enabled_sources=None, force_reprocess=False, metadata_storage=None):
+def enhance_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=None, hardcover_api_key=None, metron_user=None, metron_pass=None, lower_threshold=0.80, upper_threshold=0.90, on_progress=None, enabled_fields=None, enabled_sources=None, force_reprocess=False, metadata_storage=None):
     filename = os.path.basename(file_path)
     print(f"[*] Enhancing CBZ file: {filename}")
 
@@ -41,7 +42,7 @@ def enhance_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
     except Exception as read_err:
         print(f"[-] Failed to read existing ComicInfo.xml for {filename}: {read_err}")
 
-    active_sources = enabled_sources if enabled_sources else ["src-comicvine", "src-metron", "src-gcd", "src-lcg", "src-forbiddenplanet", "src-googlebooks", "src-goodreads", "src-blackwells", "src-waterstones", "src-amazon"]
+    active_sources = enabled_sources if enabled_sources else [s.id for s in SOURCES if s.id != "src-readingorders"]
     api_failed = False
 
     metadata = None
@@ -94,6 +95,7 @@ def enhance_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
             cover_path=cover_path,
             comicvine_api_key=comicvine_api_key,
             google_books_api_key=google_books_api_key,
+            hardcover_api_key=hardcover_api_key,
             metron_user=metron_user,
             metron_pass=metron_pass,
             enabled_sources=enabled_sources,

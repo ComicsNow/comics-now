@@ -72,16 +72,29 @@ def comicvine_search(query: str) -> str:
 
 
 @mcp.tool()
-def external_metadata_search(query: str, source: str = "all") -> str:
-    """Search for comic metadata across external databases.
+def external_metadata_search(
+    query: str,
+    source: str = "all",
+    year: Optional[int] = None,
+    issue_number: Optional[str] = None,
+) -> str:
+    """Search for comic/manga/graphic novel metadata across external databases.
 
     Args:
-        query: Comic title / series search string.
-        source: Metadata source to query ("all", "comicvine", "metron", or "gcd").
+        query: Comic title, series, or ISBN search string.
+        source: Metadata source ("all", "comicvine", "metron", "gcd", "lcg",
+                "mangadex", "hardcover", "openlibrary", "bedetheque",
+                "googlebooks", "goodreads", "forbiddenplanet", "blackwells",
+                "waterstones", or "amazon").
+        year: Optional 4-digit release/start year filter.
+        issue_number: Optional issue or volume/tome number filter.
     """
-    return _dump(
-        _srv()._request("GET", "/api/v1/search/external", params={"query": query, "source": source})
-    )
+    params = {"query": query, "source": source}
+    if year is not None:
+        params["year"] = str(year)
+    if issue_number:
+        params["issueNumber"] = str(issue_number).strip()
+    return _dump(_srv()._request("GET", "/api/v1/search/external", params=params))
 
 
 @mcp.tool()

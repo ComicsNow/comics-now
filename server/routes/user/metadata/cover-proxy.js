@@ -228,7 +228,12 @@ function attachCoverProxyRoutes(router, deps) {
         'images.amazon.com',
         'forbiddenplanet.com',
         'waterstones.com',
-        'blackwells.co.uk'
+        'blackwells.co.uk',
+        'uploads.mangadex.org',
+        'assets.hardcover.app',
+        'storage.googleapis.com',
+        'bedetheque.com',
+        'www.bedetheque.com'
       ];
 
       const host = (parsed.hostname || '').toLowerCase();
@@ -290,13 +295,17 @@ function attachCoverProxyRoutes(router, deps) {
         return res.send(fallbackSvg);
       }
 
-      // For other allowed hosts (ComicVine, Metron, OpenLibrary, Amazon, etc.), fetch directly
+      // For other allowed hosts (ComicVine, Metron, OpenLibrary, MangaDex, Hardcover, Bédéthèque, Amazon, etc.), fetch directly
       try {
+        const fetchHeaders = {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
+        };
+        if (host === 'bedetheque.com' || host.endsWith('.bedetheque.com')) {
+          fetchHeaders.Referer = 'https://www.bedetheque.com/';
+        }
         const fetchRes = await fetch(targetUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
-          },
+          headers: fetchHeaders,
           redirect: 'error',
           signal: AbortSignal.timeout(5000)
         });

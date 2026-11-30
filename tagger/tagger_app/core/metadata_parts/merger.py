@@ -3,6 +3,7 @@ import re
 from tagger_app.core.metadata_parts.publishers import (
     normalize_publisher,
     is_foreign_publisher,
+    is_original_bd_publisher,
     clean_description,
 )
 from tagger_app.core.metadata_parts.creators import (
@@ -46,7 +47,8 @@ def merge_best_metadata_fields(candidates_data: list, existing_meta: dict = None
         src_str = str(src or "")
         src_lower = src_str.lower()
         is_comic_db = any(k in src_lower for k in [
-            "comicvine", "metron", "gcd", "grandcomicsdatabase", "leagueofcomicgeeks", "lcg"
+            "comicvine", "metron", "gcd", "grandcomicsdatabase", "leagueofcomicgeeks", "lcg",
+            "mangadex", "bedetheque", "bédéthèque", "bdgest",
         ])
 
         norm_candidates.append({
@@ -195,6 +197,14 @@ def merge_best_metadata_fields(candidates_data: list, existing_meta: dict = None
                         _add_source(c["source"])
                         found_pub = True
                         break
+        # 3rd fallback pass: preserve original Franco-Belgian BD publisher if no English imprint won
+        if not found_pub:
+            for c in norm_candidates:
+                p_cand = normalize_publisher(c["meta"].get("publisher"), codex=codex)
+                if p_cand and is_original_bd_publisher(p_cand):
+                    best_pub = p_cand
+                    _add_source(c["source"])
+                    break
     result["publisher"] = best_pub
 
     # 7. Dates

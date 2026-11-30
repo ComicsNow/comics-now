@@ -4,6 +4,7 @@ const { DEFAULT_NAMING_RULES, DEFAULT_FOLDER_RULES } = require('../constants');
 const CONFIG_SECRET_KEYS = [
   'comicVineApiKey',
   'googleBooksApiKey',
+  'hardcoverApiKey',
   'metronPassword',
   'gcdPassword',
   'geminiApiKey'
@@ -90,7 +91,13 @@ function createTaggerConfigAccessors(config, saveConfigToDisk) {
   }
 
   function getTaggerEnabledSources() {
-    return Array.isArray(config.taggerEnabledSources) ? config.taggerEnabledSources : ['src-comicvine', 'src-metron', 'src-gcd', 'src-lcg', 'src-goodreads', 'src-blackwells', 'src-waterstones', 'src-googlebooks', 'src-amazon', 'src-forbiddenplanet'];
+    return Array.isArray(config.taggerEnabledSources) ? config.taggerEnabledSources : [
+      'src-comicvine', 'src-metron', 'src-gcd', 'src-lcg',
+      'src-mangadex', 'src-bedetheque',
+      'src-goodreads', 'src-blackwells', 'src-waterstones',
+      'src-googlebooks', 'src-hardcover', 'src-openlibrary',
+      'src-amazon', 'src-forbiddenplanet'
+    ];
   }
 
   function setTaggerEnabledSources(sources, skipSave = false) {
@@ -142,6 +149,15 @@ function createTaggerConfigAccessors(config, saveConfigToDisk) {
 
   function setGoogleBooksApiKey(key, skipSave = false) {
     config.googleBooksApiKey = encryptSecret(key);
+    if (!skipSave) saveConfigToDisk();
+  }
+
+  function getHardcoverApiKey() {
+    return cryptoVault.decrypt(config.hardcoverApiKey) || '';
+  }
+
+  function setHardcoverApiKey(key, skipSave = false) {
+    config.hardcoverApiKey = encryptSecret(key);
     if (!skipSave) saveConfigToDisk();
   }
 
@@ -252,6 +268,8 @@ function createTaggerConfigAccessors(config, saveConfigToDisk) {
     setGcdPassword,
     getGoogleBooksApiKey,
     setGoogleBooksApiKey,
+    getHardcoverApiKey,
+    setHardcoverApiKey,
     getTaggerForceReprocess,
     setTaggerForceReprocess,
     getNamingRules,

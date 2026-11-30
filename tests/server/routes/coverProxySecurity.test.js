@@ -92,6 +92,24 @@ describe('[H-2] Cover Proxy SSRF Protection', () => {
         'https://files1.comics.org/cover.jpg',
         expect.objectContaining({ redirect: 'error' })
       );
+
+      for (const allowedUrl of [
+        'https://uploads.mangadex.org/covers/abc/vol1.jpg.512.jpg',
+        'https://assets.hardcover.app/editions/cover.jpg',
+        'https://covers.openlibrary.org/b/id/12345-L.jpg',
+        'https://www.bedetheque.com/media/Couvertures/asterix01.jpg'
+      ]) {
+        fetchSpy.mockClear();
+        const r = await origFetch(`${server.baseUrl}/api/v1/proxy/cover?url=${encodeURIComponent(allowedUrl)}`);
+        expect(r.status).toBe(200);
+        expect(fetchSpy).toHaveBeenCalledWith(
+          allowedUrl,
+          expect.objectContaining({ redirect: 'error' })
+        );
+        if (allowedUrl.includes('bedetheque.com')) {
+          expect(fetchSpy.mock.calls[0][1].headers.Referer).toBe('https://www.bedetheque.com/');
+        }
+      }
     } finally {
       await server.close();
     }

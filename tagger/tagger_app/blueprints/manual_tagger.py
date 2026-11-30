@@ -40,6 +40,7 @@ def search_metadata():
     session_id = data.get("session_id")
     comicvine_api_key = data.get("comicvine_api_key")
     google_books_api_key = data.get("google_books_api_key")
+    hardcover_api_key = data.get("hardcover_api_key") or scheduler_config.get("hardcover_api_key")
     metron_user = data.get("metron_user")
     metron_pass = data.get("metron_pass")
     lower_threshold = float(data.get("lower_threshold", 0.80))
@@ -72,6 +73,7 @@ def search_metadata():
                 cover_path=cover_path,
                 comicvine_api_key=comicvine_api_key,
                 google_books_api_key=google_books_api_key,
+                hardcover_api_key=hardcover_api_key,
                 metron_user=metron_user,
                 metron_pass=metron_pass,
                 enabled_sources=enabled_sources,
@@ -202,6 +204,7 @@ def batch_tag_folder():
     folder_path = data.get("folder_path")
     comicvine_api_key = data.get("comicvine_api_key")
     google_books_api_key = data.get("google_books_api_key")
+    hardcover_api_key = data.get("hardcover_api_key") or scheduler_config.get("hardcover_api_key")
     metron_user = data.get("metron_user")
     metron_pass = data.get("metron_pass")
     lower_threshold = float(data.get("lower_threshold", 0.80))
@@ -253,6 +256,7 @@ def batch_tag_folder():
                     res = process_single_cbz_file(
                         file_path, comicvine_api_key,
                         google_books_api_key=google_books_api_key,
+                        hardcover_api_key=hardcover_api_key,
                         metron_user=metron_user, metron_pass=metron_pass,
                         lower_threshold=lower_threshold, upper_threshold=upper_threshold,
                         on_progress=cb,

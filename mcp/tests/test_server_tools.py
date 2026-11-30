@@ -64,6 +64,25 @@ class TestMcpTools(unittest.TestCase):
         self.assertEqual(res["data"][0]["title"], "Batman #1")
 
     @patch.object(server, "_request")
+    def test_external_metadata_search_new_sources_and_filters(self, mock_req):
+        mock_req.return_value = {
+            "status": 200,
+            "ok": True,
+            "data": [{"title": "Frieren Vol. 1", "source": "mangadex"}],
+        }
+        res_str = server.external_metadata_search(
+            "Frieren", source="mangadex", year=2020, issue_number="1"
+        )
+        res = json.loads(res_str)
+        mock_req.assert_called_once_with(
+            "GET",
+            "/api/v1/search/external",
+            params={"query": "Frieren", "source": "mangadex", "year": "2020", "issueNumber": "1"},
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["data"][0]["source"], "mangadex")
+
+    @patch.object(server, "_request")
     def test_get_metadata_sources(self, mock_req):
         mock_req.return_value = {
             "status": 200,

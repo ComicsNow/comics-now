@@ -53,6 +53,7 @@
   "// [UI] 3. Scrapers & Credentials": "Can be entered in Web UI -> Tag Comics Now! -> Settings (Encrypted at rest)",
   "comicVineApiKey": "",
   "googleBooksApiKey": "",
+  "hardcoverApiKey": "",
   "metronUser": "",
   "metronPassword": "",
   "gcdUser": "",
@@ -75,10 +76,14 @@
     "src-metron",
     "src-gcd",
     "src-lcg",
+    "src-mangadex",
+    "src-bedetheque",
     "src-goodreads",
     "src-blackwells",
     "src-waterstones",
     "src-googlebooks",
+    "src-hardcover",
+    "src-openlibrary",
     "src-amazon",
     "src-forbiddenplanet"
   ]

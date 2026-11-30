@@ -6,6 +6,7 @@ const { ROOT_DIR } = require('../constants');
 const SCHEDULER_SECRET_KEYS = [
   'comicvine_api_key',
   'google_books_api_key',
+  'hardcover_api_key',
   'metron_pass',
   'gcd_pass'
 ];
@@ -16,6 +17,7 @@ const KNOWN_SECRET_KEYS = new Set([
   'gcdPassword',
   'comicVineApiKey',
   'googleBooksApiKey',
+  'hardcoverApiKey',
   'guided.modalTokenSecret',
   'impersonation_secret'
 ]);

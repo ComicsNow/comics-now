@@ -1,6 +1,7 @@
 """Metadata enrichment, completeness checking, and sequential source querying."""
 
 import os
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -48,6 +49,69 @@ def check_comic_info_completeness(cbz_path):
     return False, None
 
 
+def _normalize_isbn_val(meta):
+    """Return normalized 10/13-digit ISBN from metadata dict, or None."""
+    if not isinstance(meta, dict):
+        return None
+    raw = meta.get("isbn") or meta.get("gtin")
+    if not raw:
+        return None
+    cleaned = re.sub(r'[^0-9X]', '', str(raw).upper())
+    return cleaned if len(cleaned) in (10, 13) else None
+
+
+def _candidate_title_variants(meta):
+    """Return all comparable series/title/alt_titles strings for a candidate."""
+    variants = []
+    for key in ("series", "title"):
+        val = meta.get(key)
+        if val and isinstance(val, str) and val.strip():
+            variants.append(val.strip())
+    alt_titles = meta.get("alt_titles")
+    if isinstance(alt_titles, (list, tuple)):
+        for alt in alt_titles:
+            if alt and isinstance(alt, str) and alt.strip():
+                variants.append(alt.strip())
+    return variants
+
+
+def _candidates_match_same_work(meta_a, meta_b):
+    """Return True if two metadata dicts refer to the same comic/book/volume.
+
+    Fast-paths on exact normalized ISBN-10/13 match, otherwise checks series/title/alt_titles
+    fuzzy similarity >= 0.85 with matching volume/issue numbers when both specify one.
+    """
+    isbn_a = _normalize_isbn_val(meta_a)
+    isbn_b = _normalize_isbn_val(meta_b)
+    if isbn_a and isbn_b and isbn_a == isbn_b:
+        return True
+
+    variants_a = _candidate_title_variants(meta_a)
+    variants_b = _candidate_title_variants(meta_b)
+    if not variants_a or not variants_b:
+        return False
+
+    best_sim = 0.0
+    for va in variants_a:
+        for vb in variants_b:
+            sim = calculate_similarity(va, vb)
+            if sim > best_sim:
+                best_sim = sim
+                if best_sim >= 0.85:
+                    break
+        if best_sim >= 0.85:
+            break
+    if best_sim < 0.85:
+        return False
+
+    num_a = meta_a.get("number") or meta_a.get("issue_number") or meta_a.get("volume")
+    num_b = meta_b.get("number") or meta_b.get("issue_number") or meta_b.get("volume")
+    if num_a and num_b and str(num_a).strip().lstrip("0") != str(num_b).strip().lstrip("0"):
+        return False
+
+    return True
+
+
 def enrich_metadata_from_other_sources(primary_meta, all_candidates, lower_threshold, codex=None):
     """
     Enriches primary_meta by evaluating and taking the best field values
@@ -76,16 +140,7 @@ def enrich_metadata_from_other_sources(primary_meta, all_candidates, lower_thres
         if cand_meta.get("source_url") and cand_meta.get("source_url") == primary_meta.get("source_url"):
             continue
 
-        # Match series
-        p_series = primary_meta.get("series") or primary_meta.get("title") or ""
-        c_series = cand_meta.get("series") or cand_meta.get("title") or ""
-        if calculate_similarity(p_series, c_series) < 0.85:
-            continue
-
-        # Match issue numbers if both specified
-        p_num = primary_meta.get("number") or primary_meta.get("issue_number")
-        c_num = cand_meta.get("number") or cand_meta.get("issue_number")
-        if p_num and c_num and str(p_num).strip() != str(c_num).strip():
+        if not _candidates_match_same_work(primary_meta, cand_meta):
             continue
 
         matching_candidates.append(cand)
@@ -97,9 +152,9 @@ def enrich_metadata_from_other_sources(primary_meta, all_candidates, lower_thres
 def consolidate_all_candidates(candidates_list, codex=None):
     """
     Consolidates a list of candidates from multiple sources.
-    Candidates that refer to the same comic (similar series name and matching issue number)
-    are grouped together. In each group, the metadata fields are synthesized across all
-    group candidates using field-by-field best selection (merge_best_metadata_fields).
+    Candidates that refer to the same comic (matching ISBN or similar series/alt_titles
+    and matching volume/issue number) are grouped together. In each group, the metadata
+    fields are synthesized across all group candidates using field-by-field best selection.
     Returns a sorted list of consolidated (metadata_dict, score, source_url) candidates.
     """
     if not candidates_list:
@@ -136,22 +191,9 @@ def consolidate_all_candidates(candidates_list, codex=None):
         matched_group_idx = -1
         for idx, group in enumerate(grouped_candidates):
             leader_meta = group[0]["metadata"]
-
-            # Match series/title
-            p_series = leader_meta.get("series") or leader_meta.get("title") or ""
-            c_series = meta.get("series") or meta.get("title") or ""
-
-            if calculate_similarity(p_series, c_series) < 0.85:
-                continue
-
-            # Match issue numbers if both specify one
-            p_num = leader_meta.get("number") or leader_meta.get("issue_number")
-            c_num = meta.get("number") or meta.get("issue_number")
-            if p_num and c_num and str(p_num).strip() != str(c_num).strip():
-                continue
-
-            matched_group_idx = idx
-            break
+            if _candidates_match_same_work(leader_meta, meta):
+                matched_group_idx = idx
+                break
 
         if matched_group_idx >= 0:
             grouped_candidates[matched_group_idx].append(cand)
@@ -185,6 +227,7 @@ def _has_core_metadata_fields(meta):
 
 def query_all_sources_sequentially(filename, cover_path=None, comicvine_api_key=None,
                                    google_books_api_key=None,
+                                   hardcover_api_key=None,
                                    metron_user=None, metron_pass=None,
                                    gcd_user=None, gcd_pass=None,
                                    enabled_sources=None, on_progress=None,
@@ -206,6 +249,7 @@ def query_all_sources_sequentially(filename, cover_path=None, comicvine_api_key=
     ctx = SourceContext(
         comicvine_api_key=comicvine_api_key,
         google_books_api_key=google_books_api_key,
+        hardcover_api_key=hardcover_api_key,
         metron_user=metron_user,
         metron_pass=metron_pass,
         gcd_user=gcd_user,

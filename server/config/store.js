@@ -40,10 +40,17 @@ const DEFAULT_CONFIG = {
   taggerServiceUrl: 'http://127.0.0.1:5000',
   taggerLowerThreshold: 0.80,
   taggerUpperThreshold: 0.90,
-  taggerEnabledSources: ['src-comicvine', 'src-metron', 'src-gcd', 'src-lcg', 'src-goodreads', 'src-blackwells', 'src-waterstones', 'src-googlebooks', 'src-amazon', 'src-forbiddenplanet'],
+  taggerEnabledSources: [
+    'src-comicvine', 'src-metron', 'src-gcd', 'src-lcg',
+    'src-mangadex', 'src-bedetheque',
+    'src-goodreads', 'src-blackwells', 'src-waterstones',
+    'src-googlebooks', 'src-hardcover', 'src-openlibrary',
+    'src-amazon', 'src-forbiddenplanet'
+  ],
   metronUser: '',
   metronPassword: '',
   googleBooksApiKey: '',
+  hardcoverApiKey: '',
   namingRules: null,
   folderRules: null,
   geminiApiKey: '',

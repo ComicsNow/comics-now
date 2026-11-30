@@ -3,6 +3,7 @@ import re
 import difflib
 from tagger_app.core.metadata_parts.publishers import (
     is_foreign_publisher,
+    is_original_bd_publisher,
     is_english_text,
     clean_description,
 )
@@ -18,6 +19,7 @@ def calculate_similarity(string1, string2):
         s = strip_comic_extension(s).lower()
         s = re.sub(r'[\(\[\{].*?[\)\]\}]', '', s)
         s = re.sub(r'\bv(ol|olume)?\.?\s*\d+\b', '', s)
+        s = re.sub(r'\btome\.?\s*\d+\b', '', s)
         s = re.sub(r'#\d+\b', '', s)
         s = re.sub(r'[^a-z0-9\s]', ' ', s)
         return ' '.join(s.split())
@@ -69,6 +71,14 @@ def score_candidate(filename: str, raw_item: dict, cover_path: str = None, defau
         if series_score > title_score:
             title_score = series_score
 
+    alt_titles = raw_item.get("alt_titles") or norm.get("alt_titles")
+    if isinstance(alt_titles, (list, tuple)):
+        for alt in alt_titles:
+            if alt and isinstance(alt, str):
+                alt_score = calculate_similarity(filename, alt)
+                if alt_score > title_score:
+                    title_score = alt_score
+
     cover_url = raw_item.get("cover_image_url") or raw_item.get("cover_url")
     if cover_url and cover_path and title_score >= 0.60:
         from tagger_app.core.covers import compare_covers_python
@@ -80,8 +90,13 @@ def score_candidate(filename: str, raw_item: dict, cover_path: str = None, defau
     else:
         score = title_score
 
-    if is_foreign_publisher(norm.get("publisher")) or is_foreign_publisher(raw_item.get("publisher")):
-        score *= 0.1
+    src_lower = str(default_source or raw_item.get("source") or "").lower()
+    is_bd_source = src_lower in ("bedetheque", "bédéthèque", "bdgest") or "bedetheque" in src_lower
+    pub_norm = norm.get("publisher")
+    pub_raw = raw_item.get("publisher")
+    if is_foreign_publisher(pub_norm) or is_foreign_publisher(pub_raw):
+        if not (is_bd_source and (is_original_bd_publisher(pub_norm) or is_original_bd_publisher(pub_raw))):
+            score *= 0.1
 
     raw_desc = raw_item.get("description") or raw_item.get("summary") or ""
     if raw_desc and not is_english_text(raw_desc):

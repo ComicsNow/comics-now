@@ -9,6 +9,7 @@
 
 const {
   isForeignPublisher,
+  isOriginalBdPublisher,
   normalizePublisher,
   cleanDescription
 } = require('./heuristics');
@@ -19,7 +20,8 @@ const {
 const { normalizeGeminiMetadata } = require('../gemini-meta/normalizer');
 
 const COMIC_DB_KEYWORDS = [
-  'comicvine', 'metron', 'gcd', 'grandcomicsdatabase', 'leagueofcomicgeeks', 'lcg'
+  'comicvine', 'metron', 'gcd', 'grandcomicsdatabase', 'leagueofcomicgeeks', 'lcg',
+  'mangadex', 'bedetheque', 'bédéthèque', 'bdgest'
 ];
 
 function isComicDbSource(sourceStr) {
@@ -171,6 +173,15 @@ function synthesizeMetadataDeterministic({
       if (c.isComicDb !== comicDbPass) continue;
       const pub = normalizePublisher(c.meta.publisher || c.raw.publisher || '', publisherCodex);
       if (pub && !isForeignPublisher(pub, publisherCodex)) {
+        merged.Publisher = pub;
+        break;
+      }
+    }
+  }
+  if (!merged.Publisher) {
+    for (const c of ordered) {
+      const pub = normalizePublisher(c.meta.publisher || c.raw.publisher || '', publisherCodex);
+      if (pub && isOriginalBdPublisher(pub)) {
         merged.Publisher = pub;
         break;
       }

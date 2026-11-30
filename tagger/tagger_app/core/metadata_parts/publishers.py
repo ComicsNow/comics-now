@@ -63,7 +63,42 @@ CANONICAL_PUBLISHER_MAP = {
     "ablaze publishing": "Ablaze",
     "ahoy": "Ahoy Comics",
     "ahoy comics": "Ahoy Comics",
+    "viz": "VIZ Media",
+    "viz media": "VIZ Media",
+    "kodansha": "Kodansha Comics",
+    "kodansha comics": "Kodansha Comics",
+    "yen press": "Yen Press",
+    "seven seas": "Seven Seas Entertainment",
+    "seven seas entertainment": "Seven Seas Entertainment",
+    "square enix manga": "Square Enix Manga",
+    "dargaud": "Dargaud",
+    "dupuis": "Dupuis",
+    "le lombard": "Le Lombard",
+    "lombard": "Le Lombard",
+    "casterman": "Casterman",
+    "delcourt": "Delcourt",
+    "soleil": "Soleil",
+    "glénat": "Glénat",
+    "glenat": "Glénat",
+    "bamboo": "Bamboo",
+    "fluide glacial": "Fluide Glacial",
+    "paquet": "Paquet",
+    "futuropolis": "Futuropolis",
 }
+
+ORIGINAL_BD_PUBLISHERS = {
+    "dargaud", "dupuis", "le lombard", "lombard", "casterman",
+    "delcourt", "soleil", "les humanoïdes associés", "les humanoides associes",
+    "glénat", "glenat", "bamboo", "fluide glacial", "paquet", "futuropolis",
+}
+
+
+def is_original_bd_publisher(publisher_name: str) -> bool:
+    """Returns True if publisher_name is an original Franco-Belgian BD publisher."""
+    if not publisher_name:
+        return False
+    raw = re.sub(r'[\"\'\`]', '', str(publisher_name).lower().strip()).strip()
+    return raw in ORIGINAL_BD_PUBLISHERS
 
 
 def normalize_publisher(publisher_name: str, codex=None) -> str:

@@ -45,7 +45,7 @@ def update_scheduler():
     scheduler_config["interval_value"] = int(data.get("interval_value", 1))
     scheduler_config["interval_unit"] = data.get("interval_unit", "day")
     scheduler_config["enabled"] = bool(data.get("enabled", False))
-    for secret_key in ("comicvine_api_key", "google_books_api_key", "metron_pass", "gcd_pass"):
+    for secret_key in ("comicvine_api_key", "google_books_api_key", "hardcover_api_key", "metron_pass", "gcd_pass"):
         if secret_key in data:
             incoming = str(data.get(secret_key) or "").strip()
             if not is_masked(incoming):
@@ -97,6 +97,7 @@ def library_enhance_folder():
     folder_path = data.get("folder_path")
     comicvine_api_key = data.get("comicvine_api_key")
     google_books_api_key = data.get("google_books_api_key")
+    hardcover_api_key = data.get("hardcover_api_key") or scheduler_config.get("hardcover_api_key")
     metron_user = data.get("metron_user")
     metron_pass = data.get("metron_pass")
     lower_threshold = float(data.get("lower_threshold", 0.80))
@@ -151,6 +152,7 @@ def library_enhance_folder():
                 t = threading.Thread(
                     target=run_library_enhance_background,
                     args=(folder_path, cbz_files, comicvine_api_key, google_books_api_key, metron_user, metron_pass, lower_threshold, upper_threshold, enabled_sources, max_concurrency, scan_id),
+                    kwargs={"hardcover_api_key": hardcover_api_key},
                     daemon=True
                 )
                 t.start()

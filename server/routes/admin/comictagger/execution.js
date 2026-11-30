@@ -86,12 +86,12 @@ module.exports = function attachExecutionRoutes(router, deps) {
 
   router.post('/api/v1/tag-comics-now/search', async (req, res) => {
     try {
-      const { source = 'comicvine', query = '' } = req.body || {};
+      const { source = 'comicvine', query = '', year, issueNumber } = req.body || {};
       if (!query.trim()) {
         return res.status(400).json({ error: 'Search query is required' });
       }
       if (searchExternal) {
-        const results = await searchExternal(source, query);
+        const results = await searchExternal(source, query, { year, issueNumber });
         return res.json({ ok: true, results });
       }
       res.status(501).json({ error: 'Search service not configured' });

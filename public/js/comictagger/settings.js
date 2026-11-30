@@ -71,6 +71,14 @@ export async function fetchCtSettings() {
     const gbKeyInput = document.getElementById('ct-gb-key-input');
     if (gbKeyInput) gbKeyInput.value = data.googleBooksApiKey || '';
 
+    const hcKeyInput = document.getElementById('ct-hc-key-input');
+    if (hcKeyInput) {
+      hcKeyInput.value = data.hardcoverApiKey || '';
+      if (data.hasHardcoverKey && !hcKeyInput.value) {
+        hcKeyInput.placeholder = '•••••••• (saved)';
+      }
+    }
+
     const metronUserInput = document.getElementById('ct-metron-user-input');
     if (metronUserInput) metronUserInput.value = data.metronUser || '';
 
@@ -98,7 +106,7 @@ export async function fetchCtSettings() {
     }
 
     const enabled = data.enabledSources || [];
-    ['comicvine', 'metron', 'gcd', 'lcg', 'goodreads', 'blackwells', 'waterstones', 'googlebooks', 'amazon', 'forbiddenplanet', 'readingorders'].forEach(s => {
+    ['comicvine', 'metron', 'gcd', 'lcg', 'mangadex', 'bedetheque', 'goodreads', 'blackwells', 'waterstones', 'googlebooks', 'hardcover', 'openlibrary', 'amazon', 'forbiddenplanet', 'readingorders'].forEach(s => {
       const cb = document.getElementById(`src-cb-${s}`);
       if (cb) {
         cb.checked = enabled.length === 0 || enabled.includes(`src-${s}`) || enabled.includes(s);
@@ -173,6 +181,9 @@ export async function saveCtSettings() {
   const gbKeyInput = document.getElementById('ct-gb-key-input');
   const googleBooksApiKey = gbKeyInput ? gbKeyInput.value.trim() : '';
 
+  const hcKeyInput = document.getElementById('ct-hc-key-input');
+  const hardcoverApiKey = hcKeyInput ? hcKeyInput.value.trim() : '';
+
   const metronUserInput = document.getElementById('ct-metron-user-input');
   const metronUser = metronUserInput ? metronUserInput.value.trim() : '';
 
@@ -192,7 +203,7 @@ export async function saveCtSettings() {
   const forceReprocess = forceSettingCb ? forceSettingCb.checked : false;
 
   const enabledSources = [];
-  ['comicvine', 'metron', 'gcd', 'lcg', 'goodreads', 'blackwells', 'waterstones', 'googlebooks', 'amazon', 'forbiddenplanet', 'readingorders'].forEach(s => {
+  ['comicvine', 'metron', 'gcd', 'lcg', 'mangadex', 'bedetheque', 'goodreads', 'blackwells', 'waterstones', 'googlebooks', 'hardcover', 'openlibrary', 'amazon', 'forbiddenplanet', 'readingorders'].forEach(s => {
     const cb = document.getElementById(`src-cb-${s}`);
     if (cb && cb.checked) {
       enabledSources.push(`src-${s}`);
@@ -217,6 +228,7 @@ export async function saveCtSettings() {
         lowerThreshold,
         comicVineApiKey,
         googleBooksApiKey,
+        hardcoverApiKey,
         metronUser,
         metronPassword,
         gcdUser,

@@ -5,6 +5,7 @@ const {
   getTaggerServiceUrl,
   getComicVineApiKey,
   getGoogleBooksApiKey,
+  getHardcoverApiKey,
   getMetronUser,
   getMetronPassword,
   getGcdUser,
@@ -82,28 +83,34 @@ async function callTaggerEngineWithProgress(serviceUrl, reqBody, abortSignal, on
   return await fallbackRes.json();
 }
 
-async function searchExternal(source, query) {
+async function searchExternal(source, query, opts = {}) {
   const serviceUrl = getTaggerServiceUrl() || 'http://127.0.0.1:5000';
   const comicvineApiKey = getComicVineApiKey();
   const googleBooksApiKey = getGoogleBooksApiKey();
+  const hardcoverApiKey = typeof getHardcoverApiKey === 'function' ? getHardcoverApiKey() : '';
   const metronUser = getMetronUser();
   const metronPass = getMetronPassword();
   const gcdUser = typeof getGcdUser === 'function' ? getGcdUser() : '';
   const gcdPass = typeof getGcdPassword === 'function' ? getGcdPassword() : '';
 
+  const payload = {
+    source,
+    query,
+    comicvine_api_key: comicvineApiKey,
+    google_books_api_key: googleBooksApiKey,
+    hardcover_api_key: hardcoverApiKey,
+    metron_user: metronUser,
+    metron_pass: metronPass,
+    gcd_user: gcdUser,
+    gcd_pass: gcdPass
+  };
+  if (opts && opts.year) payload.year = opts.year;
+  if (opts && opts.issueNumber) payload.issue_number = opts.issueNumber;
+
   const fetchRes = await fetch(`${serviceUrl}/api/search`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      source,
-      query,
-      comicvine_api_key: comicvineApiKey,
-      google_books_api_key: googleBooksApiKey,
-      metron_user: metronUser,
-      metron_pass: metronPass,
-      gcd_user: gcdUser,
-      gcd_pass: gcdPass
-    })
+    body: JSON.stringify(payload)
   });
   if (!fetchRes.ok) {
     const errText = await fetchRes.text();

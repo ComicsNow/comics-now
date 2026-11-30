@@ -59,7 +59,28 @@ const CANONICAL_PUBLISHER_MAP = {
   'ablaze': 'Ablaze',
   'ablaze publishing': 'Ablaze',
   'ahoy': 'Ahoy Comics',
-  'ahoy comics': 'Ahoy Comics'
+  'ahoy comics': 'Ahoy Comics',
+  'viz': 'VIZ Media',
+  'viz media': 'VIZ Media',
+  'kodansha': 'Kodansha Comics',
+  'kodansha comics': 'Kodansha Comics',
+  'yen press': 'Yen Press',
+  'seven seas': 'Seven Seas Entertainment',
+  'seven seas entertainment': 'Seven Seas Entertainment',
+  'square enix manga': 'Square Enix Manga',
+  'dargaud': 'Dargaud',
+  'dupuis': 'Dupuis',
+  'le lombard': 'Le Lombard',
+  'lombard': 'Le Lombard',
+  'casterman': 'Casterman',
+  'delcourt': 'Delcourt',
+  'soleil': 'Soleil',
+  'glénat': 'Glénat',
+  'glenat': 'Glénat',
+  'bamboo': 'Bamboo',
+  'fluide glacial': 'Fluide Glacial',
+  'paquet': 'Paquet',
+  'futuropolis': 'Futuropolis'
 };
 
 const COMMON_ENGLISH_WORDS = new Set([
@@ -112,11 +133,20 @@ const IGNORED_FOREIGN_PUBLISHERS = new Set([
   'semic', 'edizioni bd', 'rw edizioni', 'salvat',
   'editorial salvat', 'eaglemoss', 'carlsen', 'carlsen verlag', 'glénat',
   'glenat',
-  // Franco-Belgian / European / Latin-American publishers
-  'dargaud', 'les humanoïdes associés', 'les humanoides associes',
-  'casterman', 'delcourt', 'dupuis', 'soleil', 'paquet',
   'conrad editora', 'norma editorial', 'cross cult'
 ]);
+
+const ORIGINAL_BD_PUBLISHERS = new Set([
+  'dargaud', 'dupuis', 'le lombard', 'lombard', 'casterman',
+  'delcourt', 'soleil', 'les humanoïdes associés', 'les humanoides associes',
+  'glénat', 'glenat', 'bamboo', 'fluide glacial', 'paquet', 'futuropolis'
+]);
+
+function isOriginalBdPublisher(publisherName) {
+  if (!publisherName) return false;
+  const raw = String(publisherName).toLowerCase().trim().replace(/["'`]/g, '').trim();
+  return ORIGINAL_BD_PUBLISHERS.has(raw);
+}
 
 function isForeignPublisher(publisherName, codex = null) {
   if (!publisherName) return false;
@@ -307,7 +337,9 @@ function cleanDescription(desc) {
 module.exports = {
   CANONICAL_PUBLISHER_MAP,
   IGNORED_FOREIGN_PUBLISHERS,
+  ORIGINAL_BD_PUBLISHERS,
   isForeignPublisher,
+  isOriginalBdPublisher,
   isEnglishText,
   normalizePublisher,
   cleanDescription

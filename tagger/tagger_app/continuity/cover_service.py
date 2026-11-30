@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional, Tuple, List, Dict, Any
 from PIL import Image
 import imagehash
+from tagger_app.core.covers import is_safe_cover_url
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if not (REPO_ROOT / "comics-now.db").exists() and (Path(__file__).resolve().parents[2] / "comics-now.db").exists():
@@ -50,6 +51,8 @@ def download_and_hash_cover(url: str, dest_dir: Path = DEFAULT_COVERS_DIR) -> Tu
             dest_path.unlink(missing_ok=True)
 
     fetch_url = url.replace("https://readingorders.com", "https://www.readingorders.com")
+    if not is_safe_cover_url(fetch_url):
+        return url, None, False
     req = urllib.request.Request(fetch_url, headers=HEADERS)
 
     for attempt in range(3):
