@@ -125,19 +125,26 @@ describe('Gemini Vision Cover Arbiter', () => {
       expect(payload.generationConfig.responseMimeType).toBe('application/json');
       expect(payload.generationConfig.responseSchema.required).toEqual(['bestIndex', 'confidence', 'reason']);
 
-      // Maximum thinking level for vision matching
-      expect(payload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'high' });
+      // Cover matching always uses minimal thinking level
+      expect(payload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
     });
 
-    test('accepts custom thinkingLevel parameter in payload', () => {
-      const payload = buildGeminiPayload({
+    test('hardcodes thinkingLevel to minimal even when high or medium is passed', () => {
+      const highPayload = buildGeminiPayload({
         localBase64: 'abc123base64',
         localMime: 'image/jpeg',
         candidatesWithImages: [],
-        thinkingLevel: 'low'
+        thinkingLevel: 'high'
+      });
+      const mediumPayload = buildGeminiPayload({
+        localBase64: 'abc123base64',
+        localMime: 'image/jpeg',
+        candidatesWithImages: [],
+        thinkingLevel: 'medium'
       });
 
-      expect(payload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+      expect(highPayload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
+      expect(mediumPayload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
     });
   });
 
@@ -193,7 +200,8 @@ describe('Gemini Vision Cover Arbiter', () => {
         localCoverPath: mockLocalPath,
         candidates,
         apiKey: 'test-api-key',
-        model: 'gemini-3.5-flash-lite'
+        model: 'gemini-3.5-flash-lite',
+        thinkingLevel: 'high'
       });
 
       expect(result.bestIndex).toBe(0);
@@ -204,6 +212,9 @@ describe('Gemini Vision Cover Arbiter', () => {
         expect.stringContaining('gemini-3.5-flash-lite'),
         expect.anything()
       );
+      const geminiCall = global.fetch.mock.calls.find(([u]) => u.includes('generativelanguage.googleapis.com'));
+      const sentPayload = JSON.parse(geminiCall[1].body);
+      expect(sentPayload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
     });
 
     test('returns bestIndex: -1 when Gemini returns malformed JSON', async () => {

@@ -9,6 +9,56 @@ const {
 } = require('./resolver');
 
 /**
+ * Falls back to Python's local pHash result, restoring the caller's original
+ * upper_threshold (since gemini-tagger temporarily sets 1.01 to defer auto-writes).
+ */
+async function fallbackToPythonMatching(res, reqBody, config, originalFetch, logger, controller, textEncoder, progressMsg) {
+  if (controller && textEncoder && progressMsg) {
+    controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
+      type: 'progress',
+      source: 'Gemini Vision',
+      message: progressMsg
+    })}\n\n`));
+  }
+
+  const upperThreshold = typeof reqBody.upper_threshold === 'number' ? reqBody.upper_threshold : 0.85;
+  const upperPct = Math.round(upperThreshold * 100);
+  const pythonConfidence = typeof res.confidence === 'number' ? res.confidence : null;
+
+  if (res.status === 'review' && pythonConfidence !== null && pythonConfidence >= upperThreshold * 100 && res.metadata) {
+    try {
+      const serviceUrl = config.taggerServiceUrl || 'http://127.0.0.1:5000';
+      await originalFetch(`${serviceUrl}/api/apply-tag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: reqBody.path,
+          metadata: res.metadata,
+          metadata_storage: reqBody.metadata_storage || 'sidecar'
+        })
+      });
+      res.status = 'tagged';
+      res.reason = `Auto-tagged by local pHash fallback (${pythonConfidence}% >= ${upperPct}%)`;
+      if (controller && textEncoder) {
+        controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
+          type: 'progress',
+          source: 'Python pHash Fallback',
+          message: `✓ Match confirmed by local pHash (${pythonConfidence}% >= ${upperPct}%)`
+        })}\n\n`));
+      }
+    } catch (applyErr) {
+      if (typeof logger === 'function') {
+        logger('WARN', 'TAGGER_HOOK', `Failed to apply pHash fallback tag via sidecar: ${applyErr.message}`);
+      }
+    }
+  } else if (res.status === 'review' && typeof res.reason === 'string' && res.reason.includes('101%')) {
+    res.reason = res.reason.replace(/101%/g, `${upperPct}%`);
+  }
+
+  return res;
+}
+
+/**
  * Evaluates candidate comic matches using Gemini Vision cover matching and metadata synthesis.
  */
 async function evaluateWithGemini(ctx, originalFetch, logger, res, reqBody, config, controller, textEncoder) {
@@ -19,14 +69,10 @@ async function evaluateWithGemini(ctx, originalFetch, logger, res, reqBody, conf
 
   const localCoverPath = await resolveLocalCover(ctx, filePath, logger);
   if (!localCoverPath) {
-    if (controller && textEncoder) {
-      controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
-        type: 'progress',
-        source: 'Gemini Vision',
-        message: 'Local cover art unavailable; using standard tagger candidate ranking'
-      })}\n\n`));
-    }
-    return res;
+    return fallbackToPythonMatching(
+      res, reqBody, config, originalFetch, logger, controller, textEncoder,
+      'Local cover art unavailable; falling back to local pHash matching'
+    );
   }
 
   let decision;
@@ -36,28 +82,33 @@ async function evaluateWithGemini(ctx, originalFetch, logger, res, reqBody, conf
       candidates,
       apiKey: config.apiKey,
       model: config.model,
-      thinkingLevel: config.thinkingLevel
+      thinkingLevel: 'minimal',
+      logger
     });
   } catch (err) {
-    if (controller && textEncoder) {
-      controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
-        type: 'progress',
-        source: 'Gemini Vision',
-        message: `Gemini vision request failed (${err.message}); using standard tagger ranking`
-      })}\n\n`));
-    }
-    return res;
+    return fallbackToPythonMatching(
+      res, reqBody, config, originalFetch, logger, controller, textEncoder,
+      `Gemini vision request failed (${err.message}); falling back to local pHash matching`
+    );
   }
 
   if (decision.unavailable) {
+    return fallbackToPythonMatching(
+      res, reqBody, config, originalFetch, logger, controller, textEncoder,
+      `Gemini vision unavailable (${decision.reason}); falling back to local pHash matching`
+    );
+  }
+
+  if (decision.fallbackFrom && decision.modelUsed) {
+    const fallbackMsg = `Cover matching fell back from ${decision.fallbackFrom} to ${decision.modelUsed}`;
+    if (typeof logger === 'function') logger('INFO', 'TAGGER_HOOK', fallbackMsg);
     if (controller && textEncoder) {
       controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
         type: 'progress',
         source: 'Gemini Vision',
-        message: `Gemini vision unavailable (${decision.reason}); using standard tagger ranking`
+        message: fallbackMsg
       })}\n\n`));
     }
-    return res;
   }
 
   const { bestIndex, confidence, reason } = decision;
@@ -76,7 +127,7 @@ async function evaluateWithGemini(ctx, originalFetch, logger, res, reqBody, conf
         controller.enqueue(textEncoder.encode(`data: ${JSON.stringify({
           type: 'progress',
           source: 'Gemini AI',
-          message: 'Synthesizing canonical metadata with Gemini 3.5 Flash-Lite...'
+          message: `Synthesizing canonical metadata with ${config.model || 'Gemini'}...`
         })}\n\n`));
       }
 

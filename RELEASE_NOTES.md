@@ -19,6 +19,9 @@
   * Added a dedicated `POST /api/v1/settings/story-arcs` endpoint so saving Story Arcs schedule settings re-arms the scheduler immediately without resetting unrelated general settings.
 * **Settings UI Cleanup**:
   * Removed obsolete reading-orders DOM bindings and dead settings modal handlers from the frontend while preserving the shared `lastSyncTime` formatter.
+* **Gemini Cover Matching & Fallback Resilience**:
+  * Locked Gemini cover/image matching to `thinkingLevel: 'minimal'` for faster 1-to-N matching while preserving the user-configured thinking level for multi-provider metadata synthesis.
+  * Added automatic fallback to the next available Gemini model from `v1beta/models` on `400`/`404`/`429`/`503` responses, with clean fallback to Python `pHash` matching and original threshold restoration when Gemini is unavailable.
 
 ---
 

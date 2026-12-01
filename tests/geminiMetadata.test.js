@@ -79,7 +79,8 @@ describe('Gemini Metadata Synthesizer', () => {
         },
         filename: 'Batman - Vol 1, The Shining.cbz',
         publisherCodex: ['Image', 'Marvel', 'DC Comics'],
-        apiKey: 'test-key'
+        apiKey: 'test-key',
+        thinkingLevel: 'medium'
       });
 
       // Volume & Series split
@@ -112,6 +113,8 @@ describe('Gemini Metadata Synthesizer', () => {
         expect.stringContaining('gemini-3.5-flash-lite'),
         expect.anything()
       );
+      const sentPayload = JSON.parse(global.fetch.mock.calls[0][1].body);
+      expect(sentPayload.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'medium' });
     } finally {
       global.fetch = originalFetch;
     }

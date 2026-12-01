@@ -195,15 +195,6 @@ module.exports = function attach(router, deps) {
             };
           });
 
-          // Ensure gemini-3.5-flash-lite is present
-          if (!flashLiteModels.some(m => m.id === 'gemini-3.5-flash-lite')) {
-            flashLiteModels.unshift({
-              id: 'gemini-3.5-flash-lite',
-              displayName: 'Gemini 3.5 Flash-Lite (Default)',
-              description: 'Fast multimodal vision & canonical metadata reasoning'
-            });
-          }
-
           return res.json({
             models: flashLiteModels.length > 0 ? flashLiteModels : fallbackModels,
             source: 'gemini-api'

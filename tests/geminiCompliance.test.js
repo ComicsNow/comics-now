@@ -231,8 +231,9 @@ describe('Compliance & Config Endpoints', () => {
       // Verify Pro and non-lite models are excluded
       expect(callData.models.some(m => m.id === 'gemini-1.5-pro')).toBe(false);
       expect(callData.models.some(m => m.id === 'gemini-2.0-flash')).toBe(false);
-      // Verify default 3.5 Flash-Lite is included
-      expect(callData.models.some(m => m.id === 'gemini-3.5-flash-lite')).toBe(true);
+      // Verify live Flash-Lite models are returned without forcing absent/retired hardcoded IDs
+      expect(callData.models.some(m => m.id === 'gemini-2.5-flash-lite')).toBe(true);
+      expect(callData.models.some(m => m.id === 'gemini-3.5-flash-lite')).toBe(false);
     } finally {
       global.fetch = originalFetch;
     }

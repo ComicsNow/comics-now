@@ -99,6 +99,19 @@ function createTaggerFetch(ctx, getBaseFetch = () => globalThis.fetch) {
           }
         }
       } catch (_) {}
+
+      try {
+        const modelRow = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiModel'");
+        if (modelRow?.value) {
+          let rawModel = modelRow.value;
+          try { rawModel = JSON.parse(rawModel); } catch { rawModel = modelRow.value; }
+          const cleanModel = String(rawModel).trim();
+          if (cleanModel) {
+            config.model = cleanModel;
+            if (ctx.config) ctx.config.geminiModel = cleanModel;
+          }
+        }
+      } catch (_) {}
     }
 
     // If Gemini is disabled, has no API key, or terms have not been accepted, pass through completely unaltered

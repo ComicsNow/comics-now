@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const cryptoVault = require('../utils/crypto-vault');
+const { getAvailableFlashModels, isRetryableModelStatus } = require('./gemini-models');
 
 let lastGeminiCallTime = 0;
 const DEFAULT_THROTTLE_MS = 4000; // ~4s spacing => <=15 RPM (free tier safety)
@@ -146,7 +147,7 @@ async function fetchImageAsBase64(url, timeoutMs = 8000) {
 /**
  * Builds the payload for Gemini generateContent with positive framing and instructions at end.
  */
-function buildGeminiPayload({ localBase64, localMime, candidatesWithImages, thinkingLevel = 'high' }) {
+function buildGeminiPayload({ localBase64, localMime, candidatesWithImages }) {
   const parts = [];
 
   // Positive framing intro
@@ -238,7 +239,7 @@ function buildGeminiPayload({ localBase64, localMime, candidatesWithImages, thin
     generationConfig: {
       responseMimeType: 'application/json',
       thinkingConfig: {
-        thinkingLevel: thinkingLevel || 'high'
+        thinkingLevel: 'minimal'
       },
       responseSchema: {
         type: 'OBJECT',
@@ -319,13 +320,31 @@ function parseGeminiResponse(rawText, candidateCount) {
  * @param {number} [options.throttleMs] - Throttle spacing in ms (default: 4000)
  * @returns {Promise<{bestIndex: number, confidence: number, reason: string}>}
  */
+async function postGenerateContent(modelId, apiKey, payload) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    return { ok: false, status: res.status, reason: `Gemini API HTTP ${res.status}: ${errText.slice(0, 200)}` };
+  }
+
+  const data = await res.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return { ok: true, rawText };
+}
+
 async function matchCoverToCandidates({
   localCoverPath,
   candidates = [],
   apiKey,
   model = 'gemini-3.5-flash-lite',
   throttleMs = DEFAULT_THROTTLE_MS,
-  thinkingLevel = 'high'
+  logger
 }) {
   const effectiveApiKey = (cryptoVault.decrypt(apiKey) || apiKey || '').trim();
   const activeModel = (model || '').trim() || 'gemini-3.5-flash-lite';
@@ -385,39 +404,43 @@ async function matchCoverToCandidates({
   const payload = buildGeminiPayload({
     localBase64,
     localMime,
-    candidatesWithImages,
-    thinkingLevel
+    candidatesWithImages
   });
 
   // 4. Rate-limit throttle spacing (~4s between calls)
   await waitThrottle(throttleMs);
 
-  // 5. POST to Gemini generateContent (activeModel; default gemini-3.5-flash-lite)
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(effectiveApiKey)}`;
-
+  // 5. POST to Gemini generateContent with live v1beta/models fallback on 400/404/429/503
   try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      return {
-        bestIndex: -1,
-        confidence: 0,
-        reason: `Gemini API HTTP ${res.status}: ${errText.slice(0, 200)}`,
-        unavailable: true
-      };
+    const primaryAttempt = await postGenerateContent(activeModel, effectiveApiKey, payload);
+    if (primaryAttempt.ok) {
+      return { ...parseGeminiResponse(primaryAttempt.rawText, topCandidates.length), modelUsed: activeModel };
     }
 
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    let lastReason = primaryAttempt.reason;
+    if (isRetryableModelStatus(primaryAttempt.status)) {
+      const available = await getAvailableFlashModels(effectiveApiKey);
+      const fallbackModels = available.filter(m => m !== activeModel).slice(0, 4);
 
-    return parseGeminiResponse(rawText, topCandidates.length);
+      for (const fallbackModel of fallbackModels) {
+        const msg = `Model "${activeModel}" failed (${primaryAttempt.status}); falling back to "${fallbackModel}"`;
+        if (typeof logger === 'function') logger('WARN', 'GEMINI_COVER', msg);
+        console.warn(`[GEMINI_COVER] ${msg}`);
+
+        const retryAttempt = await postGenerateContent(fallbackModel, effectiveApiKey, payload);
+        if (retryAttempt.ok) {
+          return {
+            ...parseGeminiResponse(retryAttempt.rawText, topCandidates.length),
+            modelUsed: fallbackModel,
+            fallbackFrom: activeModel
+          };
+        }
+        lastReason = retryAttempt.reason;
+        if (!isRetryableModelStatus(retryAttempt.status)) break;
+      }
+    }
+
+    return { bestIndex: -1, confidence: 0, reason: lastReason, unavailable: true };
   } catch (err) {
     return {
       bestIndex: -1,
