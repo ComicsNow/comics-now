@@ -1,4 +1,5 @@
-"""Gemini Vision Arbiter for Story Arc cover matching and borderline verification."""
+"""Gemini Vision Arbiter & Decision 1 (`noul`) tie-breaker for Story Arc matching."""
+from concurrent.futures import ThreadPoolExecutor
 import os
 import json
 import base64
@@ -7,6 +8,18 @@ from typing import Optional, Dict, Any
 from PIL import Image
 
 from tagger_app.continuity.crypto_utils import DEFAULT_GEMINI_MODEL, normalize_gemini_model
+
+_FALSY = {"0", "false", "no", "off"}
+_TRUTHY = {"1", "true", "yes", "on"}
+
+
+def is_gemini_decision_enabled() -> bool:
+    """Return False when Gemini Decision 1 is disabled via env vars."""
+    if os.environ.get("DISABLE_GEMINI_DECISION", "").strip().lower() in _TRUTHY:
+        return False
+    if os.environ.get("USE_GEMINI", "").strip().lower() in _FALSY:
+        return False
+    return True
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if not (REPO_ROOT / "config.json").exists() and (Path(__file__).resolve().parents[2] / "config.json").exists():
@@ -129,3 +142,66 @@ class GeminiArbiter:
             }
         except Exception as e:
             return {"match": False, "confidence": 0.0, "reason": f"Gemini vision call failed: {e}"}
+
+    def verify_title_match(
+        self,
+        comic_series: str,
+        comic_name: str,
+        candidate_title: str,
+        arc_title: str = "",
+        timeout: float = 4.0,
+        threshold: float = 0.60,
+    ) -> Optional[Dict[str, Any]]:
+        """Use `gemini-decision-1` (`noul`) as an edge-case title tie-breaker.
+
+        Returns {"match": bool, "probability": float} or None when disabled/unavailable/failed.
+        """
+        if not self.enabled or not self.api_key or not is_gemini_decision_enabled():
+            return None
+        try:
+            from google import genai
+        except ImportError:
+            return None
+
+        payload = (
+            f"Comic Series: {comic_series}\n"
+            f"Comic Filename/Title: {comic_name}\n"
+            f"Reading Order Candidate: {candidate_title}\n"
+            f"Story Arc: {arc_title}"
+        )
+        questions = {
+            "is_title_match": {
+                "type": "noul",
+                "instructions": (
+                    "Do the comic series/filename and the reading order candidate refer to the same "
+                    "comic book series, abbreviation (e.g. TMNT vs Teenage Mutant Ninja Turtles), "
+                    "or collected edition?"
+                ),
+            }
+        }
+
+        def _call() -> Any:
+            client = genai.Client(api_key=self.api_key, http_options={"api_version": "v1beta"})
+            return client.decisions.create(model="gemini-decision-1", input=payload, questions=questions)
+
+        executor = ThreadPoolExecutor(max_workers=1)
+        future = executor.submit(_call)
+        try:
+            res = future.result(timeout=timeout)
+        except Exception:
+            future.cancel()
+            return None
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
+
+        answers = getattr(res, "answers", None)
+        if not isinstance(answers, dict):
+            return None
+        ans = answers.get("is_title_match")
+        prob = getattr(ans, "noul", None)
+        if prob is None and isinstance(ans, dict):
+            prob = ans.get("noul")
+        if prob is None:
+            return None
+        prob_f = float(prob)
+        return {"match": prob_f >= threshold, "probability": prob_f}

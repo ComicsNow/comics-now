@@ -22,6 +22,7 @@
 * **Gemini Cover Matching & Fallback Resilience**:
   * Locked Gemini cover/image matching to `thinkingLevel: 'minimal'` for faster 1-to-N matching while preserving the user-configured thinking level for multi-provider metadata synthesis.
   * Added automatic fallback to the next available Gemini model from `v1beta/models` on `400`/`404`/`429`/`503` responses, with clean fallback to Python `pHash` matching and original threshold restoration when Gemini is unavailable.
+  * Added a `gemini-decision-1` (`noul`) tie-breaker in the 3-Gate Continuity Matcher for ambiguous continuity/title matches, with graceful deterministic fallback when the arbiter is unavailable or disabled.
 
 ---
 

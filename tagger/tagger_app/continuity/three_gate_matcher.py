@@ -80,6 +80,13 @@ class ThreeGateMatcher:
         fname = sanitize_filename_from_url(cover_image_url)
         return self.ro_covers_dir / fname
 
+    def _noul_title_tiebreaker(self, comic_series: str, comic_name: str, cand_title: str, arc_title: str, dist: Optional[int], max_dist: int) -> bool:
+        """Invoke gemini-decision-1 title tie-breaker only for cover-matched edge-case titles."""
+        if dist is None or dist > max_dist or not hasattr(self.gemini_arbiter, "verify_title_match"):
+            return False
+        res = self.gemini_arbiter.verify_title_match(comic_series, comic_name, cand_title, arc_title=arc_title)
+        return bool(res and res.get("match"))
+
     def load_indices(self) -> None:
         """Load all items with cover hashes from reading_order_issues and reading_order_collections."""
         conn = sqlite3.connect(self.ro_db_path, timeout=10.0)
@@ -249,7 +256,12 @@ class ThreeGateMatcher:
                 or (cand["norm_sub"] and cand["norm_sub"] in norm_comic_series)
                 or (cand["norm_title"] in normalize_series(comic_name))
             )
-            if not title_match:
+            title_via_noul = False
+            if not title_match and use_gemini:
+                title_via_noul = self._noul_title_tiebreaker(
+                    comic_series, comic_name, f"{cand['title']} {cand['subtitle']}".strip(), cand["arc_title"], dist, max_collection_distance
+                )
+            if not title_match and not title_via_noul:
                 continue
 
             # GATE 3: Volume Alignment
@@ -264,7 +276,7 @@ class ThreeGateMatcher:
 
             # Borderline verification via Gemini Arbiter if enabled
             is_borderline = dist is not None and 11 <= dist <= 16
-            gemini_verified = False
+            gemini_verified = title_via_noul
             if is_borderline and use_gemini and thumb_path:
                 ro_cover = self._resolve_ro_cover_path(cand.get("cover_image_url"))
                 arb_res = self.gemini_arbiter.verify_cover_pair(str(thumb_path), str(ro_cover) if ro_cover else "")
@@ -309,9 +321,15 @@ class ThreeGateMatcher:
             if not is_publisher_compatible(comic_pub, cand["arc_publisher"]):
                 continue
 
+            title_via_noul = False
             if norm_comic_series != cand["norm_series"]:
                 if cand["norm_series"] not in norm_comic_series and norm_comic_series not in cand["norm_series"]:
-                    continue
+                    if use_gemini:
+                        title_via_noul = self._noul_title_tiebreaker(
+                            comic_series, comic_name, cand["series_name"], cand["arc_title"], dist, max_cover_distance
+                        )
+                    if not title_via_noul:
+                        continue
 
             # GATE 3: Issue Number Alignment
             if not is_issue_in_range(comic_num, cand["issue_number"], collected_range=collected_range):
@@ -323,7 +341,7 @@ class ThreeGateMatcher:
 
             # Borderline verification via Gemini Arbiter if enabled
             is_borderline = dist is not None and 9 <= dist <= 14
-            gemini_verified = False
+            gemini_verified = title_via_noul
             if is_borderline and use_gemini and thumb_path:
                 ro_cover = self._resolve_ro_cover_path(cand.get("cover_image_url"))
                 arb_res = self.gemini_arbiter.verify_cover_pair(str(thumb_path), str(ro_cover) if ro_cover else "")
