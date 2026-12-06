@@ -8,7 +8,7 @@ import {
  * Handle user logout
  * Redirects to Cloudflare Access logout endpoint which clears the HttpOnly cookies
  */
-export function handleLogout() {
+export async function handleLogout() {
   if (confirm('Are you sure you want to log out?')) {
     // Clear local storage
     localStorage.clear();
@@ -19,6 +19,20 @@ export function handleLogout() {
       offlineMgr.clearAllDownloads().catch(() => {
         // Failed to clear offline data
       });
+    }
+
+    // Clear Service Worker caches (except downloads) so a cached app shell cannot mask the login redirect
+    if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+      try {
+        const clearCaches = caches.keys().then((keys) =>
+          Promise.all(
+            keys
+              .filter((k) => k.startsWith('comics-now-') && k !== 'comics-now-downloads')
+              .map((k) => caches.delete(k))
+          )
+        );
+        await Promise.race([clearCaches, new Promise((resolve) => setTimeout(resolve, 250))]);
+      } catch (_) {}
     }
 
     // Redirect to Cloudflare Access logout endpoint

@@ -29,14 +29,22 @@ def api_list_story_arcs():
     publisher = request.args.get("publisher")
     search = request.args.get("search")
     edition = request.args.get("edition", "both")
-    arcs = get_story_arcs_with_completeness(publisher=publisher, search=search, edition=edition)
+    user_id = request.args.get("userId")
+    include_owned_ids = request.args.get("includeOwnedIds") == "1"
+    kwargs = {"publisher": publisher, "search": search, "edition": edition}
+    if user_id:
+        kwargs["user_id"] = user_id
+    if include_owned_ids:
+        kwargs["include_owned_ids"] = True
+    arcs = get_story_arcs_with_completeness(**kwargs)
     return jsonify(arcs)
 
 
 @story_arcs_bp.route("/api/story-arcs/<arc_id>", methods=["GET"])
 def api_get_story_arc(arc_id: str):
     """Get full details, ordered sequential issues, and collections for a story arc."""
-    detail = get_story_arc_detail(arc_id)
+    user_id = request.args.get("userId")
+    detail = get_story_arc_detail(arc_id, user_id=user_id) if user_id else get_story_arc_detail(arc_id)
     if not detail:
         return jsonify({"error": "Story arc not found"}), 404
     return jsonify(detail)
@@ -45,7 +53,8 @@ def api_get_story_arc(arc_id: str):
 @story_arcs_bp.route("/api/story-arcs/continuity/next/<comic_id>", methods=["GET"])
 def api_get_next_continuity(comic_id: str):
     """Find next chronological issue in active arc for in-reader prompt."""
-    next_info = get_next_continuity_issue(comic_id)
+    user_id = request.args.get("userId")
+    next_info = get_next_continuity_issue(comic_id, user_id=user_id) if user_id else get_next_continuity_issue(comic_id)
     if not next_info:
         return jsonify({"found": False})
     return jsonify({"found": True, **next_info})
@@ -91,8 +100,8 @@ def api_sync_stream():
         except queue.Full:
             pass
 
-    continuity_crawler._log_subscribers.append(on_log)
-    continuity_batch_tagger._log_subscribers.append(on_log)
+    continuity_crawler.add_log_subscriber(on_log)
+    continuity_batch_tagger.add_log_subscriber(on_log)
 
     def generate():
         try:
@@ -110,10 +119,8 @@ def api_sync_stream():
                     # Heartbeat comment to keep connection alive
                     yield ": ping\n\n"
         finally:
-            if on_log in continuity_crawler._log_subscribers:
-                continuity_crawler._log_subscribers.remove(on_log)
-            if on_log in continuity_batch_tagger._log_subscribers:
-                continuity_batch_tagger._log_subscribers.remove(on_log)
+            continuity_crawler.remove_log_subscriber(on_log)
+            continuity_batch_tagger.remove_log_subscriber(on_log)
 
     return Response(generate(), mimetype="text/event-stream")
 
@@ -168,7 +175,7 @@ def api_batch_tag_stream():
         except queue.Full:
             pass
 
-    continuity_batch_tagger._log_subscribers.append(on_log)
+    continuity_batch_tagger.add_log_subscriber(on_log)
 
     def generate():
         try:
@@ -182,8 +189,7 @@ def api_batch_tag_stream():
                 except queue.Empty:
                     yield ": ping\n\n"
         finally:
-            if on_log in continuity_batch_tagger._log_subscribers:
-                continuity_batch_tagger._log_subscribers.remove(on_log)
+            continuity_batch_tagger.remove_log_subscriber(on_log)
 
     return Response(generate(), mimetype="text/event-stream")
 
@@ -217,7 +223,7 @@ def api_get_logs():
 @story_arcs_bp.route("/api/story-arcs/logs", methods=["DELETE"])
 def api_clear_logs():
     """Clear crawler and Gemini batch tagger log buffers."""
-    continuity_crawler._logs.clear()
-    continuity_batch_tagger._logs.clear()
+    continuity_crawler.clear_logs()
+    continuity_batch_tagger.clear_logs()
     return jsonify({"ok": True})
 

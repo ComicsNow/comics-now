@@ -54,7 +54,7 @@ async function getPdfInfo(filePath) {
     return JSON.parse(stdout);
   } catch (err) {
     // CLI fallback using pdfinfo
-    const { stdout } = await runCommand('pdfinfo', [filePath]);
+    const { stdout } = await runCommand('pdfinfo', ['--', filePath]);
     const match = stdout.match(/^Pages:\s+(\d+)/m);
     const count = match ? parseInt(match[1], 10) : 0;
     const pages = [];
@@ -87,7 +87,7 @@ async function renderPdfPageBuffer(filePath, pageIndex, dpi = 180) {
       await runCommand('pdftoppm', [
         '-jpeg', '-r', String(dpi),
         '-f', String(pageNum), '-l', String(pageNum),
-        '-singlefile', filePath, outPrefix
+        '-singlefile', '--', filePath, outPrefix
       ]);
       return await fs.promises.readFile(outJpg);
     }

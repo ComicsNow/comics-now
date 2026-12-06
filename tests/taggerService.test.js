@@ -39,7 +39,10 @@ describe('Tagger Service & Process Tests', () => {
     expect(results).toEqual(mockResults);
     expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:5000/api/search', expect.objectContaining({
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      headers: expect.objectContaining({
+        'Content-Type': 'application/json',
+        'X-Tagger-Token': expect.any(String)
+      })
     }));
   });
 

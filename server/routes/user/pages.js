@@ -12,6 +12,28 @@ const {
 // single sharp run. Keyed by WebP cache key; entries are removed once settled.
 const inFlightTranscodes = new Map();
 
+function formatContentDisposition(filePath) {
+  const base = path.basename(filePath || 'comic').replace(/[\r\n]/g, ' ');
+  const asciiFallback = base.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+  const encoded = encodeURIComponent(base).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
+}
+
+function pipeReadStreamSafely(stream, res, log, context) {
+  stream.on('error', (err) => {
+    log?.('ERROR', 'STREAM', `Read stream error (${context}): ${err.message}`);
+    if (!res.headersSent) {
+      res.status(500).end();
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  });
+  res.on('close', () => {
+    if (!stream.destroyed) stream.destroy();
+  });
+  stream.pipe(res);
+}
+
 /**
  * User Pages Routes
  *
@@ -77,7 +99,7 @@ module.exports = function attach(router, deps) {
       res.setHeader('Last-Modified', stat.mtime.toUTCString());
       if (req.headers['if-none-match'] === etag) return res.status(304).end();
       res.setHeader('Content-Type', 'application/json');
-      fs.createReadStream(row.guidedViewPath).pipe(res);
+      pipeReadStreamSafely(fs.createReadStream(row.guidedViewPath), res, log, 'guided-view');
     } catch (e) {
       res.status(500).json({ ok: false, message: formatErrorMessage(e, req, 'Failed to load guided view') });
     }
@@ -325,14 +347,14 @@ module.exports = function attach(router, deps) {
         res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('Content-Length', end - start + 1);
         res.setHeader('Content-Type', contentType);
-        res.setHeader('Content-Disposition', `attachment; filename="${path.basename(p)}"`);
-        fs.createReadStream(p, { start, end }).pipe(res);
+        res.setHeader('Content-Disposition', formatContentDisposition(p));
+        pipeReadStreamSafely(fs.createReadStream(p, { start, end }), res, log, 'download-range');
       } else {
         res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('Content-Type', contentType);
-        res.setHeader('Content-Disposition', `attachment; filename="${path.basename(p)}"`);
+        res.setHeader('Content-Disposition', formatContentDisposition(p));
         res.setHeader('Content-Length', fileSize);
-        fs.createReadStream(p).pipe(res);
+        pipeReadStreamSafely(fs.createReadStream(p), res, log, 'download');
       }
     } catch (e) {
       log('ERROR', 'DOWNLOAD', `Download failed${p ? ' for ' + path.basename(p) : ''}: ${e.message}`);

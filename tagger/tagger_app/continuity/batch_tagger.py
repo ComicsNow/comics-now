@@ -83,12 +83,30 @@ class ContinuityBatchTagger:
             self._logs.append(entry)
             if len(self._logs) > 2000:
                 self._logs = self._logs[-2000:]
+            subscribers = list(self._log_subscribers)
 
-        for sub in list(self._log_subscribers):
+        for sub in subscribers:
             try:
                 sub(entry)
             except Exception:
                 pass
+
+    def add_log_subscriber(self, callback) -> None:
+        """Thread-safely register an SSE log subscriber."""
+        with self._lock:
+            if callback not in self._log_subscribers:
+                self._log_subscribers.append(callback)
+
+    def remove_log_subscriber(self, callback) -> None:
+        """Thread-safely unregister an SSE log subscriber."""
+        with self._lock:
+            if callback in self._log_subscribers:
+                self._log_subscribers.remove(callback)
+
+    def clear_logs(self) -> None:
+        """Thread-safely clear buffered log entries."""
+        with self._lock:
+            self._logs.clear()
 
     def get_logs(self, limit: int = 500) -> List[Dict[str, Any]]:
         """Return circular log buffer."""

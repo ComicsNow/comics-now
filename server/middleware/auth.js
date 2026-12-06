@@ -23,7 +23,6 @@ async function recordUserActivity(userId, email, role) {
         VALUES (?, ?, ?, ?)
         ON CONFLICT(userId) DO UPDATE SET
           email = excluded.email,
-          role = excluded.role,
           lastSeen = excluded.lastSeen
       `, [userId, email, role, now]);
     } catch (error) {
@@ -103,6 +102,26 @@ function isIPInTrustedList(clientIP, trustedIPs) {
   return false;
 }
 
+function extractCookieToken(cookieHeader, cookieName) {
+  if (!cookieHeader || typeof cookieHeader !== 'string') return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === cookieName) {
+      const val = part.slice(eqIdx + 1).trim();
+      if (!val) return null;
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Extract user from Cloudflare Zero Trust JWT
  * If auth is disabled, creates a default admin user
@@ -172,7 +191,7 @@ async function extractUserFromJWT(req, res, next) {
 
   // ===== AUTH ENABLED MODE =====
 
-  const jwtToken = req.headers['cf-access-jwt-assertion'];
+  const jwtToken = req.headers['cf-access-jwt-assertion'] || extractCookieToken(req.headers.cookie, 'CF_Authorization');
 
   // Check if request is from a trusted IP (bypass auth ONLY if no JWT token present)
   // This allows Cloudflare-authenticated users to use their real identity even from trusted IPs
@@ -187,6 +206,7 @@ async function extractUserFromJWT(req, res, next) {
       // is direct, so we refuse the bypass and fall through to JWT/401.
       const isForwarded = Boolean(
         req.headers['x-forwarded-for'] ||
+        req.headers['x-real-ip'] ||
         req.headers['forwarded'] ||
         req.headers['cf-connecting-ip']
       );
@@ -210,8 +230,8 @@ async function extractUserFromJWT(req, res, next) {
     }
   }
 
-  // Development bypass (only if NODE_ENV is development)
-  if (!jwtToken && process.env.NODE_ENV === 'development') {
+  // Development bypass (only when explicitly opted-in via ALLOW_DEV_AUTH_BYPASS=1)
+  if (!jwtToken && process.env.NODE_ENV === 'development' && process.env.ALLOW_DEV_AUTH_BYPASS === '1') {
     req.user = {
       email: 'dev@localhost',
       userId: 'dev-user-1',

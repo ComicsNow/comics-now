@@ -10,6 +10,7 @@ Decomposed modular Flask service with single-responsibility blueprints:
 
 import hmac
 import os
+import secrets
 import concurrent.futures
 import werkzeug.serving
 from flask import Flask, jsonify, request
@@ -31,9 +32,15 @@ app = Flask(__name__)
 
 @app.before_request
 def enforce_internal_token():
-    expected_token = os.environ.get("TAGGER_INTERNAL_TOKEN", "")
-    if not expected_token or request.path == "/api/health":
+    if request.path == "/api/health":
         return None
+    expected_token = os.environ.get("TAGGER_INTERNAL_TOKEN", "")
+    if not expected_token and not app.config.get("TESTING"):
+        expected_token = app.config.get("GENERATED_INTERNAL_TOKEN", "")
+    if not expected_token:
+        if app.config.get("TESTING"):
+            return None
+        return jsonify({"error": "Unauthorized"}), 401
     provided = request.headers.get("X-Tagger-Token", "")
     if not provided or not hmac.compare_digest(provided, expected_token):
         return jsonify({"error": "Unauthorized"}), 401
@@ -67,7 +74,7 @@ def get_run_config():
     deployment relies on the local network being trusted (SEC-002 accepted as risk).
     """
     return {
-        "host": os.environ.get("APP_HOST", "0.0.0.0"),
+        "host": os.environ.get("APP_HOST", "127.0.0.1"),
         "port": int(os.environ.get("APP_PORT", "5000")),
         "debug": _env_flag("FLASK_DEBUG", default=False),
         "threaded": True,
@@ -99,6 +106,8 @@ def create_app():
     tracking-DB init and start the background scheduler worker. This keeps imports
     (and tests/tooling) free of thread/disk side effects.
     """
+    if not app.config.get("TESTING") and not os.environ.get("TAGGER_INTERNAL_TOKEN") and not app.config.get("GENERATED_INTERNAL_TOKEN"):
+        app.config["GENERATED_INTERNAL_TOKEN"] = secrets.token_hex(32)
     init_tracking_db()
     # In debug mode Werkzeug runs the app twice (reloader); only start the worker in the
     # main/reloaded process so we don't spawn two scheduler threads.

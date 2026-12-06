@@ -193,10 +193,15 @@ module.exports = function attach(router, deps) {
         return res.status(400).json({ ok: false, message: intervalValidation.error });
       }
 
-      // Validate API key
-      const apiKeyValidation = validateApiKey(apiKey);
-      if (!apiKeyValidation.valid) {
-        return res.status(400).json({ ok: false, message: apiKeyValidation.error });
+      // Validate API key (skip validation when the masked placeholder is echoed back)
+      const apiKeyIsMasked = cryptoVault.isMasked(apiKey);
+      let sanitizedApiKey = '';
+      if (!apiKeyIsMasked) {
+        const apiKeyValidation = validateApiKey(apiKey);
+        if (!apiKeyValidation.valid) {
+          return res.status(400).json({ ok: false, message: apiKeyValidation.error });
+        }
+        sanitizedApiKey = apiKeyValidation.sanitized;
       }
 
       let sanitizedPageCacheMaxMb;
@@ -211,7 +216,6 @@ module.exports = function attach(router, deps) {
       }
 
       const minutes = intervalValidation.sanitized;
-      const sanitizedApiKey = apiKeyValidation.sanitized;
 
       const effectiveStorage = ['sidecar', 'db', 'archive'].includes(metadataStorage)
         ? metadataStorage
@@ -283,7 +287,7 @@ module.exports = function attach(router, deps) {
         }
       }
 
-      if (apiKey !== undefined && !cryptoVault.isMasked(apiKey)) {
+      if (apiKey !== undefined && !apiKeyIsMasked) {
         const encApiKey = cryptoVault.encrypt(sanitizedApiKey);
         deps.setComicVineApiKey(encApiKey);
         await saveSetting('comicVineApiKey', encApiKey);

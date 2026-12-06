@@ -97,6 +97,25 @@ async function dbRun(sql, params = []) {
   }
 }
 
+function dbRunSync(sql, params = []) {
+  try {
+    const stmt = getPreparedStatement(sql);
+    const info = Array.isArray(params) ? stmt.run(...params) : stmt.run(params);
+    return {
+      lastID: info.lastInsertRowid,
+      changes: info.changes
+    };
+  } catch (err) {
+    log('ERROR', 'DB', `dbRunSync failed: ${err.message} (SQL: ${sql})`);
+    throw err;
+  }
+}
+
+function dbTransaction(fn) {
+  const tx = db.transaction(() => fn(dbRunSync));
+  return tx();
+}
+
 async function closeDb() {
   statementCache.clear();
   if (db && typeof db.close === 'function') {
@@ -114,6 +133,8 @@ module.exports = {
   dbGet,
   dbAll,
   dbRun,
+  dbRunSync,
+  dbTransaction,
   closeDb,
   getPreparedStatement,
   statementCache

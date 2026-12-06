@@ -209,7 +209,7 @@ describe('Compliance & Config Endpoints', () => {
 
     try {
       const handler = getRouteHandler('GET', '/api/v1/gemini/models');
-      const req = { query: { apiKey: 'AIzaSyLiveTestKey' } };
+      const req = { query: {}, headers: { 'x-gemini-api-key': 'AIzaSyMockKeyForTestingOnly00' } };
       const res = {
         json: jest.fn(),
         status: jest.fn().mockReturnThis()
@@ -395,7 +395,7 @@ describe('Compliance & Config Endpoints', () => {
 
     try {
       const handler = getRouteHandler('GET', '/api/v1/gemini/models');
-      const req = { query: { apiKey: 'AIzaSyLiveTestKey' } };
+      const req = { query: {}, headers: { 'x-gemini-api-key': 'AIzaSyMockKeyForTestingOnly00' } };
       const res = {
         json: jest.fn(),
         status: jest.fn().mockReturnThis()

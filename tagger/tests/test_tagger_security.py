@@ -17,7 +17,8 @@ from tagger_app.persistence import tracking_db
 from tagger_app.scheduler import state
 
 
-def test_is_safe_cbz_path_validation(tmp_path):
+def test_is_safe_cbz_path_validation(tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
 
     real_cbz = tmp_path / "issue01.cbz"
     real_cbz.write_bytes(b"PK\x03\x04")
@@ -45,7 +46,8 @@ def test_is_safe_cbz_path_validation(tmp_path):
     assert is_safe_cbz_path(None) is False
 
 
-def test_is_safe_browse_dir_validation(tmp_path):
+def test_is_safe_browse_dir_validation(tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     allowed_dir = tmp_path / "comics"
     allowed_dir.mkdir()
 
@@ -68,7 +70,8 @@ def test_is_safe_browse_dir_validation(tmp_path):
     assert is_safe_browse_dir("") is False
 
 
-def test_load_local_rejects_symlink_and_cleans_session_on_error(client, tmp_path):
+def test_load_local_rejects_symlink_and_cleans_session_on_error(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     real_cbz = tmp_path / "valid.cbz"
     real_cbz.write_bytes(b"PK\x03\x04")
     symlink_cbz = tmp_path / "evil_link.cbz"
@@ -141,6 +144,7 @@ def test_browse_files_blocks_sensitive_directories(client, tmp_path):
 
 
 def test_tagger_internal_token_middleware(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     monkeypatch.setenv("TAGGER_INTERNAL_TOKEN", "mock-tagger-internal-token-001")
 
     health_resp = client.get("/api/health")

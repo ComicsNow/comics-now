@@ -86,7 +86,7 @@ const {
   clearGuidedLogs
 } = require('../logger');
 
-const { dbGet, dbRun, dbAll } = require('../db');
+const { dbGet, dbRun, dbAll, dbTransaction } = require('../db');
 const { saveSetting } = require('../settings');
 const {
   scanLibrary,
@@ -226,6 +226,7 @@ function createConfiguredApiRouter() {
     dbGet,
     dbRun,
     dbAll,
+    dbTransaction,
     runComicTagger,
     resolveScanMode,
     getScanScopeCounts,

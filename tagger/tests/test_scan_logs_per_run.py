@@ -3,7 +3,8 @@ import json
 from unittest.mock import patch
 
 
-def test_tag_file_skips_scan_log_when_requested(client, tmp_path):
+def test_tag_file_skips_scan_log_when_requested(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     cbz = tmp_path / "sample.cbz"
     cbz.write_bytes(b"fake")
 

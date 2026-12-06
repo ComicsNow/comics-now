@@ -4,7 +4,7 @@
  * Checks reading order continuity and renders next-issue or gap prompt.
  */
 
-import { escapeHtml } from '../globals.js';
+import { state, escapeHtml } from '../globals.js';
 
 export async function getNextComicInStoryArc(currentComic) {
   if (!currentComic) return null;
@@ -13,7 +13,9 @@ export async function getNextComicInStoryArc(currentComic) {
   if (!series || !issueNum) return null;
 
   try {
-    const baseUrl = typeof window !== 'undefined' && window.getBaseUrl ? window.getBaseUrl() : '';
+    const baseUrl = (typeof state !== 'undefined' && state?.API_BASE_URL)
+      || (typeof window !== 'undefined' && (window.API_BASE_URL || (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '')))
+      || '';
     const res = await fetch(`${baseUrl}/api/v1/story-arcs/continuity/lookup?series=${encodeURIComponent(series)}&issue=${encodeURIComponent(issueNum)}`);
     if (res.ok) {
       const data = await res.json();

@@ -4,6 +4,8 @@ const {
   dbGet,
   dbAll,
   dbRun,
+  dbRunSync,
+  dbTransaction,
   closeDb,
   getPreparedStatement,
   statementCache
@@ -26,6 +28,8 @@ module.exports = {
   dbGet,
   dbRun,
   dbAll,
+  dbRunSync,
+  dbTransaction,
   initializeDatabase,
   closeDb,
   checkComicAccess,

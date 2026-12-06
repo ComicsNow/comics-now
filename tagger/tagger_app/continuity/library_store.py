@@ -19,25 +19,21 @@ from tagger_app.continuity.util import (
 from tagger_app.continuity.three_gate_matcher import extract_volume_number
 
 _CACHE_LOCK = threading.Lock()
-_CACHE_DATA: Optional[Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Dict[str, Any]]], Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]] = None
-_CACHE_MTIME = 0.0
-_CACHE_TIMESTAMP = 0.0
+_CACHE_ENTRIES: Dict[Tuple[str, str], Tuple[float, float, Any]] = {}
 _CACHE_TTL = 30.0
 
 
 def clear_library_cache() -> None:
     """Clear in-memory library cache (useful during tests or after batch tagging)."""
-    global _CACHE_DATA, _CACHE_MTIME, _CACHE_TIMESTAMP
     with _CACHE_LOCK:
-        _CACHE_DATA = None
-        _CACHE_MTIME = 0.0
-        _CACHE_TIMESTAMP = 0.0
+        _CACHE_ENTRIES.clear()
 
 
 def _load_library_comics(
     cn_db_path: Path | str,
+    user_id: Optional[str] = None,
 ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Dict[str, Any]]], Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
-    """Read library comics from comics-now.db and build lookup maps including read status."""
+    """Read library comics from comics-now.db and build lookup maps including per-user read status."""
     direct_map: Dict[str, Dict[str, Any]] = {}
     series_map: Dict[str, List[Dict[str, Any]]] = {}
     by_id: Dict[str, Dict[str, Any]] = {}
@@ -47,7 +43,9 @@ def _load_library_comics(
     if not p.exists():
         return direct_map, series_map, by_id, arc_tagged_map
 
-    global _CACHE_DATA, _CACHE_MTIME, _CACHE_TIMESTAMP
+    effective_user = str(user_id).strip() if user_id else "default-user"
+    cache_key = (str(p.resolve()), effective_user)
+
     try:
         current_mtime = p.stat().st_mtime
     except OSError:
@@ -55,8 +53,11 @@ def _load_library_comics(
 
     now = time.time()
     with _CACHE_LOCK:
-        if _CACHE_DATA is not None and (now - _CACHE_TIMESTAMP) < _CACHE_TTL and current_mtime == _CACHE_MTIME:
-            return _CACHE_DATA
+        cached = _CACHE_ENTRIES.get(cache_key)
+        if cached is not None:
+            cached_mtime, cached_ts, cached_data = cached
+            if (now - cached_ts) < _CACHE_TTL and current_mtime == cached_mtime:
+                return cached_data
 
     conn = sqlite3.connect(str(p), timeout=5.0)
     conn.row_factory = sqlite3.Row
@@ -81,10 +82,11 @@ def _load_library_comics(
                 SELECT 
                     c.id, c.name, c.series, c.publisher, c.metadata{path_col},
                     COALESCE(ucs.totalPages, {pages_col}, 0) as pageCount,
-                    COALESCE(ucs.lastReadPage, {read_col}, 0) as lastReadPage
+                    COALESCE(ucs.lastReadPage, 0) as lastReadPage
                 FROM comics c
-                LEFT JOIN user_comic_status ucs ON c.id = ucs.comicId
+                LEFT JOIN user_comic_status ucs ON c.id = ucs.comicId AND ucs.userId = ?
             """
+            cursor.execute(query, (effective_user,))
         else:
             query = f"""
                 SELECT 
@@ -93,7 +95,7 @@ def _load_library_comics(
                     {read_col} as lastReadPage
                 FROM comics c
             """
-        cursor.execute(query)
+            cursor.execute(query)
         for row in cursor.fetchall():
             c = dict(row)
             by_id[c["id"]] = c
@@ -113,7 +115,7 @@ def _load_library_comics(
 
             p_cnt = int(c.get("pageCount") or 0)
             lr_page = int(c.get("lastReadPage") or 0)
-            if lr_page >= p_cnt and p_cnt > 0:
+            if p_cnt > 0 and lr_page >= p_cnt - 1:
                 read_status = "read"
             elif lr_page > 0:
                 read_status = "reading"
@@ -158,9 +160,9 @@ def _load_library_comics(
 
         result = (direct_map, series_map, by_id, arc_tagged_map)
         with _CACHE_LOCK:
-            _CACHE_DATA = result
-            _CACHE_MTIME = current_mtime
-            _CACHE_TIMESTAMP = now
+            if len(_CACHE_ENTRIES) > 64:
+                _CACHE_ENTRIES.clear()
+            _CACHE_ENTRIES[cache_key] = (current_mtime, now, result)
         return result
     finally:
         conn.close()

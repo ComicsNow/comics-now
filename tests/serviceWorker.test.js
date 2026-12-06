@@ -229,4 +229,74 @@ describe('public/service-worker.js', () => {
     expect(result).toBe(cachedJs);
     expect(mockCache.put).not.toHaveBeenCalled();
   });
+
+  test('navigate passes through opaqueredirect (Cloudflare Access login redirect) instead of serving cached shell', async () => {
+    const redirectRes = { ok: false, status: 0, type: 'opaqueredirect' };
+    const cachedShell = { ok: true, status: 200, cachedShell: true };
+    const { listeners, cacheMap } = loadServiceWorkerSandbox({
+      fetch: jest.fn(async () => redirectRes)
+    });
+    cacheMap.set('http://localhost:3000/index.html', cachedShell);
+
+    const fetchListener = listeners.get('fetch');
+    let respondedPromise;
+    fetchListener({
+      request: {
+        method: 'GET',
+        mode: 'navigate',
+        url: 'http://localhost:3000/',
+        headers: { get: (k) => (k.toLowerCase() === 'accept' ? 'text/html' : '') }
+      },
+      respondWith: (p) => { respondedPromise = p; }
+    });
+
+    const result = await respondedPromise;
+    expect(result).toBe(redirectRes);
+  });
+
+  test('navigate passes through 401/403 responses instead of serving cached shell', async () => {
+    const unauthRes = { ok: false, status: 401, type: 'basic', headers: { get: () => 'application/json' } };
+    const cachedShell = { ok: true, status: 200, cachedShell: true };
+    const { listeners, cacheMap } = loadServiceWorkerSandbox({
+      fetch: jest.fn(async () => unauthRes)
+    });
+    cacheMap.set('http://localhost:3000/index.html', cachedShell);
+
+    const fetchListener = listeners.get('fetch');
+    let respondedPromise;
+    fetchListener({
+      request: {
+        method: 'GET',
+        mode: 'navigate',
+        url: 'http://localhost:3000/',
+        headers: { get: (k) => (k.toLowerCase() === 'accept' ? 'text/html' : '') }
+      },
+      respondWith: (p) => { respondedPromise = p; }
+    });
+
+    const result = await respondedPromise;
+    expect(result).toBe(unauthRes);
+  });
+
+  test('API fetch failure due to Cloudflare Access redirect returns 401 authRequired instead of 503 offline', async () => {
+    const fetchMock = jest.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: false, status: 0, type: 'opaqueredirect' });
+    const { listeners } = loadServiceWorkerSandbox({ fetch: fetchMock });
+
+    const fetchListener = listeners.get('fetch');
+    let respondedPromise;
+    fetchListener({
+      request: {
+        method: 'GET',
+        url: 'http://localhost:3000/api/v1/comics/pages?path=abc',
+        headers: { get: () => '' }
+      },
+      respondWith: (p) => { respondedPromise = p; }
+    });
+
+    const result = await respondedPromise;
+    expect(result.status).toBe(401);
+    expect(JSON.parse(result.body)).toEqual({ offline: false, authRequired: true });
+  });
 });

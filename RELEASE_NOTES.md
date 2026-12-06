@@ -1,3 +1,35 @@
+# Comics Now! v5.3.1 Release Notes
+
+**Comics Now! v5.3.1** delivers comprehensive security hardening, Cloudflare/Service-Worker authentication fixes, and reliability improvements across the web app, tagger service, and MCP server.
+
+---
+
+## 🔒 Security & Authentication
+
+* **Cloudflare & Service-Worker Auth**:
+  * Updated the Service Worker to avoid caching or intercepting authenticated API/navigation requests in ways that conflict with Cloudflare Access / session cookies, and hardened viewer opener auth handling.
+  * Strengthened trusted-IP and authentication middleware checks across admin and user routes.
+* **SSRF & URL Safety**:
+  * Added centralized URL safety validation (`url-safety.js`) for cover proxy and metadata extraction endpoints to block private/loopback/link-local network targets and unsafe redirects.
+* **Access Control & Input Validation**:
+  * Hardened user management, reading list CRUD/ordering, story-arc routes, library folder browsing, reading progress, and page-streaming endpoints against unauthorized access, path traversal, and malformed input.
+  * Hardened Tagger Flask blueprints, config handling, and MCP server `call_api` guards against unsafe inputs and unauthorized operations.
+* **XSS & Safe DOM Rendering**:
+  * Replaced unsafe HTML interpolation with escaped/safe DOM rendering in the web UI and Tagger web templates.
+
+---
+
+## 🔧 Bug Fixes & Reliability
+
+* **Database & Archive Handling**:
+  * Improved SQLite connection/transaction handling and extracted safer ZIP/archive reader helpers for comic and PDF/EPUB page extraction.
+* **Tagger & Continuity**:
+  * Fixed edge cases in Tagger batch tagging, continuity crawling/matching, collection completeness, and scan log/scheduler routes.
+* **Frontend & Metadata**:
+  * Fixed minor issues in story-arc viewer navigation, Gemini tagger/defaults handling, and publisher logo/settings routes.
+
+---
+
 # Comics Now! v5.3.0 Release Notes
 
 **Comics Now! v5.3.0** improves Gemini AI cover matching and continuity tie-breaking resilience.

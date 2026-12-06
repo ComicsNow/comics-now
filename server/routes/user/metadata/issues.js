@@ -97,7 +97,10 @@ function attachIssuesRoutes(router, deps) {
       const id = req.params.id;
       const volUrl = `${COMICVINE_API_URL}/volume/4050-${encodeURIComponent(id)}/?api_key=${encodeURIComponent(apiKey)}&format=json`;
       const vjson = await cvFetchJson(volUrl);
-      const volume = vjson.results;
+      const volume = vjson?.results;
+      if (!volume || typeof volume !== 'object' || Array.isArray(volume)) {
+        return res.status(404).json({ message: 'Volume not found' });
+      }
 
       const normalized = {
         Title: '',

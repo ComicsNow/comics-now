@@ -1,4 +1,4 @@
-import { state, global as canonicalGlobal, actions, clearElement, escapeHtml } from '../../globals.js';
+import { state, global as canonicalGlobal, actions, clearElement, escapeHtml, encodePath } from '../../globals.js';
 import { html, raw, render } from '../../ui/template.js';
 import { loadOfflineComicPages, normalizePagesResponse } from './offline-loader.js';
 import { setLibraryControlsVisibility } from './return-nav.js';
@@ -247,6 +247,7 @@ async function openComicViewer(comic, options = {}) {
 
   let pages = [];
   let offlinePages = [];
+  let authExpired = false;
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   
   try {
@@ -263,13 +264,17 @@ async function openComicViewer(comic, options = {}) {
       try {
         const encodeFn = (typeof global !== 'undefined' && typeof global.encodePath === 'function')
           ? global.encodePath
-          : ((typeof window !== 'undefined' && typeof window.encodePath === 'function') ? window.encodePath : (p => btoa(encodeURIComponent(p))));
+          : ((typeof window !== 'undefined' && typeof window.encodePath === 'function') ? window.encodePath : encodePath);
         const response = await fetch(`${global.API_BASE_URL}/api/v1/comics/pages?path=${encodeURIComponent(encodeFn(comic.path))}`);
         let data = null;
         try {
           data = await response.json();
         } catch (parseError) {
           data = null;
+        }
+
+        if (response.status === 401 || data?.authRequired) {
+          authExpired = true;
         }
 
         if (!response.ok || data?.offline) {
@@ -296,13 +301,25 @@ async function openComicViewer(comic, options = {}) {
   if (!Array.isArray(pages) || pages.length === 0) {
     if (global.viewerPagesDiv) {
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const message = offline
-        ? 'Failed to load pages while offline. Make sure this comic is downloaded for offline reading.'
-        : 'Failed to load pages.';
+      const message = authExpired
+        ? 'Authentication session expired. Please reload the page to sign in again.'
+        : (offline
+          ? 'Failed to load pages while offline. Make sure this comic is downloaded for offline reading.'
+          : 'Failed to load pages.');
       renderContent(global.viewerPagesDiv, safeHtml`<div class="text-center text-red-400">${message}</div>`);
       global.viewerPagesDiv.dataset.pages = JSON.stringify([]);
     }
     global.updateViewerPageCounter?.([]);
+    if (authExpired && global.APP_CONFIG?.authEnabled && typeof window !== 'undefined' && window.location?.reload) {
+      try {
+        const now = Date.now();
+        const lastReload = parseInt(typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('cn_auth_reload_at') || '0') : '0', 10);
+        if (!lastReload || (now - lastReload) > 15000) {
+          if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('cn_auth_reload_at', String(now));
+          window.location.reload();
+        }
+      } catch (_) {}
+    }
     return;
   }
 

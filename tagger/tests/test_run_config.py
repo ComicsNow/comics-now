@@ -15,8 +15,8 @@ def clear_env(monkeypatch):
 def test_secure_defaults(app_module, clear_env):
     cfg = app_module.get_run_config()
     assert cfg["debug"] is False, "debug must default to OFF (SEC-001: Werkzeug RCE)"
-    # 0.0.0.0 is intentional: the app is reached across the user's trusted LAN.
-    assert cfg["host"] == "0.0.0.0"
+    # Loopback default prevents unauthenticated network exposure when standalone.
+    assert cfg["host"] == "127.0.0.1"
     assert cfg["port"] == 5000
     assert cfg["threaded"] is True
 

@@ -5,10 +5,12 @@ for the Comics Now! MCP server.
 
 import json
 import os
+import posixpath
 import re
 import sqlite3
 import sys
 from typing import Any, Optional
+from urllib.parse import unquote, urlsplit
 
 import httpx
 from mcp.server.fastmcp import FastMCP
@@ -141,15 +143,47 @@ _DESTRUCTIVE_KEYWORDS_RE = re.compile(
 )
 
 
+def _normalize_api_path(path: str) -> Optional[str]:
+    """Parse, decode, and normalize an API path; return None if unsafe or non-/api/."""
+    if not isinstance(path, str) or not path.strip():
+        return None
+    raw = path.strip()
+    if "\x00" in raw or "\\" in raw:
+        return None
+    parts = urlsplit(raw)
+    if parts.scheme or parts.netloc:
+        return None
+    raw_path = parts.path
+    if not raw_path.startswith("/") or raw_path.startswith("//"):
+        return None
+    # Decode up to two passes to catch single and double percent-encoded traversal
+    decoded = unquote(unquote(raw_path))
+    if "\x00" in decoded or "\\" in decoded:
+        return None
+    if any(seg == ".." for seg in decoded.split("/")):
+        return None
+    normalized = posixpath.normpath(decoded)
+    if not normalized.startswith("/"):
+        normalized = "/" + normalized
+    if normalized != "/":
+        normalized = normalized.rstrip("/")
+    if not (normalized == "/api" or normalized.startswith("/api/")):
+        return None
+    return normalized
+
+
 def _is_destructive(method: str, path: str) -> bool:
     m = method.upper()
+    normalized = _normalize_api_path(path)
+    if normalized is None:
+        return True
     for dm, rx in _DESTRUCTIVE_EXEMPTIONS:
-        if dm == m and rx.search(path):
+        if dm == m and rx.search(normalized):
             return False
     for dm, rx in _DESTRUCTIVE:
-        if dm == m and rx.search(path):
+        if dm == m and rx.search(normalized):
             return True
-    if m in ("POST", "PUT", "PATCH", "DELETE") and _DESTRUCTIVE_KEYWORDS_RE.search(path or ""):
+    if m in ("POST", "PUT", "PATCH", "DELETE") and _DESTRUCTIVE_KEYWORDS_RE.search(normalized):
         return True
     return False
 
@@ -159,10 +193,14 @@ def _request(
     path: str,
     params: Optional[dict] = None,
     body: Optional[dict] = None,
+    headers: Optional[dict] = None,
 ) -> Any:
     srv = _srv()
     url = srv.BASE_URL.rstrip("/") + "/" + path.lstrip("/")
-    resp = srv._http().request(method.upper(), url, params=params, json=body)
+    req_kwargs: dict[str, Any] = {"params": params, "json": body}
+    if headers:
+        req_kwargs["headers"] = headers
+    resp = srv._http().request(method.upper(), url, **req_kwargs)
     ctype = resp.headers.get("content-type", "")
     payload: Any
     if "application/json" in ctype:
@@ -207,17 +245,29 @@ def call_api(
     COMICS_ALLOW_DESTRUCTIVE=1.
     """
     srv = _srv()
-    if srv._is_destructive(method, path) and not srv.ALLOW_DESTRUCTIVE:
+    normalized_path = _normalize_api_path(path)
+    if normalized_path is None:
+        return _dump(
+            {
+                "blocked": True,
+                "reason": "Invalid API path: must be a normalized /api/... path without traversal.",
+                "method": method.upper(),
+                "path": path,
+            }
+        )
+    if srv._is_destructive(method, normalized_path) and not srv.ALLOW_DESTRUCTIVE:
         return _dump(
             {
                 "blocked": True,
                 "reason": "Destructive endpoint blocked. Start the MCP server "
                 "with COMICS_ALLOW_DESTRUCTIVE=1 to permit this.",
                 "method": method.upper(),
-                "path": path,
+                "path": normalized_path,
             }
         )
-    return _dump(srv._request(method, path, params=query, body=body))
+    parsed = urlsplit(path.strip())
+    forward_path = normalized_path + (f"?{parsed.query}" if parsed.query else "")
+    return _dump(srv._request(method, forward_path, params=query, body=body))
 
 
 @mcp.tool()
@@ -242,15 +292,18 @@ def query_db(sql: str, limit: int = 500) -> str:
         )
     limit = max(1, min(int(limit), 5000))
     srv = _srv()
+    conn: Optional[sqlite3.Connection] = None
     try:
         conn = sqlite3.connect(f"file:{srv.DB_PATH}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         cur = conn.execute(stripped)
         rows = [dict(r) for r in cur.fetchmany(limit)]
         truncated = cur.fetchone() is not None
-        conn.close()
     except sqlite3.Error as e:
         return _dump({"error": f"SQLite error: {e}"})
+    finally:
+        if conn is not None:
+            conn.close()
     return _dump(
         {"rowCount": len(rows), "truncated": truncated, "rows": rows}
     )

@@ -39,7 +39,7 @@ def get_logs():
                         logs.append(log_meta)
                 except Exception as e:
                     print(f"[-] Error reading log file {f}: {e}")
-    logs.sort(key=lambda x: x["timestamp"], reverse=True)
+    logs.sort(key=lambda x: x.get("timestamp") or "", reverse=True)
     return jsonify({"success": True, "logs": logs})
 
 

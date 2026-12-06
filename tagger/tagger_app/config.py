@@ -1,4 +1,5 @@
 """Shared configuration constants for the tagger package."""
+import json
 import os
 import urllib.parse
 
@@ -83,8 +84,80 @@ def _is_forbidden_system_path(path_str):
     return False
 
 
+def _load_roots_from_config_json():
+    """Read configured comic directories from Comics Now config.json if present."""
+    cfg_path = os.environ.get(
+        "COMICS_CONFIG_PATH",
+        os.path.join(os.path.dirname(_ROOT), "config.json"),
+    )
+    if not cfg_path or not os.path.isfile(cfg_path):
+        return []
+    try:
+        with open(cfg_path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        return []
+    if not isinstance(data, dict):
+        return []
+    raw_roots = []
+    for key in ("comicsDirectories",):
+        val = data.get(key)
+        if isinstance(val, list):
+            raw_roots.extend(v for v in val if isinstance(v, str) and v.strip())
+    libs = data.get("libraries")
+    if isinstance(libs, list):
+        for lib in libs:
+            if isinstance(lib, dict) and isinstance(lib.get("path"), str) and lib["path"].strip():
+                raw_roots.append(lib["path"].strip())
+    loc = data.get("comicsLocation")
+    if isinstance(loc, str) and loc.strip():
+        raw_roots.append(loc.strip())
+    return raw_roots
+
+
+def get_allowed_comic_roots():
+    """Return canonical realpath list of configured comic roots."""
+    env_roots = os.environ.get("TAGGER_ALLOWED_ROOTS")
+    raw_roots = []
+    if env_roots is not None:
+        stripped = env_roots.strip()
+        if stripped:
+            try:
+                parsed = json.loads(stripped)
+                if isinstance(parsed, list):
+                    raw_roots = [str(p).strip() for p in parsed if isinstance(p, str) and p.strip()]
+                elif isinstance(parsed, str) and parsed.strip():
+                    raw_roots = [parsed.strip()]
+            except Exception:
+                raw_roots = [p.strip() for p in stripped.split(os.pathsep) if p.strip()]
+    else:
+        raw_roots = _load_roots_from_config_json()
+
+    resolved = []
+    seen = set()
+    for root in raw_roots:
+        real = os.path.realpath(os.path.abspath(root))
+        if real and real not in seen and not _is_forbidden_system_path(real):
+            seen.add(real)
+            resolved.append(real)
+    return resolved
+
+
+def _is_within_allowed_roots(real_path):
+    roots = get_allowed_comic_roots()
+    if not roots:
+        return False
+    for root in roots:
+        try:
+            if os.path.commonpath([real_path, root]) == root:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def is_safe_cbz_path(file_path):
-    """Return True only when file_path is a non-symlink existing .cbz/.cbr file without traversal."""
+    """Return True only when file_path is a non-symlink existing comic file within allowed comic roots."""
     if not file_path or not isinstance(file_path, str):
         return False
     if _has_traversal_segment(file_path):
@@ -95,13 +168,15 @@ def is_safe_cbz_path(file_path):
     real_path = os.path.realpath(abs_path)
     if _is_forbidden_system_path(abs_path) or _is_forbidden_system_path(real_path):
         return False
+    if not _is_within_allowed_roots(real_path):
+        return False
     if not abs_path.lower().endswith((".cbz", ".cbr", ".pdf", ".epub")):
         return False
     return os.path.isfile(abs_path)
 
 
 def is_safe_browse_dir(dir_path):
-    """Return True only when dir_path is a safe, non-symlink existing directory."""
+    """Return True only when dir_path is a safe, non-symlink existing directory within allowed comic roots."""
     if not dir_path or not isinstance(dir_path, str):
         return False
     if _has_traversal_segment(dir_path):
@@ -111,6 +186,8 @@ def is_safe_browse_dir(dir_path):
         return False
     real_path = os.path.realpath(abs_path)
     if _is_forbidden_system_path(abs_path) or _is_forbidden_system_path(real_path):
+        return False
+    if not _is_within_allowed_roots(real_path):
         return False
     return os.path.isdir(abs_path)
 

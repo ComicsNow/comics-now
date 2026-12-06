@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { dbRun, dbAll } = require('../../db');
+const { dbRun, dbAll, dbTransaction } = require('../../db');
 const { log } = require('../../logger');
 const {
   ROOT_DIR,
@@ -121,11 +121,17 @@ async function repairMissingThumbnails() {
     }
 
     if (thumbsToUpdate.length > 0) {
-      await dbRun('BEGIN TRANSACTION');
-      for (const u of thumbsToUpdate) {
-        await dbRun("UPDATE comics SET thumbnailPath = ? WHERE id = ?", [u.gen, u.id]);
+      if (typeof dbTransaction === 'function') {
+        dbTransaction((runSync) => {
+          for (const u of thumbsToUpdate) {
+            runSync("UPDATE comics SET thumbnailPath = ? WHERE id = ?", [u.gen, u.id]);
+          }
+        });
+      } else {
+        for (const u of thumbsToUpdate) {
+          await dbRun("UPDATE comics SET thumbnailPath = ? WHERE id = ?", [u.gen, u.id]);
+        }
       }
-      await dbRun('COMMIT');
 
       for (const u of thumbsToUpdate) {
         thumbOk++;

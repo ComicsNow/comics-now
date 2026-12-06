@@ -183,6 +183,7 @@ def test_process_survives_unreadable_cover(tmp_path, monkeypatch):
 # --------------------------------------------------------------- endpoints
 @pytest.mark.parametrize("endpoint", ["/api/tag-file", "/api/tag-file-stream"])
 def test_tag_endpoints_forward_cover_path(client, monkeypatch, tmp_path, endpoint):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     cbr = _write_cbr(tmp_path / "mock-comic.cbr")
     cover = tmp_path / "mock-cover.jpg"
     cover.write_bytes(b"mock-image-bytes")

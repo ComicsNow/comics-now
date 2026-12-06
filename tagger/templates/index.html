@@ -1775,6 +1775,26 @@
     </div>
 
     <script>
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeHttpUrl(url) {
+            if (!url || typeof url !== 'string') return '';
+            try {
+                const parsed = new URL(url, window.location.origin);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed.href;
+                }
+            } catch (_) {}
+            return '';
+        }
+
         // DOM Elements
         const coverContainer = document.getElementById('cover-container');
         const coverPreview = document.getElementById('cover-preview');
@@ -1959,7 +1979,11 @@
                     data.subdirs.forEach(dir => {
                         const dirEl = document.createElement('div');
                         dirEl.style.cssText = 'padding: 0.5rem 0.8rem; font-size: 0.85rem; cursor: pointer; display: flex; gap: 0.5rem; align-items: center; transition: background 0.2s; border-bottom: 1px solid rgba(255,255,255,0.02);';
-                        dirEl.innerHTML = '📁 <span style="font-weight: 500; white-space: pre;">' + dir.name + '</span>';
+                        dirEl.appendChild(document.createTextNode('📁 '));
+                        const nameSpan = document.createElement('span');
+                        nameSpan.style.cssText = 'font-weight: 500; white-space: pre;';
+                        nameSpan.textContent = dir.name || '';
+                        dirEl.appendChild(nameSpan);
                         dirEl.addEventListener('click', () => browseServerDirectory(dir.path));
                         dirEl.addEventListener('mouseover', () => dirEl.style.background = 'rgba(255,255,255,0.03)');
                         dirEl.addEventListener('mouseout', () => dirEl.style.background = 'transparent');
@@ -1971,12 +1995,26 @@
                         const fileEl = document.createElement('div');
                         fileEl.style.cssText = 'padding: 0.5rem 0.8rem; font-size: 0.85rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; border-bottom: 1px solid rgba(255,255,255,0.02);';
                         
-                        let warningHtml = '';
+                        const leftWrap = document.createElement('span');
+                        leftWrap.style.cssText = 'display: flex; gap: 0.5rem; align-items: center;';
+                        leftWrap.appendChild(document.createTextNode('📘 '));
                         if (file.is_incomplete) {
-                            warningHtml = `<span style="color: #f59e0b; cursor: help; font-size: 0.95rem; margin-right: 0.25rem;" title="Incomplete Metadata: ${file.incomplete_reason || 'Missing required fields'}">⚠️</span>`;
+                            const warnSpan = document.createElement('span');
+                            warnSpan.style.cssText = 'color: #f59e0b; cursor: help; font-size: 0.95rem; margin-right: 0.25rem;';
+                            warnSpan.title = 'Incomplete Metadata: ' + String(file.incomplete_reason || 'Missing required fields');
+                            warnSpan.textContent = '⚠️';
+                            leftWrap.appendChild(warnSpan);
                         }
-                        
-                        fileEl.innerHTML = '<span style="display: flex; gap: 0.5rem; align-items: center;">📘 ' + warningHtml + '<span>' + file.name + '</span></span><span style="font-size: 0.75rem; color: var(--text-muted);">' + file.size_mb + ' MB</span>';
+                        const fileNameSpan = document.createElement('span');
+                        fileNameSpan.textContent = file.name || '';
+                        leftWrap.appendChild(fileNameSpan);
+
+                        const sizeSpan = document.createElement('span');
+                        sizeSpan.style.cssText = 'font-size: 0.75rem; color: var(--text-muted);';
+                        sizeSpan.textContent = String(file.size_mb ?? '') + ' MB';
+
+                        fileEl.appendChild(leftWrap);
+                        fileEl.appendChild(sizeSpan);
                         
                         // Select file on click
                         fileEl.addEventListener('click', () => {
@@ -1991,7 +2029,10 @@
                         fbList.appendChild(fileEl);
                     });
                 } else {
-                    fbList.innerHTML = '<div style="padding: 1rem; color: var(--accent-error); font-size: 0.85rem; text-align: center;">Error: ' + data.error + '</div>';
+                    const errDiv = document.createElement('div');
+                    errDiv.style.cssText = 'padding: 1rem; color: var(--accent-error); font-size: 0.85rem; text-align: center;';
+                    errDiv.textContent = 'Error: ' + String(data.error || 'Unknown error');
+                    fbList.replaceChildren(errDiv);
                 }
             })
             .catch(err => {
@@ -2106,13 +2147,13 @@
             if (type === 'error') colorClass = 'log-error';
             if (type === 'score') colorClass = 'log-score';
 
-            // Special formatting for confidence scores
-            let finalMsg = message;
-            if (message.includes('%')) {
-                finalMsg = message.replace(/(\d+(\.\d+)?%)/g, '<span class="log-score">$1</span>');
+            // Special formatting for confidence scores (escaped first to prevent XSS)
+            let finalMsg = escapeHtml(message);
+            if (finalMsg.includes('%')) {
+                finalMsg = finalMsg.replace(/(\d+(\.\d+)?%)/g, '<span class="log-score">$1</span>');
             }
 
-            entry.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="${colorClass}">${finalMsg}</span>`;
+            entry.innerHTML = `<span class="log-time">[${escapeHtml(timeStr)}]</span> <span class="${colorClass}">${finalMsg}</span>`;
             console.appendChild(entry);
             
             // Auto-scroll to bottom
@@ -2151,8 +2192,9 @@
             
             compareSourcePreview.src = coverPreview.src;
             
-            if (currentMetadata.cover_image_url) {
-                matchedCoverPreview.src = currentMetadata.cover_image_url;
+            const safeMatchedCover = safeHttpUrl(currentMetadata.cover_image_url);
+            if (safeMatchedCover) {
+                matchedCoverPreview.src = safeMatchedCover;
                 matchedCoverColumn.style.visibility = 'visible';
             } else {
                 matchedCoverPreview.src = '';
@@ -2228,8 +2270,9 @@
             metaLocations.value = currentMetadata.locations || '';
             metaDesc.value = currentMetadata.description || '';
             
-            sourceLink.href = data.matching_url;
-            sourceLink.textContent = data.matching_url;
+            const safeMatchLink = safeHttpUrl(data.matching_url);
+            sourceLink.href = safeMatchLink || '#';
+            sourceLink.textContent = data.matching_url || '';
             
             // Render Candidates Selector Panel
             renderCandidates(data.candidates, data.matching_url);
@@ -2294,15 +2337,24 @@
                     cardTitle += ' - ' + cand.metadata.title;
                 }
 
+                const safeCoverUrl = safeHttpUrl(cand.metadata.cover_image_url);
+                const safeMatchingUrl = safeHttpUrl(cand.matching_url);
+                let hostLabel = 'Source';
+                if (safeMatchingUrl) {
+                    try { hostLabel = new URL(safeMatchingUrl).hostname || 'Source'; } catch (_) {}
+                }
+                const authorsText = (cand.metadata.authors || []).join(', ') || 'Unknown';
+                const safeScore = escapeHtml(cand.score);
+
                 card.innerHTML = `
                     <div style="position: relative; width: 100%; height: 100px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3);">
-                        <img src="${cand.metadata.cover_image_url || ''}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\' viewBox=\\'0 0 100 100\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23333\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' fill=\\'%23666\\' font-size=\\'12\\'>No Image</text></svg>'">
-                        <span style="position: absolute; top: 0.3rem; right: 0.3rem; font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 100px; background: ${scoreBg}; color: ${scoreColor}; border: 1px solid ${scoreBorder};">${cand.score}% Match</span>
+                        <img src="${escapeHtml(safeCoverUrl)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\' viewBox=\\'0 0 100 100\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23333\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' fill=\\'%23666\\' font-size=\\'12\\'>No Image</text></svg>'">
+                        <span style="position: absolute; top: 0.3rem; right: 0.3rem; font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 100px; background: ${scoreBg}; color: ${scoreColor}; border: 1px solid ${scoreBorder};">${safeScore}% Match</span>
                     </div>
-                    <div style="font-size: 0.8rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${cardTitle}">${cardTitle}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">by ${(cand.metadata.authors || []).join(', ') || 'Unknown'}</div>
+                    <div style="font-size: 0.8rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(cardTitle)}">${escapeHtml(cardTitle)}</div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">by ${escapeHtml(authorsText)}</div>
                     <div style="font-size: 0.65rem; color: var(--accent-secondary); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.25rem;">
-                        <span>🌐</span> <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${cand.matching_url}">${cand.matching_url.split('/')[2] || 'Source'}</span>
+                        <span>🌐</span> <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(cand.matching_url || '')}">${escapeHtml(hostLabel)}</span>
                     </div>
                 `;
                 
@@ -2324,8 +2376,9 @@
             
             compareSourcePreview.src = coverPreview.src;
             
-            if (currentMetadata.cover_image_url) {
-                matchedCoverPreview.src = currentMetadata.cover_image_url;
+            const safeMatchedCover = safeHttpUrl(currentMetadata.cover_image_url);
+            if (safeMatchedCover) {
+                matchedCoverPreview.src = safeMatchedCover;
                 matchedCoverColumn.style.visibility = 'visible';
             } else {
                 matchedCoverPreview.src = '';
@@ -2396,8 +2449,9 @@
             metaLocations.value = currentMetadata.locations || '';
             metaDesc.value = currentMetadata.description || '';
             
-            sourceLink.href = cand.matching_url;
-            sourceLink.textContent = cand.matching_url;
+            const safeCandLink = safeHttpUrl(cand.matching_url);
+            sourceLink.href = safeCandLink || '#';
+            sourceLink.textContent = cand.matching_url || '';
             
             // Update highlights
             renderCandidates(candidates, cand.matching_url);
@@ -2832,17 +2886,17 @@
                                         
                                         let subtitleHtml = '';
                                         if (res.status === 'failed') {
-                                            subtitleHtml = `<div style="font-size: 0.7rem; color: var(--accent-error); margin-top: 0.15rem; font-weight: 500;">Error: ${res.error || 'Failed to process file'}</div>`;
+                                            subtitleHtml = `<div style="font-size: 0.7rem; color: var(--accent-error); margin-top: 0.15rem; font-weight: 500;">Error: ${escapeHtml(res.error || 'Failed to process file')}</div>`;
                                         } else {
-                                            subtitleHtml = `<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Match: ${res.matched_title || 'None'}</div>`;
+                                            subtitleHtml = `<div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem;">Match: ${escapeHtml(res.matched_title || 'None')}</div>`;
                                         }
                                         
                                         tr.innerHTML = `
                                             <td style="padding: 0.6rem 0.8rem; word-break: break-all;">
-                                                <div style="font-weight: 500; color: #fff;">${res.filename}</div>
+                                                <div style="font-weight: 500; color: #fff;">${escapeHtml(res.filename)}</div>
                                                 ${subtitleHtml}
                                             </td>
-                                            <td style="padding: 0.6rem 0.8rem; text-align: center; font-weight: 600;">${scoreText}</td>
+                                            <td style="padding: 0.6rem 0.8rem; text-align: center; font-weight: 600;">${escapeHtml(scoreText)}</td>
                                             <td style="padding: 0.6rem 0.8rem; text-align: center; vertical-align: middle;">
                                                 ${actionHtml}
                                             </td>
@@ -3243,8 +3297,8 @@
                             color = '#f59e0b';
                         }
                         itemsListHtml += `<div style="display: flex; justify-content: space-between; gap: 0.5rem; color: ${color};">
-                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%;">${dot} ${item.filename}</span>
-                            <span>${item.confidence}% Match</span>
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%;">${dot} ${escapeHtml(item.filename)}</span>
+                            <span>${escapeHtml(item.confidence)}% Match</span>
                         </div>`;
                     });
                     itemsListHtml += '</div>';
@@ -3254,11 +3308,11 @@
                 
                 entry.innerHTML = `
                     <div style="display: flex; justify-content: space-between; font-weight: 600; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.3rem;">
-                        <span>📅 ${dateStr}</span>
-                        <span style="color: var(--accent-secondary);">${log.tagged_count}/${log.total_files} Tagged</span>
+                        <span>📅 ${escapeHtml(dateStr)}</span>
+                        <span style="color: var(--accent-secondary);">${escapeHtml(log.tagged_count)}/${escapeHtml(log.total_files)} Tagged</span>
                     </div>
                     <div style="margin-top: 0.3rem; display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.7rem;">
-                        <span>Duration: ${log.duration_seconds}s</span>
+                        <span>Duration: ${escapeHtml(log.duration_seconds)}s</span>
                     </div>
                     ${itemsListHtml}
                 `;
@@ -3403,17 +3457,17 @@
                 
                 entry.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 0.25rem;">
-                        <span style="font-weight: 600; color: #fff;">📅 ${dateStr}</span>
-                        <span style="font-size: 0.65rem; background: ${typeBadgeColor}15; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}30; padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 600; text-transform: uppercase;">${log.type}</span>
+                        <span style="font-weight: 600; color: #fff;">📅 ${escapeHtml(dateStr)}</span>
+                        <span style="font-size: 0.65rem; background: ${typeBadgeColor}15; color: ${typeBadgeColor}; border: 1px solid ${typeBadgeColor}30; padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 600; text-transform: uppercase;">${escapeHtml(log.type)}</span>
                     </div>
-                    <div style="color: var(--text-muted); font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${targetText}">
-                        Target: <span style="color: #fff; font-family: monospace;">${targetText}</span>
+                    <div style="color: var(--text-muted); font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(targetText)}">
+                        Target: <span style="color: #fff; font-family: monospace;">${escapeHtml(targetText)}</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.2rem;">
-                        <span style="color: var(--accent-success); font-weight: 600;">${log.tagged_count}/${log.total_files} Tagged</span>
+                        <span style="color: var(--accent-success); font-weight: 600;">${escapeHtml(log.tagged_count)}/${escapeHtml(log.total_files)} Tagged</span>
                         <div style="display: flex; gap: 0.4rem;">
-                            <button class="btn-log-action" data-action="view" data-id="${log.id}" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-secondary); border: 1px solid rgba(56, 189, 248, 0.2); padding: 0.2rem 0.4rem; border-radius: 4px; cursor: pointer; font-size: 0.65rem; line-height: 1;">View</button>
-                            <button class="btn-log-action" data-action="delete" data-id="${log.id}" style="background: rgba(239, 68, 68, 0.1); color: var(--accent-error); border: 1px solid rgba(239, 68, 68, 0.2); padding: 0.2rem 0.4rem; border-radius: 4px; cursor: pointer; font-size: 0.65rem; line-height: 1;">Delete</button>
+                            <button class="btn-log-action" data-action="view" data-id="${escapeHtml(log.id)}" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-secondary); border: 1px solid rgba(56, 189, 248, 0.2); padding: 0.2rem 0.4rem; border-radius: 4px; cursor: pointer; font-size: 0.65rem; line-height: 1;">View</button>
+                            <button class="btn-log-action" data-action="delete" data-id="${escapeHtml(log.id)}" style="background: rgba(239, 68, 68, 0.1); color: var(--accent-error); border: 1px solid rgba(239, 68, 68, 0.2); padding: 0.2rem 0.4rem; border-radius: 4px; cursor: pointer; font-size: 0.65rem; line-height: 1;">Delete</button>
                         </div>
                     </div>
                 `;
@@ -3497,28 +3551,31 @@
                                     if (sourceStr.startsWith('http')) {
                                         try {
                                             const domain = new URL(sourceStr).hostname.replace('www.', '');
-                                            sourceStr = `<a href="${res.source}" target="_blank" style="color: var(--accent-secondary); text-decoration: underline;">${domain}</a>`;
+                                            const safeSrcHref = safeHttpUrl(res.source);
+                                            sourceStr = safeSrcHref
+                                                ? `<a href="${escapeHtml(safeSrcHref)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-secondary); text-decoration: underline;">${escapeHtml(domain)}</a>`
+                                                : escapeHtml(res.source);
                                         } catch(e) {
                                             // Fallback if not a valid URL format but labeled
-                                            sourceStr = res.source;
+                                            sourceStr = escapeHtml(res.source);
                                         }
                                     }
                                 }
                                 if (res.confidence) {
-                                    sourceStr += ` (${res.confidence}%)`;
+                                    sourceStr += ` (${escapeHtml(res.confidence)}%)`;
                                 }
                                 
                                 let detailsStr = '';
                                 if (res.status === 'tagged' && res.metadata) {
-                                    detailsStr = `Matched: <strong>${res.metadata.title || res.matched_title || ''}</strong> (${res.metadata.year || ''})`;
+                                    detailsStr = `Matched: <strong>${escapeHtml(res.metadata.title || res.matched_title || '')}</strong> (${escapeHtml(res.metadata.year || '')})`;
                                 } else if (res.error) {
-                                    detailsStr = `<span style="color: var(--accent-error);">${res.error}</span>`;
+                                    detailsStr = `<span style="color: var(--accent-error);">${escapeHtml(res.error)}</span>`;
                                 } else if (res.reason) {
-                                    detailsStr = res.reason;
+                                    detailsStr = escapeHtml(res.reason);
                                 }
                                 
                                 tr.innerHTML = `
-                                    <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.filename}">${res.filename}</td>
+                                    <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(res.filename)}">${escapeHtml(res.filename)}</td>
                                     <td style="padding: 0.6rem 0.8rem; color: ${statusColor}; font-weight: 600;">${statusBadge}</td>
                                     <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${sourceStr}</td>
                                     <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${detailsStr}</td>
@@ -3670,14 +3727,21 @@
                     data.subdirs.forEach(dir => {
                         const dirEl = document.createElement('div');
                         dirEl.style.cssText = 'padding: 0.5rem 0.8rem; font-size: 0.85rem; cursor: pointer; display: flex; gap: 0.5rem; align-items: center; transition: background 0.2s; border-bottom: 1px solid rgba(255,255,255,0.02);';
-                        dirEl.innerHTML = '📁 <span style="font-weight: 500; white-space: pre;">' + dir.name + '</span>';
+                        dirEl.appendChild(document.createTextNode('📁 '));
+                        const nameSpan = document.createElement('span');
+                        nameSpan.style.cssText = 'font-weight: 500; white-space: pre;';
+                        nameSpan.textContent = dir.name || '';
+                        dirEl.appendChild(nameSpan);
                         dirEl.addEventListener('click', () => browseLibraryDirectory(dir.path));
                         dirEl.addEventListener('mouseover', () => dirEl.style.background = 'rgba(255,255,255,0.03)');
                         dirEl.addEventListener('mouseout', () => dirEl.style.background = 'transparent');
                         libFolderList.appendChild(dirEl);
                     });
                 } else {
-                    libFolderList.innerHTML = '<div style="padding: 1rem; color: var(--accent-error); font-size: 0.85rem; text-align: center;">Error: ' + data.error + '</div>';
+                    const errDiv = document.createElement('div');
+                    errDiv.style.cssText = 'padding: 1rem; color: var(--accent-error); font-size: 0.85rem; text-align: center;';
+                    errDiv.textContent = 'Error: ' + String(data.error || 'Unknown error');
+                    libFolderList.replaceChildren(errDiv);
                 }
             })
             .catch(err => {
@@ -3901,26 +3965,26 @@
                     if (res.status === 'tagged') {
                         badgeStyle += ' background: rgba(16, 185, 129, 0.12); color: var(--accent-success); border-color: rgba(16, 185, 129, 0.2);';
                         badgeText = 'Updated';
-                        detailText = `<span style="color: var(--accent-success);">Added fields: ${res.added_fields ? res.added_fields.join(', ') : 'N/A'}</span>`;
+                        detailText = `<span style="color: var(--accent-success);">Added fields: ${escapeHtml(res.added_fields ? res.added_fields.join(', ') : 'N/A')}</span>`;
                     } else if (res.status === 'failed') {
                         badgeStyle += ' background: rgba(239, 68, 68, 0.12); color: var(--accent-error); border-color: rgba(239, 68, 68, 0.2);';
                         badgeText = 'Failed';
-                        detailText = `<span style="color: var(--accent-error);">${res.error || 'Write error'}</span>`;
+                        detailText = `<span style="color: var(--accent-error);">${escapeHtml(res.error || 'Write error')}</span>`;
                     } else {
                         badgeStyle += ' background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.2);';
                         badgeText = 'Skipped';
-                        detailText = `<span style="color: var(--text-secondary);">${res.reason || 'Below threshold'}</span>`;
+                        detailText = `<span style="color: var(--text-secondary);">${escapeHtml(res.reason || 'Below threshold')}</span>`;
                     }
                     
                     let scoreText = (res.confidence !== undefined && res.confidence > 0) ? `${res.source || 'N/A'} (${res.confidence}%)` : 'N/A';
                     
                     tr.innerHTML = `
-                        <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.filename}">
-                            <div style="font-weight: 500; color: #fff;">${res.filename}</div>
-                            <div style="font-size: 0.7rem; color: var(--text-muted);">${res.file_path}</div>
+                        <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(res.filename)}">
+                            <div style="font-weight: 500; color: #fff;">${escapeHtml(res.filename)}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">${escapeHtml(res.file_path)}</div>
                         </td>
                         <td style="padding: 0.6rem 0.8rem;"><span style="${badgeStyle}">${badgeText}</span></td>
-                        <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${scoreText}</td>
+                        <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${escapeHtml(scoreText)}</td>
                         <td style="padding: 0.6rem 0.8rem; font-size: 0.75rem;">${detailText}</td>
                     `;
                     
@@ -4092,26 +4156,26 @@
                                                 if (res.status === 'tagged') {
                                                     badgeStyle += ' background: rgba(16, 185, 129, 0.12); color: var(--accent-success); border-color: rgba(16, 185, 129, 0.2);';
                                                     badgeText = 'Updated';
-                                                    detailText = `<span style="color: var(--accent-success);">Added fields: ${res.added_fields ? res.added_fields.join(', ') : 'N/A'}</span>`;
+                                                    detailText = `<span style="color: var(--accent-success);">Added fields: ${escapeHtml(res.added_fields ? res.added_fields.join(', ') : 'N/A')}</span>`;
                                                 } else if (res.status === 'failed') {
                                                     badgeStyle += ' background: rgba(239, 68, 68, 0.12); color: var(--accent-error); border-color: rgba(239, 68, 68, 0.2);';
                                                     badgeText = 'Failed';
-                                                    detailText = `<span style="color: var(--accent-error);">${res.error || 'Write error'}</span>`;
+                                                    detailText = `<span style="color: var(--accent-error);">${escapeHtml(res.error || 'Write error')}</span>`;
                                                 } else {
                                                     badgeStyle += ' background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.2);';
                                                     badgeText = 'Skipped';
-                                                    detailText = `<span style="color: var(--text-secondary);">${res.reason || 'Below threshold'}</span>`;
+                                                    detailText = `<span style="color: var(--text-secondary);">${escapeHtml(res.reason || 'Below threshold')}</span>`;
                                                 }
                                                 
                                                 let scoreText = (res.confidence !== undefined && res.confidence > 0) ? `${res.source || 'N/A'} (${res.confidence}%)` : 'N/A';
                                                 
                                                 tr.innerHTML = `
-                                                    <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.filename}">
-                                                        <div style="font-weight: 500; color: #fff;">${res.filename}</div>
-                                                        <div style="font-size: 0.7rem; color: var(--text-muted);">${res.file_path}</div>
+                                                    <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(res.filename)}">
+                                                        <div style="font-weight: 500; color: #fff;">${escapeHtml(res.filename)}</div>
+                                                        <div style="font-size: 0.7rem; color: var(--text-muted);">${escapeHtml(res.file_path)}</div>
                                                     </td>
                                                     <td style="padding: 0.6rem 0.8rem;"><span style="${badgeStyle}">${badgeText}</span></td>
-                                                    <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${scoreText}</td>
+                                                    <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${escapeHtml(scoreText)}</td>
                                                     <td style="padding: 0.6rem 0.8rem; font-size: 0.75rem;">${detailText}</td>
                                                 `;
                                                 libTableBody.appendChild(tr);
@@ -4195,26 +4259,26 @@
                                         if (res.status === 'tagged') {
                                             badgeStyle += ' background: rgba(16, 185, 129, 0.12); color: var(--accent-success); border-color: rgba(16, 185, 129, 0.2);';
                                             badgeText = 'Updated';
-                                            detailText = `<span style="color: var(--accent-success);">Added fields: ${res.added_fields ? res.added_fields.join(', ') : 'N/A'}</span>`;
+                                            detailText = `<span style="color: var(--accent-success);">Added fields: ${escapeHtml(res.added_fields ? res.added_fields.join(', ') : 'N/A')}</span>`;
                                         } else if (res.status === 'failed') {
                                             badgeStyle += ' background: rgba(239, 68, 68, 0.12); color: var(--accent-error); border-color: rgba(239, 68, 68, 0.2);';
                                             badgeText = 'Failed';
-                                            detailText = `<span style="color: var(--accent-error);">${res.error || 'Write error'}</span>`;
+                                            detailText = `<span style="color: var(--accent-error);">${escapeHtml(res.error || 'Write error')}</span>`;
                                         } else {
                                             badgeStyle += ' background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.2);';
                                             badgeText = 'Skipped';
-                                            detailText = `<span style="color: var(--text-secondary);">${res.reason || 'Below threshold'}</span>`;
+                                            detailText = `<span style="color: var(--text-secondary);">${escapeHtml(res.reason || 'Below threshold')}</span>`;
                                         }
                                         
                                         let scoreText = (res.confidence !== undefined && res.confidence > 0) ? `${res.source || 'N/A'} (${res.confidence}%)` : 'N/A';
                                         
                                         tr.innerHTML = `
-                                            <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.filename}">
-                                                <div style="font-weight: 500; color: #fff;">${res.filename}</div>
-                                                <div style="font-size: 0.7rem; color: var(--text-muted);">${res.file_path}</div>
+                                            <td style="padding: 0.6rem 0.8rem; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(res.filename)}">
+                                                <div style="font-weight: 500; color: #fff;">${escapeHtml(res.filename)}</div>
+                                                <div style="font-size: 0.7rem; color: var(--text-muted);">${escapeHtml(res.file_path)}</div>
                                             </td>
                                             <td style="padding: 0.6rem 0.8rem;"><span style="${badgeStyle}">${badgeText}</span></td>
-                                            <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${scoreText}</td>
+                                            <td style="padding: 0.6rem 0.8rem; color: var(--text-secondary);">${escapeHtml(scoreText)}</td>
                                             <td style="padding: 0.6rem 0.8rem; font-size: 0.75rem;">${detailText}</td>
                                         `;
                                         

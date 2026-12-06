@@ -15,7 +15,8 @@ module.exports = function attachOrderRoutes(router, deps) {
     validateComicId,
     log,
     checkComicAccess,
-    getComicsDirectories
+    getComicsDirectories,
+    isAuthEnabled
   } = deps;
 
   // Get reading list DAG graph data (nodes, edges, lanes, reading order)
@@ -265,19 +266,33 @@ module.exports = function attachOrderRoutes(router, deps) {
             [listId, req.user.userId, listData.name, listData.description || '', now, now]
           );
 
-          // Add comics (skip if comic doesn't exist)
+          // Add comics (skip if comic doesn't exist or user lacks access)
           if (listData.comics && Array.isArray(listData.comics)) {
+            const authOn = typeof isAuthEnabled === 'function' ? isAuthEnabled() : false;
+            const restrictUser = authOn && req.user?.role !== 'admin' && typeof checkComicAccess === 'function';
+            const rootFolders = typeof getComicsDirectories === 'function' ? getComicsDirectories() : [];
             for (const comic of listData.comics) {
               const v = validateComicId(comic?.id);
               if (!v.valid) continue;
-              const exists = await dbGet('SELECT id FROM comics WHERE id = ?', [v.sanitized]);
-              if (exists) {
-                const sortOrder = Math.max(0, parseInt(comic.sortOrder, 10) || 0);
-                await dbRun(
-                  'INSERT INTO reading_list_items (listId, comicId, addedAt, sortOrder) VALUES (?, ?, ?, ?)',
-                  [listId, v.sanitized, now, sortOrder]
-                );
+              const exists = await dbGet('SELECT id, path, publisher, series FROM comics WHERE id = ?', [v.sanitized]);
+              if (!exists) continue;
+              if (restrictUser) {
+                const allowed = await checkComicAccess({
+                  userId: req.user.userId,
+                  userRole: req.user.role || 'user',
+                  comicPath: exists.path,
+                  publisher: exists.publisher,
+                  series: exists.series,
+                  rootFolders,
+                  comicId: exists.id
+                });
+                if (!allowed) continue;
               }
+              const sortOrder = Math.max(0, parseInt(comic.sortOrder, 10) || 0);
+              await dbRun(
+                'INSERT INTO reading_list_items (listId, comicId, addedAt, sortOrder) VALUES (?, ?, ?, ?)',
+                [listId, v.sanitized, now, sortOrder]
+              );
             }
           }
 

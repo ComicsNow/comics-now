@@ -17,7 +17,10 @@ function startTestServer(app) {
       const addr = server.address();
       resolve({
         baseUrl: `http://127.0.0.1:${addr.port}`,
-        close: () => new Promise((r) => server.close(r))
+        close: () => new Promise((r) => {
+          if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+          server.close(r);
+        })
       });
     });
   });
@@ -194,6 +197,117 @@ describe('[H-2] Cover Proxy SSRF Protection', () => {
       expect(safeCall.opts).toEqual(expect.objectContaining({ redirect: 'error' }));
     } finally {
       await server.close();
+    }
+  });
+});
+
+describe('Item 3: Cover Proxy raster MIME allowlist, security headers, and streaming byte cap', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  function buildApp() {
+    const app = express();
+    const router = express.Router();
+    attachCoverProxyRoutes(router, {
+      getComicVineApiKey: () => '',
+      cvFetchJson: jest.fn(),
+      COMICVINE_API_URL: 'https://comicvine.gamespot.com/api'
+    });
+    app.use(router);
+    return app;
+  }
+
+  test('rejects upstream image/svg+xml and sets nosniff + sandbox CSP headers', async () => {
+    const evilSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'.repeat(4));
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      arrayBuffer: async () => evilSvg.buffer.slice(evilSvg.byteOffset, evilSvg.byteOffset + evilSvg.byteLength)
+    }));
+
+    const srv = await startTestServer(buildApp());
+    try {
+      const res = await originalFetch(
+        `${srv.baseUrl}/api/v1/proxy/cover?url=${encodeURIComponent('https://storage.googleapis.com/bucket/evil.svg')}`
+      );
+      const body = await res.text();
+      expect(body).not.toContain('<script>alert(1)</script>');
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
+      expect(res.headers.get('content-security-policy')).toContain('sandbox');
+    } finally {
+      await srv.close();
+    }
+  });
+
+  test('allows raster image/png and sets nosniff + sandbox CSP headers', async () => {
+    const pngBytes = Buffer.alloc(256, 0x89);
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/png; charset=binary' }),
+      arrayBuffer: async () => pngBytes.buffer.slice(pngBytes.byteOffset, pngBytes.byteOffset + pngBytes.byteLength)
+    }));
+
+    const srv = await startTestServer(buildApp());
+    try {
+      const res = await originalFetch(
+        `${srv.baseUrl}/api/v1/proxy/cover?url=${encodeURIComponent('https://comicvine.gamespot.com/a/cover.png')}`
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('image/png');
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
+      expect(res.headers.get('content-security-policy')).toContain('sandbox');
+      const buf = Buffer.from(await res.arrayBuffer());
+      expect(buf.length).toBe(256);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  test('enforces byte cap while streaming oversized upstream cover response', async () => {
+    let canceled = false;
+    let chunksYielded = 0;
+    const chunk = new Uint8Array(1024 * 1024); // 1 MB per chunk
+    const fakeStream = {
+      getReader() {
+        return {
+          async read() {
+            if (chunksYielded >= 20) return { done: true, value: undefined };
+            chunksYielded += 1;
+            return { done: false, value: chunk };
+          },
+          async cancel() {
+            canceled = true;
+          }
+        };
+      }
+    };
+
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/jpeg' }),
+      body: fakeStream,
+      arrayBuffer: async () => {
+        throw new Error('should not call unbounded arrayBuffer when body stream is present');
+      }
+    }));
+
+    const srv = await startTestServer(buildApp());
+    try {
+      const res = await originalFetch(
+        `${srv.baseUrl}/api/v1/proxy/cover?url=${encodeURIComponent('https://comicvine.gamespot.com/a/huge.jpg')}`
+      );
+      expect(canceled).toBe(true);
+      expect(chunksYielded).toBeLessThan(20);
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('content-security-policy')).toContain('sandbox');
+    } finally {
+      await srv.close();
     }
   });
 });
