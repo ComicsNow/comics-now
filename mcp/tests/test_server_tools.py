@@ -44,7 +44,7 @@ class TestMcpTools(unittest.TestCase):
         res_str = server.list_gemini_models(api_key="test-key")
         res = json.loads(res_str)
         mock_req.assert_called_once_with(
-            "GET", "/api/v1/gemini/models", params={"apiKey": "test-key"}
+            "GET", "/api/v1/gemini/models", headers={"X-Gemini-Api-Key": "test-key"}
         )
         self.assertEqual(len(res["data"]["models"]), 1)
 

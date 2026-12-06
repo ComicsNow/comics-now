@@ -44,9 +44,10 @@ def _make_epub(epub_path: Path):
         zf.writestr("OEBPS/images/001.jpg", _make_jpeg_bytes((10, 200, 10)))
 
 
-def test_is_safe_cbz_path_accepts_pdf_and_epub(tmp_path):
+def test_is_safe_cbz_path_accepts_pdf_and_epub(tmp_path, monkeypatch):
     from tagger_app.config import is_safe_cbz_path
 
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     pdf_file = tmp_path / "issue.pdf"
     epub_file = tmp_path / "issue.epub"
     pdf_file.write_bytes(b"%PDF-1.4\n")

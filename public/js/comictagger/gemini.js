@@ -36,11 +36,10 @@ export async function loadGeminiModels(apiKey = '', targetModel = '') {
   }
 
   try {
-    const url = apiKey
-      ? `${global.API_BASE_URL}/api/v1/gemini/models?apiKey=${encodeURIComponent(apiKey)}`
-      : `${global.API_BASE_URL}/api/v1/gemini/models`;
+    const url = `${global.API_BASE_URL}/api/v1/gemini/models`;
+    const fetchOpts = apiKey ? { headers: { 'X-Gemini-Api-Key': apiKey } } : undefined;
 
-    const res = await fetch(url);
+    const res = await fetch(url, fetchOpts);
     if (!res.ok) throw new Error('Fetch failed');
     const data = await res.json();
     const models = Array.isArray(data.models) ? data.models : [];

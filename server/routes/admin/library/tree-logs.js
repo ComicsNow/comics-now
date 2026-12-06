@@ -31,8 +31,10 @@ module.exports = function attachTreeLogsRoutes(router, deps) {
       };
 
       const getRootFolder = (comicPath) => {
+        if (!comicPath) return 'Unknown';
         for (const folder of rootFolders) {
-          if (comicPath.startsWith(folder)) {
+          const normFolder = folder.endsWith(path.sep) ? folder.slice(0, -1) : folder;
+          if (comicPath === normFolder || comicPath.startsWith(normFolder + path.sep)) {
             return folder;
           }
         }

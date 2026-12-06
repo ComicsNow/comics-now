@@ -4,7 +4,7 @@
 
 const SCOPE_URL = new URL(self.registration.scope);
 const BASE_PATH = SCOPE_URL.pathname;
-const CACHE_VERSION = 'v9.3';
+const CACHE_VERSION = 'v9.4';
 const CACHE_NAME = `comics-now-${CACHE_VERSION}-${BASE_PATH}`;
 const DOWNLOADS_CACHE_NAME = 'comics-now-downloads';
 
@@ -200,6 +200,22 @@ self.addEventListener('fetch', event => {
       try {
         return await fetch(req, { cache: 'no-store' });
       } catch (err) {
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          try {
+            const probe = await fetch(req.url, {
+              method: 'HEAD',
+              credentials: 'same-origin',
+              redirect: 'manual',
+              cache: 'no-store'
+            });
+            if (probe && probe.type === 'opaqueredirect') {
+              return new Response('{"offline":false,"authRequired":true}', {
+                status: 401,
+                headers: { 'Content-Type': 'application/json' }
+              });
+            }
+          } catch (_) {}
+        }
         const cache = await caches.open(CACHE_NAME);
         const match = await cache.match(req);
         return match || new Response('{"offline":true}', {
@@ -232,7 +248,10 @@ self.addEventListener('fetch', event => {
         const net = await fetch(req, fetchOpts);
         if (timeoutId) clearTimeout(timeoutId);
 
-        if (!net || !net.ok || net.type === 'opaqueredirect') {
+        if (net && (net.type === 'opaqueredirect' || net.status === 401 || net.status === 403)) {
+          return net;
+        }
+        if (!net || !net.ok) {
           const fallbackShell = await findCachedShell();
           if (fallbackShell) return fallbackShell;
           return net;

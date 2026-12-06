@@ -2656,11 +2656,13 @@
     window.showUserBadge = function() {
       const container = document.getElementById('footer-user-container');
       if (container && window.syncManager && window.syncManager.userEmail) {
-        container.innerHTML = `
-          <div class="acct anim">
-            <span class="live"></span> ${window.syncManager.userEmail}
-          </div>
-        `;
+        const badge = document.createElement('div');
+        badge.className = 'acct anim';
+        const dot = document.createElement('span');
+        dot.className = 'live';
+        badge.appendChild(dot);
+        badge.appendChild(document.createTextNode(' ' + String(window.syncManager.userEmail)));
+        container.replaceChildren(badge);
         container.classList.remove('hidden');
       }
     };

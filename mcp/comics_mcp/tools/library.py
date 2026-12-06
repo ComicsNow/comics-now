@@ -118,10 +118,8 @@ def get_gemini_status() -> str:
 @mcp.tool()
 def list_gemini_models(api_key: Optional[str] = None) -> str:
     """List available Google Gemini models supported for visual cover matching."""
-    params = {}
-    if api_key:
-        params["apiKey"] = api_key
-    return _dump(_srv()._request("GET", "/api/v1/gemini/models", params=params if params else None))
+    headers = {"X-Gemini-Api-Key": api_key} if api_key else None
+    return _dump(_srv()._request("GET", "/api/v1/gemini/models", headers=headers))
 
 
 @mcp.tool()

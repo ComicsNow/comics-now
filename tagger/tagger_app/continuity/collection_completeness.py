@@ -87,6 +87,7 @@ def calculate_collection_completeness(
     direct_map: Dict[str, Any],
     series_map: Dict[str, Any],
     arc_tagged_map: Dict[str, Any],
+    include_owned_ids: bool = False,
 ) -> Dict[str, Any]:
     """Calculate library completeness and reading progress for an arc's collected editions."""
     cursor = ro_conn.cursor()
@@ -103,6 +104,7 @@ def calculate_collection_completeness(
     unread_count = 0
 
     first_cover = None
+    owned_items = []
     for col in collections:
         if not first_cover and col.get("cover_image_url"):
             first_cover = col["cover_image_url"]
@@ -111,6 +113,8 @@ def calculate_collection_completeness(
         if owned:
             owned_count += 1
             status = owned.get("readStatus", "unread")
+            if include_owned_ids:
+                owned_items.append({"comicId": owned["id"], "readStatus": status})
             if status == "read":
                 read_count += 1
             elif status == "reading":
@@ -121,7 +125,7 @@ def calculate_collection_completeness(
     pct_owned = round((owned_count / total * 100), 1) if total > 0 else 0.0
     pct_read = round((read_count / total * 100), 1) if total > 0 else 0.0
 
-    return {
+    result = {
         "totalCollections": total,
         "ownedCount": owned_count,
         "missingCount": max(0, total - owned_count),
@@ -136,6 +140,9 @@ def calculate_collection_completeness(
             "missing": max(0, total - owned_count),
         },
     }
+    if include_owned_ids:
+        result["_ownedItems"] = owned_items
+    return result
 
 
 def enrich_arc_collections(

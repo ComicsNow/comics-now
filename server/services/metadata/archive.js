@@ -227,6 +227,7 @@ async function writeComicInfoToCbz(cbzPath, metadataXml) {
         let hasComicInfo = false;
 
         output.on('close', resolve);
+        output.on('error', reject);
         archive.on('error', reject);
         archive.pipe(output);
 
@@ -242,6 +243,7 @@ async function writeComicInfoToCbz(cbzPath, metadataXml) {
           } else {
             zipfile.openReadStream(entry, (e, readStream) => {
               if (e) return reject(e);
+              readStream.on('error', reject);
               archive.append(readStream, { name: entry.fileName });
               readStream.on('end', () => zipfile.readEntry());
             });

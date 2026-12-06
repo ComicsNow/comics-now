@@ -1,5 +1,10 @@
 const { deleteReadingListGlobally } = require('../../../services/readingLists');
-const { createBatchInserter } = require('./helpers');
+const {
+  createBatchInserter,
+  buildAccessibleReadingListSummaries,
+  filterReadingListDetailItems,
+  fetchReadingListSummaries
+} = require('./helpers');
 
 module.exports = function attachCrudRoutes(router, deps) {
   const {
@@ -10,7 +15,10 @@ module.exports = function attachCrudRoutes(router, deps) {
     createId,
     formatErrorMessage,
     validateComicId,
-    log
+    log,
+    checkComicAccess,
+    getComicsDirectories,
+    isAuthEnabled
   } = deps;
 
   const batchInsertReadingListItems = createBatchInserter(dbRun, deps);
@@ -18,37 +26,15 @@ module.exports = function attachCrudRoutes(router, deps) {
   // Get all reading lists for current user with progress stats
   router.get('/api/v1/reading-lists', requireAuth, async (req, res) => {
     try {
-      const listsWithStats = await dbAll(
-        `SELECT 
-            rl.*,
-            (SELECT c2.thumbnailPath 
-             FROM reading_list_items rli2 
-             JOIN comics c2 ON rli2.comicId = c2.id 
-             WHERE rli2.listId = rl.id AND c2.thumbnailPath IS NOT NULL AND c2.thumbnailPath != '' 
-             ORDER BY rli2.sortOrder ASC LIMIT 1) AS thumbnailPath,
-            COUNT(DISTINCT c.series) as seriesCount,
-            COUNT(rli.comicId) as totalComics,
-            GROUP_CONCAT(DISTINCT c.publisher) as publishers,
-            SUM(CASE WHEN ucs.lastReadPage >= ucs.totalPages - 1 AND ucs.totalPages > 0 THEN 1 ELSE 0 END) as readComics,
-            SUM(CASE WHEN ucs.lastReadPage > 0 AND ucs.lastReadPage < ucs.totalPages - 1 THEN 1 ELSE 0 END) as inProgressComics,
-            SUM(CASE WHEN rli.comicId IS NOT NULL AND (ucs.comicId IS NULL OR (ucs.lastReadPage = 0)) THEN 1 ELSE 0 END) as unreadComics
-         FROM reading_lists rl
-         LEFT JOIN reading_list_items rli ON rl.id = rli.listId
-         LEFT JOIN comics c ON rli.comicId = c.id
-         LEFT JOIN user_comic_status ucs ON rli.comicId = ucs.comicId AND ucs.userId = rl.userId
-         WHERE rl.userId = ?
-         GROUP BY rl.id
-         ORDER BY rl.sortOrder ASC, rl.created DESC`,
-        [req.user.userId]
-      );
-
-      const processedLists = listsWithStats.map(list => ({
-        ...list,
-        publishers: list.publishers ? list.publishers.split(',').filter(Boolean) : [],
-        progressPercent: list.totalComics > 0 ? Math.round((list.readComics / list.totalComics) * 100) : 0,
-        seriesCount: list.seriesCount || 0,
-        thumbnailPath: list.thumbnailPath || null
-      }));
+      const authOn = typeof isAuthEnabled === 'function' ? isAuthEnabled() : false;
+      const processedLists = (authOn && req.user?.role !== 'admin' && typeof checkComicAccess === 'function')
+        ? await buildAccessibleReadingListSummaries({
+          dbAll,
+          checkComicAccess,
+          getComicsDirectories,
+          user: req.user
+        })
+        : await fetchReadingListSummaries({ dbAll, userId: req.user.userId });
 
       res.json({ ok: true, lists: processedLists });
     } catch (error) {
@@ -277,17 +263,27 @@ module.exports = function attachCrudRoutes(router, deps) {
       }
 
       // Get comics in this list with their progress
-      const items = await dbAll(
+      const rawItems = await dbAll(
         `SELECT rli.comicId, rli.addedAt, rli.sortOrder,
+                c.path, c.publisher, c.series,
                 ucs.lastReadPage, ucs.totalPages
          FROM reading_list_items rli
+         LEFT JOIN comics c ON rli.comicId = c.id
          LEFT JOIN user_comic_status ucs ON rli.comicId = ucs.comicId AND ucs.userId = ?
          WHERE rli.listId = ?
          ORDER BY rli.sortOrder ASC`,
         [req.user.userId, req.params.id]
       );
 
-      res.json({ ok: true, list, items });
+      const sanitizedItems = await filterReadingListDetailItems({
+        rawItems,
+        isAuthEnabled,
+        checkComicAccess,
+        getComicsDirectories,
+        user: req.user
+      });
+
+      res.json({ ok: true, list, items: sanitizedItems });
     } catch (error) {
       res.status(500).json({
         message: formatErrorMessage(error, req, 'Failed to load reading list')

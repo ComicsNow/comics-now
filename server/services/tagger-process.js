@@ -1,9 +1,26 @@
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const path = require('path');
 const { log } = require('../logger');
-const { getTaggerServiceUrl } = require('../config');
+const { getTaggerServiceUrl, getComicsDirectories } = require('../config');
 
 let taggerChild = null;
+let generatedInternalToken = null;
+
+function getTaggerInternalToken() {
+  if (process.env.TAGGER_INTERNAL_TOKEN && process.env.TAGGER_INTERNAL_TOKEN.trim()) {
+    return process.env.TAGGER_INTERNAL_TOKEN.trim();
+  }
+  if (!generatedInternalToken) {
+    generatedInternalToken = crypto.randomBytes(32).toString('hex');
+  }
+  return generatedInternalToken;
+}
+
+function getTaggerAuthHeaders(extraHeaders = {}) {
+  const token = getTaggerInternalToken();
+  return token ? { ...extraHeaders, 'X-Tagger-Token': token } : { ...extraHeaders };
+}
 
 async function isWorkerOnline(url) {
   const targetUrl = url || getTaggerServiceUrl() || 'http://127.0.0.1:5000';
@@ -52,6 +69,8 @@ async function startTaggerWorker() {
   log('INFO', 'TAGGER', `Starting internal Python tagger worker (${pythonBin} ${taggerScript}) on ${appHost}:${appPort}...`);
 
   try {
+    const internalToken = getTaggerInternalToken();
+    const comicRoots = typeof getComicsDirectories === 'function' ? (getComicsDirectories() || []) : [];
     taggerChild = spawn(pythonBin, [taggerScript], {
       cwd: taggerRoot,
       env: {
@@ -62,7 +81,9 @@ async function startTaggerWorker() {
         DATA_DIR: dataDir,
         TRACKING_DB_PATH: path.join(dataDir, 'enhanced_tracking.db'),
         SCAN_LOGS_DIR: path.join(dataDir, 'scan_logs'),
-        SCHEDULER_CONFIG_PATH: path.join(dataDir, 'scheduler_config.json')
+        SCHEDULER_CONFIG_PATH: path.join(dataDir, 'scheduler_config.json'),
+        TAGGER_INTERNAL_TOKEN: internalToken,
+        TAGGER_ALLOWED_ROOTS: JSON.stringify(comicRoots)
       },
       stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -113,5 +134,7 @@ function stopTaggerWorker() {
 module.exports = {
   startTaggerWorker,
   stopTaggerWorker,
-  isWorkerOnline
+  isWorkerOnline,
+  getTaggerInternalToken,
+  getTaggerAuthHeaders
 };

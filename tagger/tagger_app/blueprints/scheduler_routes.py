@@ -22,6 +22,7 @@ from tagger_app.scheduler.scanner import (
     active_scans_lock,
 )
 
+from tagger_app.config import is_safe_browse_dir
 from tagger_app.core.comic_files import is_supported_comic_file
 
 scheduler_bp = Blueprint('scheduler', __name__)
@@ -41,7 +42,10 @@ def update_scheduler():
     data = request.json or {}
 
     # Update config keys
-    scheduler_config["default_directory"] = data.get("default_directory", "").strip()
+    default_dir = str(data.get("default_directory", "") or "").strip()
+    if default_dir and not is_safe_browse_dir(default_dir):
+        return jsonify({"error": "Access denied or invalid directory."}), 403
+    scheduler_config["default_directory"] = default_dir
     scheduler_config["interval_value"] = int(data.get("interval_value", 1))
     scheduler_config["interval_unit"] = data.get("interval_unit", "day")
     scheduler_config["enabled"] = bool(data.get("enabled", False))
@@ -106,8 +110,11 @@ def library_enhance_folder():
     enabled_sources = data.get("enabled_sources") or scheduler_config.get("enabled_sources")
     force_reprocess = bool(data.get("force_reprocess", scheduler_config.get("force_reprocess", False)))
 
-    if not folder_path or not os.path.exists(folder_path) or not os.path.isdir(folder_path):
+    if not folder_path or not isinstance(folder_path, str):
         return jsonify({"error": "Selected folder does not exist on the server."}), 400
+    if not is_safe_browse_dir(folder_path):
+        return jsonify({"error": "Access denied or invalid directory."}), 403
+    folder_path = os.path.realpath(os.path.abspath(folder_path))
 
     try:
         cbz_files = []

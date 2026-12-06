@@ -305,9 +305,10 @@ async function renderLibraryPreferences() {
     }
 
     clear(container);
-    for (const lib of libraries) {
-      const p = lib.path;
-      const effectivePref = prefs[p] || {};
+    for (let idx = 0; idx < libraries.length; idx++) {
+      const lib = libraries[idx];
+      const p = lib.id || lib.path;
+      const effectivePref = prefs[lib.id] || prefs[lib.path] || prefs[`lib_${idx}`] || {};
       const manga =
         effectivePref.mangaMode !== undefined
           ? !!effectivePref.mangaMode

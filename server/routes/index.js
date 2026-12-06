@@ -155,7 +155,6 @@ function setupAdminRoutes(router, extendedDeps, requireAdminAuth) {
   attachAdminUserStatsRoutes(adminRouter, extendedDeps);
   attachAdminGeminiRoutes(adminRouter, extendedDeps);
   adminRouter.use('/api/admin/publishers/logos', publisherLogosRouter);
-  adminRouter.use('/publishers/logos', publisherLogosRouter);
   router.use(adminRouter);
 }
 

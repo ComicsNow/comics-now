@@ -1,41 +1,88 @@
 const fs = require('fs');
 const path = require('path');
+const configModule = require('../../../config');
 const { isPathSafe: _isPathSafe } = require('../../../utils');
 const { SUPPORTED_COMIC_EXTENSIONS, isComicFormatAllowed } = require('../../../services/comic-formats');
 
+function isSameOrSubPath(candidate, root) {
+  if (!candidate || !root) return false;
+  const normCand = path.normalize(candidate).replace(/[\\/]+$/, '');
+  const normRoot = path.normalize(root).replace(/[\\/]+$/, '');
+  return normCand === normRoot || normCand.startsWith(normRoot + path.sep);
+}
+
 /**
  * Security: Check if a user has access to a specific file or folder path.
- * Handles hierarchical access: root_folder -> publisher -> series.
+ * Aligned with server/access-control.js for both folder-mode and metadata-mode libraries.
  */
 async function checkPathAccess(userId, userRole, targetPath, accessList, rootFolders) {
   if (userRole === 'admin') return true;
 
-  const rootFolder = rootFolders.find(d => targetPath === d || targetPath.startsWith(d + path.sep));
+  const rootFolder = rootFolders.find(d => isSameOrSubPath(targetPath, d));
   if (!rootFolder) return false;
 
-  const rootAccess = accessList.find(a => a.accessType === 'root_folder' && a.accessValue === rootFolder);
-  if (!rootAccess) return false;
-  if (rootAccess.child_access) return true;
-  if (!rootAccess.direct_access) return false;
+  // Always grant access to files/folders in the inbox / comicsLocation
+  const config = typeof configModule.getConfig === 'function' ? configModule.getConfig() : {};
+  if (config.comicsLocation) {
+    if (isSameOrSubPath(targetPath, config.comicsLocation) && isSameOrSubPath(rootFolder, config.comicsLocation)) {
+      return true;
+    }
+  }
 
-  if (targetPath === rootFolder) return true;
+  const libraries = typeof configModule.getLibraries === 'function' ? (configModule.getLibraries() || []) : [];
+  const library = libraries.find(l => l.path === rootFolder);
+  const isFolderMode = library?.hierarchyMode === 'folder';
+
+  if (isFolderMode) {
+    const rootAccess = accessList.find(a =>
+      a.accessType === 'root_folder' &&
+      a.accessValue === rootFolder &&
+      (a.direct_access === 1 || a.child_access === 1)
+    );
+    if (!rootAccess) return false;
+    if (rootAccess.child_access === 1) return true;
+    if (path.normalize(targetPath) === path.normalize(rootFolder)) return true;
+
+    const normTarget = path.normalize(targetPath);
+    for (const perm of accessList) {
+      if (perm.accessType !== 'folder' || !perm.accessValue) continue;
+      const normPerm = path.normalize(perm.accessValue);
+      // Direct match on this folder
+      if (normTarget === normPerm && (perm.direct_access === 1 || perm.child_access === 1)) {
+        return true;
+      }
+      // Descendant of a recursive folder grant
+      if (perm.child_access === 1 && isSameOrSubPath(normTarget, normPerm)) {
+        return true;
+      }
+      // Ancestor directory leading down to a granted folder (needed to navigate to it)
+      if ((perm.direct_access === 1 || perm.child_access === 1) && isSameOrSubPath(normPerm, normTarget)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const rootAccess = accessList.find(a => a.accessType === 'root_folder' && a.accessValue === rootFolder);
+  if (rootAccess && rootAccess.child_access) return true;
+
+  if (path.normalize(targetPath) === path.normalize(rootFolder)) {
+    return Boolean(rootAccess && rootAccess.direct_access);
+  }
 
   const relative = path.relative(rootFolder, targetPath);
   const parts = relative.split(path.sep);
   const publisher = parts[0];
 
   const pubAccess = accessList.find(a => a.accessType === 'publisher' && a.accessValue === publisher);
-  if (!pubAccess) return false;
-  if (pubAccess.child_access) return true;
-  if (!pubAccess.direct_access) return false;
-
-  if (parts.length === 1) return true;
+  if (pubAccess && pubAccess.child_access) return true;
+  if (parts.length === 1) {
+    return Boolean(pubAccess && pubAccess.direct_access);
+  }
 
   const series = parts[1];
   const serAccess = accessList.find(a => a.accessType === 'series' && a.accessValue === series);
-  if (!serAccess) return false;
-  
-  return true;
+  return Boolean(serAccess && (serAccess.direct_access || serAccess.child_access));
 }
 
 /**
@@ -203,7 +250,8 @@ module.exports = function attachFoldersRoutes(router, deps) {
               libraryMode: 'folder'
             };
           } else {
-            const rootFolder = directories.find(d => f.path.startsWith(d));
+            const rootFolder = directories.find(d => isSameOrSubPath(f.path, d));
+            if (!rootFolder) return null;
             const vMeta = generateVirtualMetadata(f.path, rootFolder);
             const hasAccess = await checkComicAccess({
               userId,
@@ -236,7 +284,10 @@ module.exports = function attachFoldersRoutes(router, deps) {
       comics.sort((a, b) => a.name.localeCompare(b.name));
 
       const rootDirKey = getLibraryIdFromPath(decodedPath) || 'Library';
-      const absoluteRootDir = directories.find(d => decodedPath === d || decodedPath.startsWith(d + path.sep));
+      const absoluteRootDir = directories.find(d => isSameOrSubPath(decodedPath, d));
+      if (!absoluteRootDir) {
+        return res.status(403).json({ ok: false, message: 'Access denied' });
+      }
 
       return res.json({
         ok: true,

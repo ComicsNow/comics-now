@@ -16,6 +16,8 @@
  * - All timers are unref'd so they never keep the process alive.
  */
 
+const { getTaggerAuthHeaders } = require('./tagger-process');
+
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const DEFAULT_CHECK_INTERVAL_MS = HOUR_MS;
@@ -58,6 +60,7 @@ function createStoryArcsSyncScheduler(options) {
   async function fetchStatus() {
     const res = await fetchImpl(buildUrl('/api/story-arcs/sync/status'), {
       method: 'GET',
+      headers: getTaggerAuthHeaders(),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
     if (!res.ok) throw new Error(`status endpoint returned ${res.status}`);
@@ -67,7 +70,7 @@ function createStoryArcsSyncScheduler(options) {
   async function requestSync(mode) {
     return fetchImpl(buildUrl('/api/story-arcs/sync'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ mode, force: false }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });

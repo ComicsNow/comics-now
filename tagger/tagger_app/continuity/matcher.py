@@ -42,9 +42,11 @@ def get_story_arcs_with_completeness(
     publisher: Optional[str] = None,
     search: Optional[str] = None,
     edition: Optional[str] = "both",
+    user_id: Optional[str] = None,
+    include_owned_ids: bool = False,
 ) -> List[Dict[str, Any]]:
     """Calculate library completeness and read percentages for reading orders matching query."""
-    direct_map, series_map, _, arc_tagged_map = _load_library_comics(comics_now_db_path)
+    direct_map, series_map, _, arc_tagged_map = _load_library_comics(comics_now_db_path, user_id=user_id)
 
     ro_p = Path(reading_orders_db_path)
     if not ro_p.exists():
@@ -94,6 +96,7 @@ def get_story_arcs_with_completeness(
                     reading_iss = 0
                     unread_iss = 0
                     first_cover = order.get("cover_image")
+                    owned_items = []
                     for iss in issues:
                         if not first_cover and iss.get("cover_image_url"):
                             first_cover = iss["cover_image_url"]
@@ -101,6 +104,8 @@ def get_story_arcs_with_completeness(
                         if owned:
                             owned_iss += 1
                             st = owned.get("readStatus", "unread")
+                            if include_owned_ids:
+                                owned_items.append({"comicId": owned["id"], "readStatus": st})
                             if st == "read":
                                 read_iss += 1
                             elif st == "reading":
@@ -110,7 +115,7 @@ def get_story_arcs_with_completeness(
 
                     pct_owned = round((owned_iss / total_iss * 100), 1) if total_iss > 0 else 0.0
                     pct_read = round((read_iss / total_iss * 100), 1) if total_iss > 0 else 0.0
-                    results.append({
+                    issue_entry = {
                         "id": order_id,
                         "arcId": order_id,
                         "edition": "issue",
@@ -133,16 +138,20 @@ def get_story_arcs_with_completeness(
                             "unread": unread_iss,
                             "missing": max(0, total_iss - owned_iss),
                         },
-                    })
+                    }
+                    if include_owned_ids:
+                        issue_entry["_ownedItems"] = owned_items
+                    results.append(issue_entry)
 
             # 2. Collected Editions
             if target_edition in ("collections", "both", "all"):
                 col_res = calculate_collection_completeness(
-                    conn, order_id, clean_title, direct_map, series_map, arc_tagged_map
+                    conn, order_id, clean_title, direct_map, series_map, arc_tagged_map,
+                    include_owned_ids=include_owned_ids,
                 )
                 total_col = col_res["totalCollections"]
                 if total_col > 0 or target_edition == "collections":
-                    results.append({
+                    col_entry = {
                         "id": f"{order_id}__collections" if target_edition == "both" else order_id,
                         "arcId": order_id,
                         "edition": "collection",
@@ -160,7 +169,10 @@ def get_story_arcs_with_completeness(
                         "completenessPercent": col_res["completenessPercent"],
                         "readPercent": col_res["readPercent"],
                         "readStatusCounts": col_res["readStatusCounts"],
-                    })
+                    }
+                    if include_owned_ids and "_ownedItems" in col_res:
+                        col_entry["_ownedItems"] = col_res["_ownedItems"]
+                    results.append(col_entry)
 
         return results
     finally:
@@ -171,9 +183,10 @@ def get_story_arc_detail(
     arc_id: str,
     comics_now_db_path: Path | str = DEFAULT_CN_DB,
     reading_orders_db_path: Path | str = DEFAULT_RO_DB,
+    user_id: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Return full story arc details, ordered sequential checklist, and DAG spine/spurs."""
-    direct_map, series_map, _, arc_tagged_map = _load_library_comics(comics_now_db_path)
+    direct_map, series_map, _, arc_tagged_map = _load_library_comics(comics_now_db_path, user_id=user_id)
 
     ro_p = Path(reading_orders_db_path)
     if not ro_p.exists():
@@ -267,9 +280,10 @@ def get_next_continuity_issue(
     comic_id: str,
     comics_now_db_path: Path | str = DEFAULT_CN_DB,
     reading_orders_db_path: Path | str = DEFAULT_RO_DB,
+    user_id: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Find the next chronological issue in an active story arc for in-reader prompt."""
-    direct_map, series_map, by_id, _ = _load_library_comics(comics_now_db_path)
+    direct_map, series_map, by_id, _ = _load_library_comics(comics_now_db_path, user_id=user_id)
     comic = by_id.get(comic_id)
     if not comic:
         return None

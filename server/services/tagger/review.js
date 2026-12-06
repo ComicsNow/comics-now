@@ -5,6 +5,7 @@ const metadata = require('../metadata');
 const { ctLog } = require('../../logger');
 const { createId, getMimeFromExt } = require('../../utils');
 const config = require('../../config');
+const { getTaggerAuthHeaders } = require('../tagger-process');
 const { getComicPages, extractPageBuffer } = require('../library-pages');
 const { buildTaggedDbMeta, checkFileSuccess } = require('./persist');
 const companionSync = require('./companion-sync');
@@ -139,7 +140,7 @@ async function applyUserSelection(selections, onScanComplete) {
     ctLog(`Applying tag via tagger engine...`);
     const fetchRes = await fetch(`${serviceUrl}/api/apply-tag`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         path: filePath,
         metadata: match.fullMetadata,

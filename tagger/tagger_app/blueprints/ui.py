@@ -5,7 +5,7 @@ import shutil
 import hashlib
 from flask import Blueprint, render_template, request, jsonify, send_file
 
-from tagger_app.config import UPLOAD_FOLDER, STATIC_TEMP_DIR, is_safe_cbz_path, is_safe_browse_dir
+from tagger_app.config import UPLOAD_FOLDER, STATIC_TEMP_DIR, is_safe_cbz_path, is_safe_browse_dir, get_allowed_comic_roots
 from tagger_app.scheduler.state import scheduler_config
 from tagger_app.scheduler.scanner import sessions
 from tagger_app.core.enrichment import check_comic_info_completeness
@@ -50,21 +50,24 @@ def browse_files():
     Returns lists of subdirectories and .cbz files in the requested path
     to support active filesystem browsing on the host.
     """
-    workspace_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    if scheduler_config.get("default_directory") and os.path.exists(scheduler_config["default_directory"]):
-        default_dir = scheduler_config["default_directory"]
+    allowed_roots = get_allowed_comic_roots()
+    sched_default = scheduler_config.get("default_directory")
+    if sched_default and is_safe_browse_dir(sched_default):
+        default_dir = sched_default
+    elif allowed_roots:
+        default_dir = allowed_roots[0]
     else:
-        default_dir = os.path.expanduser("~") if os.path.exists(os.path.expanduser("~")) else workspace_dir
+        default_dir = ""
 
     requested_path = request.args.get("path")
     if requested_path is not None:
         if not is_safe_browse_dir(requested_path):
             return jsonify({"error": "Access denied or invalid directory."}), 403
-        path = os.path.abspath(requested_path)
+        path = os.path.realpath(os.path.abspath(requested_path))
     else:
-        path = os.path.abspath(default_dir)
-        if not os.path.exists(path) or not os.path.isdir(path):
-            path = default_dir
+        if not default_dir or not is_safe_browse_dir(default_dir):
+            return jsonify({"error": "No configured comic root directories available."}), 403
+        path = os.path.realpath(os.path.abspath(default_dir))
 
     try:
         subdirs = []
@@ -93,7 +96,7 @@ def browse_files():
                 })
 
         parent_path = os.path.dirname(path)
-        if parent_path == path:
+        if parent_path == path or not is_safe_browse_dir(parent_path):
             parent_path = None
 
         return jsonify({

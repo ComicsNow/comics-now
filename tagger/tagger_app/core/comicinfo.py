@@ -5,6 +5,7 @@ Extracted from the legacy tagger.py monolith (architecture review, step 1).
 """
 import os
 import re
+import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
@@ -402,16 +403,19 @@ def write_comic_info_to_cbz(cbz_path, xml_str):
     using raw block copying to bypass decompression/recompression.
     """
     print(f"[*] Writing ComicInfo.xml to {os.path.basename(cbz_path)}...")
-    temp_cbz = cbz_path + ".tmp"
-    
+    parent_dir = os.path.dirname(os.path.abspath(cbz_path)) or "."
+    temp_cbz = None
+
     try:
+        with tempfile.NamedTemporaryFile(prefix=".comicinfo_", suffix=".tmp", dir=parent_dir, delete=False) as tf:
+            temp_cbz = tf.name
         with zipfile.ZipFile(cbz_path, 'r') as yin:
             with zipfile.ZipFile(temp_cbz, 'w', compression=yin.compression) as yout:
                 # Sort entries sequentially by header_offset
                 infos = sorted(yin.infolist(), key=lambda x: x.header_offset)
                 
                 for i, entry in enumerate(infos):
-                    if entry.filename == "ComicInfo.xml":
+                    if os.path.basename(entry.filename).lower() == "comicinfo.xml":
                         continue
                     
                     start = entry.header_offset
@@ -437,7 +441,7 @@ def write_comic_info_to_cbz(cbz_path, xml_str):
         os.replace(temp_cbz, cbz_path)
         print("[+] ComicInfo.xml written successfully! CBZ updated.")
     except Exception as e:
-        if os.path.exists(temp_cbz):
+        if temp_cbz and os.path.exists(temp_cbz):
             os.remove(temp_cbz)
         print(f"[-] Error writing XML to CBZ: {e}")
         raise e

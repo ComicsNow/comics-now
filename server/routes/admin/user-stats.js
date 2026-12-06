@@ -19,7 +19,8 @@ module.exports = function attach(router, deps) {
   router.get('/api/v1/users/:userId/stats', async (req, res) => {
     try {
       const { userId } = req.params;
-      const days = Math.min(parseInt(req.query.days, 10) || 30, 365);
+      const parsedDays = parseInt(req.query.days, 10);
+      const days = Math.max(1, Math.min(Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : 30, 365));
       const since = Date.now() - days * DAY_MS;
 
       const user = await dbGet('SELECT userId, email, role FROM users WHERE userId = ?', [userId]);

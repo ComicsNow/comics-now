@@ -1,5 +1,13 @@
+const path = require('path');
+
+function isPathUnderRoot(comicPath, rootFolder) {
+  if (!comicPath || !rootFolder) return false;
+  const normRoot = rootFolder.endsWith(path.sep) ? rootFolder.slice(0, -1) : rootFolder;
+  return comicPath === normRoot || comicPath.startsWith(normRoot + path.sep);
+}
+
 module.exports = function attach(router, deps) {
-  const { dbGet, dbRun, dbAll, log, formatErrorMessage, getComicsDirectories } = deps;
+  const { dbGet, dbRun, dbAll, dbTransaction, log, formatErrorMessage, getComicsDirectories } = deps;
 
   router.get('/api/v1/users', async (req, res) => {
     try {
@@ -75,9 +83,6 @@ module.exports = function attach(router, deps) {
         return res.status(400).json({ ok: false, message: 'Cannot modify admin user access (admins have full access)' });
       }
 
-      // Clear existing access for this user
-      await dbRun('DELETE FROM user_library_access WHERE userId = ?', [userId]);
-
       // Separate folder-mode access from metadata-mode access
       const folderComicAccess = access.filter(item => item.accessType === 'folder' || item.accessType === 'comic');
       const metadataAccess = access.filter(item => item.accessType === 'root_folder' || item.accessType === 'publisher' || item.accessType === 'series');
@@ -95,7 +100,7 @@ module.exports = function attach(router, deps) {
         // matches the tree the admin selected from.
         const allComics = await dbAll('SELECT path, publisher, series FROM comics');
         const comics = allComics.filter(c =>
-          c.path && rootFolders.some(folder => c.path.startsWith(folder))
+          c.path && rootFolders.some(folder => isPathUnderRoot(c.path, folder))
         );
 
         // Process each access item
@@ -152,7 +157,7 @@ module.exports = function attach(router, deps) {
           // Determine root folder for this comic
           let rootFolder = 'Unknown';
           for (const folder of rootFolders) {
-            if (comic.path.startsWith(folder)) {
+            if (isPathUnderRoot(comic.path, folder)) {
               rootFolder = folder;
               break;
             }
@@ -212,54 +217,61 @@ module.exports = function attach(router, deps) {
         normalizedAccess = finalAccess;
       }
 
-      // Combine back with folder mode access
+      // Combine back with folder mode access and prepare rows to insert
       const allFinalAccess = [...normalizedAccess, ...folderComicAccess];
+      const rowsToInsert = [];
 
-      // Insert access permissions
-      if (allFinalAccess.length > 0) {
-        for (const item of allFinalAccess) {
-          if (!item.accessType || !item.accessValue) continue;
+      for (const item of allFinalAccess) {
+        if (!item.accessType || !item.accessValue) continue;
 
-          // For folder and comic types, save them directly
-          if (item.accessType === 'comic') {
-            const directAccess = item.direct_access === true || item.direct_access === 1 ? 1 : 0;
-            if (directAccess) {
-              await dbRun(
-                'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, 0)',
-                [userId, 'comic', item.accessValue, directAccess]
-              );
-            }
-            continue;
+        if (item.accessType === 'comic') {
+          const directAccess = item.direct_access === true || item.direct_access === 1 ? 1 : 0;
+          if (directAccess) {
+            rowsToInsert.push({
+              sql: 'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, 0)',
+              params: [userId, 'comic', item.accessValue, directAccess]
+            });
           }
+          continue;
+        }
 
-          if (item.accessType === 'folder') {
-            const directAccess = item.direct_access === true || item.direct_access === 1 ? 1 : 0;
-            const childAccess = item.child_access === true || item.child_access === 1 ? 1 : 0;
-            if (directAccess || childAccess) {
-              await dbRun(
-                'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',
-                [userId, 'folder', item.accessValue, directAccess, childAccess]
-              );
-            }
-            continue;
-          }
-
-          // Metadata mode entries (root_folder, publisher, series)
-          const directAccess = item.direct_access === true ? 1 : 0;
-          let childAccess = (item.accessType === 'series') ? 0 : (item.child_access === true ? 1 : 0);
-
-          // Can't have child_access without direct_access
-          if (!directAccess) {
-            childAccess = 0;
-          }
-
-          // Only insert if at least one access type is enabled
+        if (item.accessType === 'folder') {
+          const directAccess = item.direct_access === true || item.direct_access === 1 ? 1 : 0;
+          const childAccess = item.child_access === true || item.child_access === 1 ? 1 : 0;
           if (directAccess || childAccess) {
-            await dbRun(
-              'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',
-              [userId, item.accessType, item.accessValue, directAccess, childAccess]
-            );
+            rowsToInsert.push({
+              sql: 'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',
+              params: [userId, 'folder', item.accessValue, directAccess, childAccess]
+            });
           }
+          continue;
+        }
+
+        // Metadata mode entries (root_folder, publisher, series)
+        const directAccess = item.direct_access === true ? 1 : 0;
+        let childAccess = (item.accessType === 'series') ? 0 : (item.child_access === true ? 1 : 0);
+        if (!directAccess) childAccess = 0;
+
+        if (directAccess || childAccess) {
+          rowsToInsert.push({
+            sql: 'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',
+            params: [userId, item.accessType, item.accessValue, directAccess, childAccess]
+          });
+        }
+      }
+
+      // Atomically replace user access rows inside a synchronous SQLite transaction
+      if (typeof dbTransaction === 'function') {
+        dbTransaction((runSync) => {
+          runSync('DELETE FROM user_library_access WHERE userId = ?', [userId]);
+          for (const row of rowsToInsert) {
+            runSync(row.sql, row.params);
+          }
+        });
+      } else {
+        await dbRun('DELETE FROM user_library_access WHERE userId = ?', [userId]);
+        for (const row of rowsToInsert) {
+          await dbRun(row.sql, row.params);
         }
       }
 

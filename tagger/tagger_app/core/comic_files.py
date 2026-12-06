@@ -10,6 +10,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from PIL import Image
 
+from tagger_app.core.comicinfo import MAX_XML_BYTES, parse_safe_xml
+
 SUPPORTED_COMIC_EXTENSIONS = (".cbz", ".cbr", ".pdf", ".epub")
 SIDECAR_ONLY_EXTENSIONS = (".cbr", ".pdf", ".epub")
 _IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -60,12 +62,14 @@ def _find_epub_cover_entry(zf: zipfile.ZipFile) -> str:
     opf_path = None
     if "meta-inf/container.xml" in names_lower:
         try:
-            c_root = ET.fromstring(zf.read(names_lower["meta-inf/container.xml"]))
-            for elem in c_root.iter():
-                if elem.tag.split("}")[-1].lower() == "rootfile" and elem.attrib.get("full-path"):
-                    opf_path = elem.attrib["full-path"]
-                    break
-        except ET.ParseError:
+            c_info = zf.getinfo(names_lower["meta-inf/container.xml"])
+            if c_info.file_size <= MAX_XML_BYTES:
+                c_root = parse_safe_xml(zf.read(c_info))
+                for elem in c_root.iter():
+                    if elem.tag.split("}")[-1].lower() == "rootfile" and elem.attrib.get("full-path"):
+                        opf_path = elem.attrib["full-path"]
+                        break
+        except (ET.ParseError, ValueError):
             pass
     if not opf_path:
         opf_path = next((n for n in names if n.lower().endswith(".opf")), None)
@@ -74,7 +78,10 @@ def _find_epub_cover_entry(zf: zipfile.ZipFile) -> str:
         try:
             opf_key = names_lower[opf_path.lower()]
             opf_dir = posixpath.dirname(opf_key)
-            root = ET.fromstring(zf.read(opf_key))
+            opf_info = zf.getinfo(opf_key)
+            if opf_info.file_size > MAX_XML_BYTES:
+                raise ValueError("EPUB OPF XML exceeds size limit")
+            root = parse_safe_xml(zf.read(opf_info))
             manifest = {}
             cover_id = None
             spine_ids = []

@@ -127,7 +127,10 @@ module.exports = function attachCatalogRoutes(router, deps) {
           comicsRoots: directories
         });
 
-        const absoluteRootDir = directories.find(d => r.path.startsWith(d));
+        const absoluteRootDir = directories.find((d) => {
+          const normD = d.endsWith(path.sep) ? d.slice(0, -1) : d;
+          return r.path === normD || r.path.startsWith(normD + path.sep);
+        });
         const rootDirKey = getLibraryIdFromPath(absoluteRootDir) || 'Library';
         const redactedPath = path.join(rootDirKey, path.relative(absoluteRootDir || '/', r.path));
 

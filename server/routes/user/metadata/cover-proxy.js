@@ -6,6 +6,13 @@
 const cryptoVault = require('../../../utils/crypto-vault');
 const { getConfig, getMetronPassword } = require('../../../config');
 const { isSafeWebUrl } = require('../../../services/url-metadata-extractor');
+const { getTaggerAuthHeaders } = require('../../../services/tagger-process');
+const {
+  MAX_COVER_BYTES,
+  normalizeAllowedRasterMime,
+  setCoverSecurityHeaders,
+  readResponseBufferWithCap
+} = require('./cover-proxy-utils');
 
 function computeTextSimilarity(a, b) {
   if (!a || !b) return 0;
@@ -87,11 +94,11 @@ function attachCoverProxyRoutes(router, deps) {
           signal: AbortSignal.timeout(5000)
         });
         if (!r.ok) return null;
-        const cType = r.headers.get('content-type') || 'image/jpeg';
-        if (!cType.startsWith('image/')) return null;
-        const buf = Buffer.from(await r.arrayBuffer());
-        if (buf.length < 100) return null;
-        return { buffer: buf, contentType: cType };
+        const allowedMime = normalizeAllowedRasterMime(r.headers.get('content-type'));
+        if (!allowedMime) return null;
+        const buf = await readResponseBufferWithCap(r, MAX_COVER_BYTES);
+        if (!buf || buf.length < 100) return null;
+        return { buffer: buf, contentType: allowedMime };
       } catch {
         return null;
       }
@@ -145,7 +152,7 @@ function attachCoverProxyRoutes(router, deps) {
         const mQuery = `${sName} ${issNum ? '#' + issNum : ''}`.trim();
         const mRes = await fetch(`${sidecarUrl}/api/search`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             source: 'metron',
             query: mQuery,
@@ -261,18 +268,18 @@ function attachCoverProxyRoutes(router, deps) {
             signal: AbortSignal.timeout(3000)
           });
           if (gcdRes.ok) {
-            const ct = gcdRes.headers.get('content-type') || 'image/jpeg';
-            if (ct.startsWith('image/')) {
-              const ab = await gcdRes.arrayBuffer();
-              const buf = Buffer.from(ab);
-              if (buf.length > 100) {
-                gcdDirectCover = { buffer: buf, contentType: ct };
+            const allowedMime = normalizeAllowedRasterMime(gcdRes.headers.get('content-type'));
+            if (allowedMime) {
+              const buf = await readResponseBufferWithCap(gcdRes, MAX_COVER_BYTES);
+              if (buf && buf.length > 100) {
+                gcdDirectCover = { buffer: buf, contentType: allowedMime };
               }
             }
           }
         } catch (_) {}
 
         if (gcdDirectCover) {
+          setCoverSecurityHeaders(res);
           res.setHeader('Content-Type', gcdDirectCover.contentType);
           res.setHeader('Cache-Control', 'public, max-age=86400');
           return res.send(gcdDirectCover.buffer);
@@ -286,10 +293,12 @@ function attachCoverProxyRoutes(router, deps) {
           req.query.description || req.query.notes || ''
         );
         if (fallback) {
+          setCoverSecurityHeaders(res);
           res.setHeader('Content-Type', fallback.contentType);
           res.setHeader('Cache-Control', 'public, max-age=86400');
           return res.send(fallback.buffer);
         }
+        setCoverSecurityHeaders(res);
         res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=86400');
         return res.send(fallbackSvg);
@@ -310,12 +319,12 @@ function attachCoverProxyRoutes(router, deps) {
           signal: AbortSignal.timeout(5000)
         });
         if (fetchRes.ok) {
-          const ct = fetchRes.headers.get('content-type') || 'image/jpeg';
-          if (ct.startsWith('image/')) {
-            const ab = await fetchRes.arrayBuffer();
-            const buf = Buffer.from(ab);
-            if (buf.length > 100) {
-              res.setHeader('Content-Type', ct);
+          const allowedMime = normalizeAllowedRasterMime(fetchRes.headers.get('content-type'));
+          if (allowedMime) {
+            const buf = await readResponseBufferWithCap(fetchRes, MAX_COVER_BYTES);
+            if (buf && buf.length > 100) {
+              setCoverSecurityHeaders(res);
+              res.setHeader('Content-Type', allowedMime);
               res.setHeader('Cache-Control', 'public, max-age=86400');
               return res.send(buf);
             }
@@ -328,14 +337,17 @@ function attachCoverProxyRoutes(router, deps) {
       // If direct fetch failed, try fallback
       const fallback = await resolveFallbackCoverImage(req.query.series, req.query.issue || req.query.number, req.query.query, targetUrl);
       if (fallback) {
+        setCoverSecurityHeaders(res);
         res.setHeader('Content-Type', fallback.contentType);
         res.setHeader('Cache-Control', 'public, max-age=86400');
         return res.send(fallback.buffer);
       }
+      setCoverSecurityHeaders(res);
       res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       return res.send(fallbackSvg);
     } catch {
+      setCoverSecurityHeaders(res);
       res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
       const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="112" viewBox="0 0 80 112"><rect width="100%" height="100%" fill="#1f2937"/><text x="50%" y="50%" fill="#9ca3af" font-size="9" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle">NO COVER</text></svg>`;
       return res.send(fallbackSvg);

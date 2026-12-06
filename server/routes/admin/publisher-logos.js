@@ -8,8 +8,13 @@ const sanitizer = require('../../services/logos/sanitizer');
 const libraryLogos = require('../../services/library-logos');
 const cache = require('../../services/logos/cache');
 const comicvine = require('../../services/logos/comicvine');
+const { requireAdmin } = require('../../middleware/auth');
+const { createOriginCsrfGuard } = require('../../middleware/rate-limits');
+const { getCorsConfig } = require('../../config');
 
 const router = express.Router();
+router.use(requireAdmin);
+router.use(createOriginCsrfGuard({ getCorsConfig }));
 
 const MAX_LOGO_BYTES = 10 * 1024 * 1024;
 

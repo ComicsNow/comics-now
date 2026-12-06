@@ -11,6 +11,7 @@ module.exports = function attach(router, deps) {
     dbGet,
     dbRun,
     dbAll,
+    dbTransaction,
     log,
     formatErrorMessage,
     resolvePath,
@@ -284,42 +285,40 @@ module.exports = function attach(router, deps) {
       const comics = await dbAll(`SELECT id, totalPages FROM comics WHERE ${where}`, params);
       const now = Date.now();
 
-      await dbRun('BEGIN TRANSACTION');
-      try {
-        const chunkSize = 100;
-        for (let i = 0; i < comics.length; i += chunkSize) {
-          const chunk = comics.slice(i, i + chunkSize);
-          const placeholders = chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
-          const params = [];
-
-          for (const c of chunk) {
-            const totalPages = c.totalPages || 0;
-            let lastReadPage;
-
-            if (validatedStatus === 'read') {
-              // Mark as read: set to last page (PER-USER)
-              lastReadPage = totalPages > 0 ? totalPages - 1 : 0;
-            } else {
-              // Mark as unread: set to page 0 (PER-USER)
-              lastReadPage = 0;
-            }
-            params.push(userId, c.id, lastReadPage, totalPages, now);
-          }
-
-          // Update per-user status table
-          await dbRun(`
-            INSERT INTO user_comic_status (userId, comicId, lastReadPage, totalPages, updatedAt)
-            VALUES ${placeholders}
-            ON CONFLICT(userId, comicId) DO UPDATE SET
-              lastReadPage = excluded.lastReadPage,
-              totalPages = excluded.totalPages,
-              updatedAt = excluded.updatedAt
-          `, params);
+      const buildChunkQuery = (chunk) => {
+        const placeholders = chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
+        const values = [];
+        for (const c of chunk) {
+          const totalPages = c.totalPages || 0;
+          const lastReadPage = validatedStatus === 'read'
+            ? (totalPages > 0 ? totalPages - 1 : 0)
+            : 0;
+          values.push(userId, c.id, lastReadPage, totalPages, now);
         }
-        await dbRun('COMMIT');
-      } catch (innerError) {
-        await dbRun('ROLLBACK');
-        throw innerError;
+        return {
+          sql: `INSERT INTO user_comic_status (userId, comicId, lastReadPage, totalPages, updatedAt)
+                VALUES ${placeholders}
+                ON CONFLICT(userId, comicId) DO UPDATE SET
+                  lastReadPage = excluded.lastReadPage,
+                  totalPages = excluded.totalPages,
+                  updatedAt = excluded.updatedAt`,
+          values
+        };
+      };
+
+      const chunkSize = 100;
+      if (typeof dbTransaction === 'function') {
+        dbTransaction((runSync) => {
+          for (let i = 0; i < comics.length; i += chunkSize) {
+            const { sql, values } = buildChunkQuery(comics.slice(i, i + chunkSize));
+            runSync(sql, values);
+          }
+        });
+      } else {
+        for (let i = 0; i < comics.length; i += chunkSize) {
+          const { sql, values } = buildChunkQuery(comics.slice(i, i + chunkSize));
+          await dbRun(sql, values);
+        }
       }
 
       log('INFO', 'STATUS', `Series ${series} (${comics.length} comics) marked as ${validatedStatus} for user ${userId}`);

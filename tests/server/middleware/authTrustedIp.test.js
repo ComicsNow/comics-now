@@ -99,4 +99,22 @@ describe('trustedIPs bypass only for demonstrably-direct requests (Issue #10)', 
     expect(next).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(401);
   });
+
+  test('a forwarded request with CF_Authorization cookie (and no header) attempts JWT verification instead of missing-token 401', async () => {
+    config.getCloudflareConfig.mockReturnValue({ teamDomain: 'team.cloudflareaccess.com', audience: 'aud-1' });
+    const req = makeReq({
+      socket: '127.0.0.1',
+      headers: {
+        'cf-connecting-ip': '203.0.113.7',
+        cookie: 'other=1; CF_Authorization=not-a-valid-jwt'
+      }
+    });
+    const res = makeRes();
+    const next = jest.fn();
+    await extractUserFromJWT(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(401);
+    expect(res.body.error).toBe('Invalid authentication token');
+  });
 });

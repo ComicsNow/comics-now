@@ -61,7 +61,7 @@ function encrypt(text) {
     return `enc:v1:${iv.toString('base64')}:${tag.toString('base64')}:${encrypted.toString('base64')}`;
   } catch (err) {
     console.error(`[CRYPTO] Encryption error: ${err.message}`);
-    return text; // Graceful fallback
+    throw err;
   }
 }
 

@@ -149,7 +149,7 @@ module.exports = function attach(router, deps) {
   async function handleGetModels(req, res) {
     try {
       const cfg = await readConfig();
-      const rawKey = req.headers?.['x-gemini-api-key'] || req.query?.apiKey || cfg.geminiApiKey || config.geminiApiKey || (process.env.NODE_ENV === 'test' ? '' : process.env.GEMINI_API_KEY) || '';
+      const rawKey = req.headers?.['x-gemini-api-key'] || cfg.geminiApiKey || config.geminiApiKey || (process.env.NODE_ENV === 'test' ? '' : process.env.GEMINI_API_KEY) || '';
       const apiKey = (cryptoVault.decrypt(rawKey) || rawKey || '').trim();
 
       const fallbackModels = [

@@ -47,7 +47,8 @@ def test_local_files_lists(client):
     assert isinstance(data["files"], list)
 
 
-def test_browse_files_with_path(client, tmp_path):
+def test_browse_files_with_path(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("TAGGER_ALLOWED_ROOTS", str(tmp_path))
     (tmp_path / "sub").mkdir()
     resp = client.get("/browse-files", query_string={"path": str(tmp_path)})
     assert resp.status_code == 200

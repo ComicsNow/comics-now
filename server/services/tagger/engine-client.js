@@ -1,6 +1,7 @@
 const db = require('../../db');
 const { ctLog } = require('../../logger');
 const { taggerFetch } = require('../gemini-tagger');
+const { getTaggerAuthHeaders } = require('../tagger-process');
 const {
   getTaggerServiceUrl,
   getComicVineApiKey,
@@ -25,7 +26,7 @@ async function callTaggerEngineWithProgress(serviceUrl, reqBody, abortSignal, on
   try {
     const fetchRes = await taggerFetch(`${serviceUrl}/api/tag-file-stream`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
       signal: abortSignal,
       body: JSON.stringify(reqBody)
     });
@@ -72,7 +73,7 @@ async function callTaggerEngineWithProgress(serviceUrl, reqBody, abortSignal, on
   // Fallback to non-streaming POST
   const fallbackRes = await taggerFetch(`${serviceUrl}/api/tag-file`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
     signal: abortSignal,
     body: JSON.stringify(reqBody)
   });
@@ -109,7 +110,7 @@ async function searchExternal(source, query, opts = {}) {
 
   const fetchRes = await fetch(`${serviceUrl}/api/search`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload)
   });
   if (!fetchRes.ok) {
@@ -121,7 +122,7 @@ async function searchExternal(source, query, opts = {}) {
 
 async function getScanLogsList() {
   const serviceUrl = getTaggerServiceUrl() || 'http://127.0.0.1:5000';
-  const res = await fetch(`${serviceUrl}/api/logs`);
+  const res = await fetch(`${serviceUrl}/api/logs`, { headers: getTaggerAuthHeaders() });
   if (!res.ok) throw new Error(`Status ${res.status}`);
   const data = await res.json();
   if (Array.isArray(data)) return data;
@@ -131,7 +132,7 @@ async function getScanLogsList() {
 
 async function getScanLogDetail(logId) {
   const serviceUrl = getTaggerServiceUrl() || 'http://127.0.0.1:5000';
-  const res = await fetch(`${serviceUrl}/api/logs/${encodeURIComponent(logId)}`);
+  const res = await fetch(`${serviceUrl}/api/logs/${encodeURIComponent(logId)}`, { headers: getTaggerAuthHeaders() });
   if (!res.ok) throw new Error(`Status ${res.status}`);
   const data = await res.json();
   return (data && data.log) ? data.log : data;
@@ -141,7 +142,10 @@ async function clearEnhancedTracking() {
   const serviceUrl = getTaggerServiceUrl() || 'http://127.0.0.1:5000';
   let pyResult = null;
   try {
-    const res = await fetch(`${serviceUrl}/api/enhanced-comics/clear`, { method: 'POST' });
+    const res = await fetch(`${serviceUrl}/api/enhanced-comics/clear`, {
+      method: 'POST',
+      headers: getTaggerAuthHeaders()
+    });
     if (res.ok) {
       pyResult = await res.json();
     }
@@ -164,7 +168,7 @@ async function saveRunScanLog(payload) {
   try {
     const res = await fetch(`${serviceUrl}/api/logs`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
       signal: AbortSignal.timeout(5000),
       body: JSON.stringify(payload || {})
     });

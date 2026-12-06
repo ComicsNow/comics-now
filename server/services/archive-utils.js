@@ -4,20 +4,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Readable } = require('stream');
-const { spawn } = require('child_process');
 const { isImage } = require('../utils');
 const { isDocumentExtension, openDocumentArchive } = require('./archive-dispatch');
+const { readZipEntryStream, readZipEntryBuffer } = require('./zip-reader-helpers');
 
 function isSafeEntry(name) {
     if (typeof name !== 'string') return false;
     if (path.isAbsolute(name)) return false;
     const parts = name.split(/[\\/]/);
     return !parts.includes('..');
-}
-
-function escapeZipGlob(name) {
-    if (typeof name !== 'string') return '';
-    return name.replace(/([\[*?\\])/g, '\\$1');
 }
 
 class ZipReader {
@@ -63,8 +58,7 @@ class ZipReader {
             throw new Error('Entry not found: ' + name);
         }
         const actualName = entry.fileName || name;
-        const child = spawn('unzip', ['-p', '--', this.filePath, escapeZipGlob(actualName)]);
-        return child.stdout;
+        return readZipEntryStream(this.filePath, actualName);
     }
 
     async readBuffer(name) {
@@ -82,83 +76,7 @@ class ZipReader {
         }
 
         const actualName = entry.fileName || name;
-
-        const readWithYauzl = () => {
-            return new Promise((resolve, reject) => {
-                if (!this.zipfile) {
-                    return reject(new Error('Zipfile closed'));
-                }
-                let settled = false;
-                const timer = setTimeout(() => {
-                    if (!settled) {
-                        settled = true;
-                        reject(new Error('yauzl stream timed out'));
-                    }
-                }, 10000);
-                this.zipfile.openReadStream(entry, (err, stream) => {
-                    if (err) {
-                        clearTimeout(timer);
-                        if (!settled) {
-                            settled = true;
-                            reject(err);
-                        }
-                        return;
-                    }
-                    const chunks = [];
-                    stream.on('data', (chunk) => chunks.push(chunk));
-                    stream.on('end', () => {
-                        clearTimeout(timer);
-                        if (!settled) {
-                            settled = true;
-                            resolve(Buffer.concat(chunks));
-                        }
-                    });
-                    stream.on('error', (streamErr) => {
-                        clearTimeout(timer);
-                        if (!settled) {
-                            settled = true;
-                            reject(streamErr);
-                        }
-                    });
-                });
-            });
-        };
-
-        return new Promise((resolve, reject) => {
-            const child = spawn('unzip', ['-p', '--', this.filePath, escapeZipGlob(actualName)]);
-            const chunks = [];
-            let errorOutput = '';
-
-            child.stdout.on('data', (chunk) => {
-                chunks.push(chunk);
-            });
-
-            child.stderr.on('data', (data) => {
-                errorOutput += data.toString();
-            });
-
-            child.on('close', async (code) => {
-                if (code === 0 && chunks.length > 0) {
-                    resolve(Buffer.concat(chunks));
-                } else {
-                    try {
-                        const yauzlBuf = await readWithYauzl();
-                        resolve(yauzlBuf);
-                    } catch (yErr) {
-                        reject(new Error(`unzip failed with code ${code}: ${errorOutput || yErr.message}`));
-                    }
-                }
-            });
-
-            child.on('error', async (err) => {
-                try {
-                    const yauzlBuf = await readWithYauzl();
-                    resolve(yauzlBuf);
-                } catch {
-                    reject(err);
-                }
-            });
-        });
+        return readZipEntryBuffer(this.filePath, actualName, this.zipfile, entry);
     }
 
     close() {

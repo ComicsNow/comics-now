@@ -13,6 +13,7 @@ const {
   getGcdPassword
 } = require('../../../config');
 const { sanitizeMetadata } = require('../../../services/metadata');
+const { getTaggerAuthHeaders } = require('../../../services/tagger-process');
 
 function attachExternalSearchRoutes(router, deps) {
   const { formatErrorMessage, getComicVineApiKey } = deps;
@@ -79,7 +80,7 @@ function attachExternalSearchRoutes(router, deps) {
 
       const response = await fetch(`${sidecarUrl}/api/search`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(requestBody)
       });
 

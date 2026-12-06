@@ -73,7 +73,10 @@ describe('User Metadata Routes - External Search', () => {
       expect.stringContaining('/api/search'),
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: expect.objectContaining({
+          'Content-Type': 'application/json',
+          'X-Tagger-Token': expect.any(String)
+        }),
         body: JSON.stringify({ source: 'blackwells', query: 'Watchmen' })
       })
     );

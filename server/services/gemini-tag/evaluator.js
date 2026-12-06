@@ -7,6 +7,7 @@ const {
   recordDecision,
   checkAndIncrementQuota
 } = require('./resolver');
+const { getTaggerAuthHeaders } = require('../tagger-process');
 
 /**
  * Falls back to Python's local pHash result, restoring the caller's original
@@ -30,7 +31,7 @@ async function fallbackToPythonMatching(res, reqBody, config, originalFetch, log
       const serviceUrl = config.taggerServiceUrl || 'http://127.0.0.1:5000';
       await originalFetch(`${serviceUrl}/api/apply-tag`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           path: reqBody.path,
           metadata: res.metadata,
@@ -189,7 +190,7 @@ async function evaluateWithGemini(ctx, originalFetch, logger, res, reqBody, conf
         const serviceUrl = config.taggerServiceUrl || 'http://127.0.0.1:5000';
         await originalFetch(`${serviceUrl}/api/apply-tag`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getTaggerAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             path: filePath,
             metadata: finalMetadata,
