@@ -82,7 +82,7 @@ describe('Fullscreen persistent header controls & clean display title', () => {
     loadFile('../public/js/viewer/previews/scrubber.js');
   });
 
-  test('hideFullscreenControls leaves title and top-right close button visible', () => {
+  test('hideFullscreenControls hides controls and title while keeping top-right close button visible', () => {
     const titleEl = document.getElementById('fullscreen-title');
     const closeBtn = document.getElementById('fullscreen-close-btn');
     const controls = document.getElementById('fullscreen-controls');
@@ -96,13 +96,13 @@ describe('Fullscreen persistent header controls & clean display title', () => {
     // Call hideFullscreenControls
     sandbox.hideFullscreenControls();
 
-    // Controls container should be hidden, but title and close button must NOT be hidden
+    // Controls container and title top bar should be hidden, but close button must NOT be hidden
     expect(controls.classList.contains('hidden')).toBe(true);
-    expect(titleEl.classList.contains('hidden')).toBe(false);
+    expect(titleEl.classList.contains('hidden')).toBe(true);
     expect(closeBtn.classList.contains('hidden')).toBe(false);
   });
 
-  test('auto-hide timer keeps title and close button visible after timeout', () => {
+  test('auto-hide timer hides controls and title while keeping close button visible after timeout', () => {
     jest.useFakeTimers();
     try {
       const titleEl = document.getElementById('fullscreen-title');
@@ -117,26 +117,26 @@ describe('Fullscreen persistent header controls & clean display title', () => {
       // Fast-forward past the autohide delay (3000ms)
       jest.advanceTimersByTime(3500);
 
-      // Controls container should be hidden, but title and close button must stay visible
+      // Controls container and title top bar should be hidden, but close button must stay visible
       expect(controls.classList.contains('hidden')).toBe(true);
-      expect(titleEl.classList.contains('hidden')).toBe(false);
+      expect(titleEl.classList.contains('hidden')).toBe(true);
       expect(closeBtn.classList.contains('hidden')).toBe(false);
     } finally {
       jest.useRealTimers();
     }
   });
 
-  test('openFullscreen displays title and close button and populates title text', () => {
+  test('openFullscreen keeps title hidden by default, populates title text, and keeps close button visible', () => {
     const titleEl = document.getElementById('fullscreen-title');
     const closeBtn = document.getElementById('fullscreen-close-btn');
 
-    // Initially both have 'hidden' class
-    titleEl.classList.add('hidden');
+    // Even if title did not have 'hidden' initially, openFullscreen should hide it
+    titleEl.classList.remove('hidden');
     closeBtn.classList.add('hidden');
 
     sandbox.openFullscreen();
 
-    expect(titleEl.classList.contains('hidden')).toBe(false);
+    expect(titleEl.classList.contains('hidden')).toBe(true);
     expect(closeBtn.classList.contains('hidden')).toBe(false);
     expect(titleEl.textContent).toBe('Batman (2016) #1');
   });

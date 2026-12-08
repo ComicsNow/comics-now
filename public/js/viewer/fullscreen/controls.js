@@ -85,7 +85,9 @@ export function showFullscreenControls(autoHide = false) {
       if (c) c.classList.add('hidden');
       const v = global.fullscreenViewer || document.getElementById('fullscreen-viewer');
       if (v) v.classList.remove('has-controls-open');
-      // Title and top-right close button remain permanently visible in fullscreen mode
+      const t = global.fullscreenTitle || document.getElementById('fullscreen-title');
+      if (t) t.classList.add('hidden');
+      // Top-right close button remains permanently visible in fullscreen mode
       const sc = document.getElementById('fullscreen-scrubber-container');
       if (sc) sc.classList.add('hidden');
       fullscreenControlsTimeoutId = null;
@@ -103,7 +105,11 @@ export function hideFullscreenControls() {
   if (viewer) {
     viewer.classList.remove('has-controls-open');
   }
-  // Title and top-right close button remain permanently visible in fullscreen mode
+  const title = global.fullscreenTitle || document.getElementById('fullscreen-title');
+  if (title) {
+    title.classList.add('hidden');
+  }
+  // Top-right close button remains permanently visible in fullscreen mode
   const scrubber = document.getElementById('fullscreen-scrubber-container');
   if (scrubber && !global.isFilmstripOpen?.()) scrubber.classList.add('hidden');
   clearTimeout(fullscreenControlsTimeoutId);
