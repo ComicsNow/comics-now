@@ -1,3 +1,18 @@
+# Comics Now! v5.3.2 Release Notes
+
+**Comics Now! v5.3.2** prevents unwanted e-ink auto-refresh flashes during in-page zoom interactions.
+
+---
+
+## 🔧 Bug Fixes
+
+* **E-Ink Viewer**:
+  * Suppressed e-ink auto-refresh (`triggerEinkFlash`) when pressing a panel, using speech bubble zoom, or using double-tap zoom, keeping auto-refresh reserved for page turns.
+* **Testing**:
+  * Added regression tests covering e-ink auto-refresh suppression during zoom actions (241/241 Jest suites, 1831/1831 tests passing).
+
+---
+
 # Comics Now! v5.3.1 Release Notes
 
 **Comics Now! v5.3.1** delivers comprehensive security hardening, Cloudflare/Service-Worker authentication fixes, and reliability improvements across the web app, tagger service, and MCP server.

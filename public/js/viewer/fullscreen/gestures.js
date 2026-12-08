@@ -140,9 +140,6 @@ export function triggerZoomAtClient(clientX, clientY) {
     if (typeof gv.refreshRender === 'function') {
       gv.refreshRender();
     }
-    if (typeof global.triggerEinkFlash === 'function') {
-      global.triggerEinkFlash();
-    }
     return;
   }
 
