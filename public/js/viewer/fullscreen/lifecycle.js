@@ -27,7 +27,7 @@ export function openFullscreen() {
 
   syncFullscreenTitle();
   if (global.fullscreenTitle) {
-    global.fullscreenTitle.classList.remove('hidden');
+    global.fullscreenTitle.classList.add('hidden');
   }
   if (global.fullscreenCloseBtn) {
     global.fullscreenCloseBtn.classList.remove('hidden');
