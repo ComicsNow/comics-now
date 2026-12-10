@@ -30,12 +30,13 @@ export function updateFullscreenScrollFromRatios(ratioX, ratioY) {
   const image = global.fullscreenImage;
   if (!viewer || !image) return;
 
+  const stage = (typeof document !== 'undefined' && document.getElementById('fullscreen-image-container')) || viewer;
   const rect = image.getBoundingClientRect();
-  const scrollWidth = Math.max(rect.width - viewer.clientWidth, 0);
-  const scrollHeight = Math.max(rect.height - viewer.clientHeight, 0);
+  const scrollWidth = Math.max(rect.width - stage.clientWidth, 0);
+  const scrollHeight = Math.max(rect.height - stage.clientHeight, 0);
 
-  viewer.scrollLeft = scrollWidth * ratioX;
-  viewer.scrollTop = scrollHeight * ratioY;
+  stage.scrollLeft = scrollWidth * ratioX;
+  stage.scrollTop = scrollHeight * ratioY;
 }
 
 export function applyFullscreenZoom(scale, ratioX = 0.5, ratioY = 0.5) {

@@ -14,7 +14,8 @@ import {
   generateFingerprint,
   getDeviceInfo,
   getBrowserInfo,
-  generateAutoDeviceName
+  generateAutoDeviceName,
+  renameDeviceOnServer
 } from './device.js';
 import { updateLocalProgressAndCounts } from './library-counts.js';
 import { createSyncModal, createDeviceSelectionModal, showSyncNotification } from './modals.js';
@@ -103,8 +104,9 @@ export class SyncManager {
     const apiBaseUrl = (state && state.API_BASE_URL) || '';
     const savedDeviceId = localStorage.getItem('comicsNow_deviceId');
     const savedDeviceName = localStorage.getItem('comicsNow_deviceName');
+    const savedFingerprint = localStorage.getItem('comicsNow_deviceFingerprint');
 
-    if (savedDeviceId && savedDeviceName) {
+    if (savedDeviceId && savedDeviceName && savedFingerprint) {
       try {
         const verifyResponse = await fetch(`${apiBaseUrl}/api/v1/devices`);
         if (verifyResponse.ok) {
@@ -346,5 +348,14 @@ export class SyncManager {
 
   showSyncNotification(syncData) {
     showSyncNotification(syncData, (data) => this.showSyncDialog(data));
+  }
+
+  async renameDevice(newName) {
+    const apiBaseUrl = (state && state.API_BASE_URL) || '';
+    const result = await renameDeviceOnServer(this.deviceId, newName, apiBaseUrl);
+    if (result.ok) {
+      this.deviceName = result.deviceName;
+    }
+    return result;
   }
 }

@@ -1,4 +1,7 @@
 import { state } from '../../../globals.js';
+import { recordEinkZoom } from '../eink-zoom.js';
+
+const trackEinkZoom = () => (typeof recordEinkZoom === 'function' ? recordEinkZoom : state.GuidedView?.recordEinkZoom)?.();
 
 let active = false;
 let hotZoomIndex = -1;
@@ -92,10 +95,12 @@ export const WesternSpeechZoomMode = {
     if (bestIndex !== -1) {
       hotZoomIndex = (hotZoomIndex === bestIndex) ? -1 : bestIndex;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     } else if (hotZoomIndex !== -1) {
       hotZoomIndex = -1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 

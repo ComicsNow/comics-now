@@ -89,6 +89,7 @@ import './js/viewer/guided/geometry.js';
 import './js/viewer/guided/bubble-placement.js';
 import './js/viewer/guided/overlay.js';
 import './js/viewer/guided/mode-registry.js';
+import './js/viewer/guided/eink-zoom.js';
 import './js/viewer/guided/modes/guided.js';
 import './js/viewer/guided/modes/bubble.js';
 import './js/viewer/guided/modes/western-speech-zoom.js';

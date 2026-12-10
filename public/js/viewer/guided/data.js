@@ -70,10 +70,14 @@ export function currentPageBubbles() {
   
   const pageData = data.pages[fname];
   if (!pageData) return [];
+  const hasBubblesArray = Array.isArray(pageData.bubbles);
+  if (hasBubblesArray && pageData.bubbles.length === 0) {
+    return [];
+  }
   if (!isMangaComic() && Array.isArray(pageData.sequence) && pageData.sequence.length > 0) {
     return pageData.sequence;
   }
-  if (Array.isArray(pageData.bubbles)) return pageData.bubbles;
+  if (hasBubblesArray) return pageData.bubbles;
   return [];
 }
 

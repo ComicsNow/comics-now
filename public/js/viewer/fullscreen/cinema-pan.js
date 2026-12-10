@@ -11,6 +11,7 @@ let cinemaPanRAF = null;
 let cinemaPanEndTimeout = null;
 let lastFullscreenStatusPage = null;
 let lastCinemaPanSrc = null;
+const autoViewedCinemaSpreads = new Set();
 
 export function isCinemaPanningActive() {
   return isCinemaPanning;
@@ -31,6 +32,7 @@ export function stopCinemaPan() {
     clearTimeout(cinemaPanEndTimeout);
     cinemaPanEndTimeout = null;
   }
+  const wasCinemaPanning = isCinemaPanning;
   isCinemaPanning = false;
 
   const viewer = global.fullscreenViewer;
@@ -57,6 +59,15 @@ export function stopCinemaPan() {
   const badgeText = document.getElementById('fullscreen-spread-badge-text');
   if (badgeText) badgeText.textContent = 'Cinema Pan Spread';
   checkSpreadCinemaStatus();
+
+  if (wasCinemaPanning) {
+    const isEink = (typeof document !== 'undefined' && document.body && (
+      document.body.classList.contains('eink-mode') || document.body.classList.contains('eink-color-mode')
+    )) || (global.einkMode && global.einkMode !== 'none');
+    if (isEink && typeof global.triggerEinkFlash === 'function') {
+      global.triggerEinkFlash();
+    }
+  }
 }
 
 export function checkSpreadCinemaStatus(options = {}) {
@@ -99,7 +110,8 @@ export function maybeAutoPanCinema(isSpread) {
   if (!src || src === lastCinemaPanSrc) return;
   lastCinemaPanSrc = src;
 
-  if (isSpread) {
+  if (isSpread && !autoViewedCinemaSpreads.has(src)) {
+    autoViewedCinemaSpreads.add(src);
     startCinemaPan();
   }
 }
@@ -113,8 +125,9 @@ export function startCinemaPan() {
   if (!naturalW || !naturalH || (naturalW / naturalH < 1.2)) return false;
 
   const viewer = global.fullscreenViewer;
-  const vh = (viewer ? viewer.clientHeight : (typeof window !== 'undefined' ? window.innerHeight : 900)) || 900;
-  const vw = (viewer ? viewer.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1200)) || 1200;
+  const stage = (typeof document !== 'undefined' && document.getElementById('fullscreen-image-container')) || viewer;
+  const vh = (stage ? stage.clientHeight : (typeof window !== 'undefined' ? window.innerHeight : 900)) || 900;
+  const vw = (stage ? stage.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1200)) || 1200;
   const scaledWidth = (naturalW / naturalH) * vh;
   const overflowX = Math.max(0, scaledWidth - vw);
 

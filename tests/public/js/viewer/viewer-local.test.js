@@ -138,4 +138,31 @@ describe('public/js/viewer/viewer-local.js (Bug 2 + local CBR/CBZ)', () => {
     expect(state.pageUrlCache.has('p2.jpg')).toBe(true);
     expect(state.pageUrlCache.has('p3.jpg')).toBe(true);
   });
+
+  it('renderPage reuses the single Image without creating a duplicate domImg', async () => {
+    let createdImages = 0;
+    const { sandbox, state } = createLocalViewerSandbox();
+    const origImage = sandbox.Image;
+    const createdInstances = [];
+    sandbox.Image = function CountingImage() {
+      createdImages += 1;
+      const el = origImage();
+      createdInstances.push(el);
+      return el;
+    };
+
+    const mockArchive = {
+      getPageBlob: jest.fn().mockResolvedValue(new Blob(['img']))
+    };
+    state.currentComicArchiveCache = { id: 'local-1', archive: mockArchive };
+    state.PRELOAD_AHEAD_COUNT = 0;
+    document.body.innerHTML = '<div id="viewer-pages"></div>';
+    state.viewerPagesDiv = document.getElementById('viewer-pages');
+
+    const ok = await sandbox.renderPage();
+    expect(ok).toBe(true);
+    expect(createdImages).toBe(1);
+    const renderedImg = state.viewerPagesDiv.querySelector('img.viewer-image');
+    expect(renderedImg).toBe(createdInstances[0]);
+  });
 });

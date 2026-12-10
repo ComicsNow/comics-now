@@ -1,4 +1,7 @@
 import { state } from '../../../globals.js';
+import { recordEinkZoom } from '../eink-zoom.js';
+
+const trackEinkZoom = () => (typeof recordEinkZoom === 'function' ? recordEinkZoom : state.GuidedView?.recordEinkZoom)?.();
 
 let active = false;
 let mangaSpeechZoomIdx = -1;
@@ -91,12 +94,14 @@ export const MangaSpeechZoomMode = {
     if (bestIdx !== -1) {
       mangaSpeechZoomIdx = (mangaSpeechZoomIdx === bestIdx) ? -1 : bestIdx;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 
     if (mangaSpeechZoomIdx !== -1) {
       mangaSpeechZoomIdx = -1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 

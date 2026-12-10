@@ -158,4 +158,16 @@ describe('globals.js', () => {
       expect(globals.sanitizeComicTitle('[brackets]')).toBe('[brackets]');
     });
   });
+
+  describe('detectEinkDevice', () => {
+    it('detects Bigme devices as monochrome e-ink', () => {
+      sandbox.navigator.userAgent = 'Mozilla/5.0 (Linux; Android 11; Bigme B751C) AppleWebKit/537.36';
+      expect(globals.detectEinkDevice()).toBe('monochrome');
+    });
+
+    it('returns none for standard desktop browsers', () => {
+      sandbox.navigator.userAgent = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0';
+      expect(globals.detectEinkDevice()).toBe('none');
+    });
+  });
 });

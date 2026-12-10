@@ -1,5 +1,11 @@
 import { state, global as canonicalGlobal } from './globals.js';
-import { filterLibrary, goToInitialView, handleFilterClick } from './library/navigation.js';
+import {
+  filterLibrary,
+  goToInitialView,
+  handleFilterClick,
+  applyDefaultStartupFilter,
+  syncStatusFilterButtons
+} from './library/navigation.js';
 import { initSmartScopeControls } from './library/smart-scope.js';
 import { initSearchControls, initModeToggleControls, initDayRolloverWatcher } from './library/search-controls.js';
 
@@ -29,12 +35,15 @@ export function initializeLibraryUIControls() {
 export {
   filterLibrary,
   goToInitialView,
-  handleFilterClick
+  handleFilterClick,
+  applyDefaultStartupFilter,
+  syncStatusFilterButtons
 };
 
 state.filterLibrary = filterLibrary;
 state.goToInitialView = goToInitialView;
 state.handleFilterClick = handleFilterClick;
+state.applyDefaultStartupFilter = applyDefaultStartupFilter;
 state.initializeLibraryUIControls = initializeLibraryUIControls;
 
 if (typeof window !== 'undefined') {

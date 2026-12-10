@@ -1,6 +1,7 @@
 import { state, devicesStatusDiv, devicesListDiv, refreshDevicesBtn } from '../globals.js';
 import { escapeHtmlValue } from './shared.js';
 import { html, raw, render, clearElement } from '../ui/template.js';
+import { attachDeviceRenameHandlers } from './device-rename.js';
 
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
 const renderContent = (typeof render === 'function' && render.length >= 2) ? render : (el, content) => {
@@ -104,8 +105,19 @@ export function renderDeviceList(devices) {
       ? safeHtml`<span class="px-2 py-0.5 text-xs bg-purple-600 text-white rounded-full uppercase tracking-wide">This Device</span>`
       : '';
 
+    const renameButton = isCurrent
+      ? safeHtml`<button
+          type="button"
+          class="device-rename-btn bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white font-bold py-2 px-4 rounded-lg transition-all border border-blue-600/30"
+          data-rename-device-id="${device.deviceId}"
+          data-device-name="${displayName}"
+        >
+          Rename
+        </button>`
+      : '';
+
     return safeHtml`
-      <div class="bg-gray-800/50 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-gray-700/50 hover:border-purple-500/50 transition-colors group">
+      <div class="device-card bg-gray-800/50 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-gray-700/50 hover:border-purple-500/50 transition-colors group">
         <div class="space-y-1 text-sm">
           <div class="text-white font-semibold text-base flex flex-wrap items-center gap-2">
             <span>${displayName}</span>
@@ -120,6 +132,7 @@ export function renderDeviceList(devices) {
           </div>
         </div>
         <div class="flex items-center gap-2 self-start sm:self-auto">
+          ${renameButton}
           <button
             class="device-remove-btn bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white font-bold py-2 px-4 rounded-lg transition-all border border-red-600/30"
             data-device-id="${device.deviceId}"
@@ -133,6 +146,11 @@ export function renderDeviceList(devices) {
   });
 
   renderContent(devicesListDiv, deviceCards);
+
+  attachDeviceRenameHandlers(devicesListDiv, {
+    onRenamed: refreshDeviceList,
+    onStatus: setDevicesStatus
+  });
 
   // Add event listeners to remove buttons
   document.querySelectorAll('.device-remove-btn').forEach(btn => {
@@ -274,7 +292,7 @@ if (refreshDevicesBtn && !refreshDevicesBtn._refreshListener) {
 
 if (devicesListDiv && !devicesListDiv._deviceClickListener) {
   devicesListDiv._deviceClickListener = async (event) => {
-    const button = event.target.closest('button[data-device-id]');
+    const button = event.target.closest('button.device-remove-btn[data-device-id]');
     if (!button) return;
 
     const deviceId = button.dataset.deviceId;

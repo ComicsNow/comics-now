@@ -137,6 +137,55 @@ module.exports = function attach(router, deps) {
     }
   });
 
+  router.put('/api/v1/device/:deviceId/name', requireAuth, async (req, res) => {
+    try {
+      const deviceIdValidation = validateDeviceId(req.params.deviceId);
+      if (!deviceIdValidation.valid) {
+        return res.status(400).json({ ok: false, message: deviceIdValidation.error });
+      }
+      const deviceId = deviceIdValidation.sanitized;
+
+      const rawName = req.body?.deviceName;
+      if (typeof rawName !== 'string' || rawName.trim().length === 0) {
+        return res.status(400).json({ ok: false, message: 'Device name must be a non-empty string' });
+      }
+
+      const trimmed = rawName.trim();
+      if (trimmed.length > 64) {
+        return res.status(400).json({ ok: false, message: 'Device name must be 64 characters or fewer' });
+      }
+
+      const nameValidation = validateDeviceName(trimmed);
+      if (!nameValidation.valid) {
+        return res.status(400).json({ ok: false, message: nameValidation.error || 'Invalid device name' });
+      }
+      const resolvedDeviceName = nameValidation.sanitized;
+
+      const userId = req.user?.userId || 'default-user';
+      const isAdmin = req.user?.role === 'admin';
+      const device = await dbGet('SELECT userId FROM devices WHERE deviceId = ?', [deviceId]);
+
+      if (!device) {
+        return res.status(404).json({ ok: false, message: 'Device not found' });
+      }
+
+      if (!isAdmin && device.userId !== userId) {
+        return res.status(403).json({ ok: false, message: 'You can only rename your own devices' });
+      }
+
+      await dbRun(
+        'UPDATE devices SET deviceName = ? WHERE deviceId = ? AND userId = ?',
+        [resolvedDeviceName, deviceId, device.userId]
+      );
+
+      log('INFO', 'DEVICE', `Device ${deviceId} renamed to "${resolvedDeviceName}" by ${userId}`);
+      res.json({ ok: true, deviceId, deviceName: resolvedDeviceName });
+    } catch (error) {
+      log('ERROR', 'DEVICE', `Failed to rename device: ${error.message}`);
+      res.status(500).json({ ok: false, message: formatErrorMessage(error, req, 'Failed to rename device') });
+    }
+  });
+
   router.get('/api/v1/sync/devices/:comicId', requireAuth, async (req, res) => {
     try {
       const { comicId: rawId } = req.params;

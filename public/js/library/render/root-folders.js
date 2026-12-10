@@ -94,7 +94,7 @@ export function showRootFolderList(options = {}) {
   }
   syncSmartFilterButtons();
   updateBreadcrumb([]);
-  if (typeof updateFilterButtonCounts === 'function') updateFilterButtonCounts();
+  if (!options.skipCountUpdate && typeof updateFilterButtonCounts === 'function') updateFilterButtonCounts();
 
   const rootFoldersFromLibrary = state.library ? Object.keys(state.library) : [];
   const rootFolders = [];

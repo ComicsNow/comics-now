@@ -1,4 +1,5 @@
-import { state, global as canonicalGlobal, actions } from '../globals.js';
+import { state, global as canonicalGlobal, actions, getRelativePath } from '../globals.js';
+import { getLibraryStatusCounts } from './status.js';
 
 const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -51,20 +52,13 @@ export function goToInitialView() {
     global.activeSmartFilter = null;
     global.activeFilter = 'all';
   }
+  global._userSelectedFilter = true;
   if (typeof window !== 'undefined') {
     window.activeSmartFilter = null;
     window.activeFilter = 'all';
   }
 
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.classList.remove('active', 'bg-purple-600');
-    btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
-  });
-  const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
-  if (allBtn) {
-    allBtn.classList.add('active', 'bg-purple-600');
-    allBtn.classList.remove('bg-gray-700', 'hover:bg-gray-600');
-  }
+  syncStatusFilterButtons('all');
 
   if (typeof window !== 'undefined') {
     window.currentRootFolder = null;
@@ -77,9 +71,10 @@ export function goToInitialView() {
   global.currentSeries = null;
   global.currentFolderPath = null;
 
-  if (typeof global.updateFilterButtonCounts === 'function') global.updateFilterButtonCounts();
   if (typeof global.showRootFolderList === 'function') {
     global.showRootFolderList({ force: true });
+  } else if (typeof global.updateFilterButtonCounts === 'function') {
+    global.updateFilterButtonCounts();
   }
 
   if (!global._isNavigatingFromRouter && global.router) {
@@ -89,20 +84,63 @@ export function goToInitialView() {
 
 if (typeof window !== 'undefined') window.goToInitialView = goToInitialView;
 
+export function syncStatusFilterButtons(filter = 'all') {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    const isTarget = (btn.dataset?.filter || 'all') === filter;
+    if (isTarget) {
+      btn.classList.add('active', 'bg-purple-600');
+      btn.classList.remove('bg-gray-700', 'hover:bg-gray-600');
+    } else {
+      btn.classList.remove('active', 'bg-purple-600');
+      btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
+    }
+  });
+}
+
+/**
+ * Default to the "in-progress" filter on initial root startup when in-progress
+ * comics exist, without overriding explicit user selections or deep-link URLs.
+ */
+export function applyDefaultStartupFilter() {
+  if (state._userSelectedFilter) return false;
+  if (state.activeSmartFilter) return false;
+
+  const currentFilter = state.activeFilter || 'all';
+  if (currentFilter !== 'all') return false;
+
+  const relPath = typeof getRelativePath === 'function' ? getRelativePath() : '/';
+  const search = (typeof window !== 'undefined' && window.location && window.location.search) || '';
+  if ((relPath && relPath !== '/') || search) {
+    return false;
+  }
+
+  const library = state.library;
+  if (!library || typeof library !== 'object') return false;
+
+  const counts = getLibraryStatusCounts(library);
+  if (!counts || (counts.inProgress || 0) <= 0) return false;
+
+  if (actionsRef?.navigation?.setFilter) {
+    actionsRef.navigation.setFilter('status', 'in-progress');
+  } else {
+    global.activeFilter = 'in-progress';
+  }
+  if (typeof window !== 'undefined') {
+    window.activeFilter = 'in-progress';
+  }
+  syncStatusFilterButtons('in-progress');
+  return true;
+}
+
 export function handleFilterClick(event) {
   const button = event.target.closest('.filter-btn');
   if (!button) return;
 
-  const allButtons = document.querySelectorAll('.filter-btn');
-  allButtons.forEach(btn => {
-    btn.classList.remove('active', 'bg-purple-600');
-    btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
-  });
-
-  button.classList.add('active', 'bg-purple-600');
-  button.classList.remove('bg-gray-700', 'hover:bg-gray-600');
-
   const filter = button.dataset.filter || 'all';
+  syncStatusFilterButtons(filter);
+
+  global._userSelectedFilter = true;
   if (actionsRef?.navigation?.setFilter) {
     actionsRef.navigation.setFilter('status', filter);
   } else {
@@ -124,6 +162,6 @@ export function handleFilterClick(event) {
   if (currentSmartFilter && typeof global._renderForActiveScope === 'function') {
     global._renderForActiveScope(currentSmartFilter);
   } else if (typeof global.applyFilterAndRender === 'function') {
-    global.applyFilterAndRender();
+    global.applyFilterAndRender({ skipCountUpdate: true });
   }
 }

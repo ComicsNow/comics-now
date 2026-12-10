@@ -1,4 +1,17 @@
+import { ZipReader, BlobReader, BlobWriter, TextWriter } from '@zip.js/zip.js';
+
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+
+function isBlobLike(data) {
+  if (typeof Blob !== 'undefined' && data instanceof Blob) return true;
+  return Boolean(
+    data &&
+    typeof data.slice === 'function' &&
+    typeof data.arrayBuffer === 'function' &&
+    !(data instanceof ArrayBuffer) &&
+    !ArrayBuffer.isView(data)
+  );
+}
 
 function isImagePath(name) {
   return IMAGE_EXT_RE.test(String(name || ''));
@@ -31,8 +44,7 @@ function resolveRelativePosix(baseDir, href) {
   return stack.join('/');
 }
 
-async function resolveOrderedComicImages(zip) {
-  const allEntries = Object.keys(zip.files).filter((name) => zip.files[name] && !zip.files[name].dir);
+async function resolveOrderedComicImages(allEntries, readText) {
   const entrySet = new Set(allEntries);
   const ordered = [];
   const seen = new Set();
@@ -45,12 +57,13 @@ async function resolveOrderedComicImages(zip) {
   };
 
   let opfPath = null;
-  const containerFile = zip.file('META-INF/container.xml');
-  if (containerFile && typeof DOMParser !== 'undefined') {
-    const xmlText = await containerFile.async('text');
-    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-    const rootfile = doc.querySelector('rootfile');
-    opfPath = rootfile?.getAttribute('full-path') || null;
+  if (entrySet.has('META-INF/container.xml') && typeof DOMParser !== 'undefined') {
+    const xmlText = await readText('META-INF/container.xml');
+    if (xmlText) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const rootfile = doc.querySelector('rootfile');
+      opfPath = rootfile?.getAttribute('full-path') || null;
+    }
   }
   if (!opfPath || !entrySet.has(opfPath)) {
     opfPath = allEntries.find((n) => n.toLowerCase().endsWith('.opf')) || null;
@@ -58,7 +71,7 @@ async function resolveOrderedComicImages(zip) {
 
   if (opfPath && entrySet.has(opfPath) && typeof DOMParser !== 'undefined') {
     const opfDir = dirnamePosix(opfPath);
-    const opfText = await zip.file(opfPath).async('text');
+    const opfText = await readText(opfPath);
     const opfDoc = new DOMParser().parseFromString(opfText, 'application/xml');
     const manifestMap = new Map();
 
@@ -98,7 +111,7 @@ async function resolveOrderedComicImages(zip) {
         continue;
       }
       if (item.mediaType.includes('html') || /\.(xhtml|html|htm|svg)$/i.test(item.href)) {
-        const html = await zip.file(item.href).async('text');
+        const html = await readText(item.href);
         const htmlDoc = new DOMParser().parseFromString(html, 'text/html');
         const itemDir = dirnamePosix(item.href);
         htmlDoc.querySelectorAll('img, image').forEach((el) => {
@@ -122,12 +135,66 @@ async function resolveOrderedComicImages(zip) {
   return ordered;
 }
 
-export async function openEpubClientArchive(arrayBuffer, JSZipCtor) {
+export async function openEpubClientArchive(data, JSZipCtor) {
+  if (isBlobLike(data)) {
+    const ZipReaderCtor = typeof ZipReader !== 'undefined' ? ZipReader : (typeof window !== 'undefined' ? window.ZipReader : null);
+    const BlobReaderCtor = typeof BlobReader !== 'undefined' ? BlobReader : (typeof window !== 'undefined' ? window.BlobReader : null);
+    const BlobWriterCtor = typeof BlobWriter !== 'undefined' ? BlobWriter : (typeof window !== 'undefined' ? window.BlobWriter : null);
+    const TextWriterCtor = typeof TextWriter !== 'undefined' ? TextWriter : (typeof window !== 'undefined' ? window.TextWriter : null);
+    if (!ZipReaderCtor || !BlobReaderCtor || !BlobWriterCtor || !TextWriterCtor) {
+      throw new Error('zip.js reader is not available');
+    }
+
+    const reader = new ZipReaderCtor(new BlobReaderCtor(data));
+    const entries = await reader.getEntries();
+    const entryMap = new Map();
+    for (const entry of entries) {
+      if (entry && !entry.directory) {
+        entryMap.set(entry.filename, entry);
+      }
+    }
+    const allEntries = Array.from(entryMap.keys());
+    const readText = async (name) => {
+      const entry = entryMap.get(name);
+      return entry ? await entry.getData(new TextWriterCtor()) : null;
+    };
+    const pages = await resolveOrderedComicImages(allEntries, readText);
+
+    const extractEntryBlob = async (entryName) => {
+      const entry = entryMap.get(entryName);
+      if (!entry) {
+        throw new Error(`Entry not found in EPUB: ${entryName}`);
+      }
+      const rawBlob = await entry.getData(new BlobWriterCtor(getImageMimeType(entryName)));
+      if (rawBlob && rawBlob.type) return rawBlob;
+      return new Blob([rawBlob], { type: getImageMimeType(entryName) });
+    };
+
+    return {
+      type: 'epub',
+      reader,
+      listEntries: () => pages.slice(),
+      getCoverEntryName: () => pages[0] || null,
+      extractEntryBlob,
+      getPageBlob: extractEntryBlob,
+      close: async () => {
+        if (typeof reader.close === 'function') {
+          await reader.close();
+        }
+      }
+    };
+  }
+
   if (!JSZipCtor) {
     throw new Error('JSZip not found');
   }
-  const zip = await new JSZipCtor().loadAsync(arrayBuffer);
-  const pages = await resolveOrderedComicImages(zip);
+  const zip = await new JSZipCtor().loadAsync(data);
+  const allEntries = Object.keys(zip.files).filter((name) => zip.files[name] && !zip.files[name].dir);
+  const readText = async (name) => {
+    const file = zip.file(name);
+    return file ? await file.async('text') : null;
+  };
+  const pages = await resolveOrderedComicImages(allEntries, readText);
 
   const extractEntryBlob = async (entryName) => {
     const pageFile = zip.file(entryName);

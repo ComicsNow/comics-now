@@ -50,6 +50,10 @@ function createArchiveExtractorSandbox(overrides = {}) {
         };
       }
     },
+    ZipReader: overrides.ZipReader,
+    BlobReader: overrides.BlobReader,
+    BlobWriter: overrides.BlobWriter,
+    TextWriter: overrides.TextWriter,
     createExtractorFromData
   };
   sandbox.window = sandbox;
@@ -120,5 +124,56 @@ describe('public/js/core/archive-extractor.js', () => {
     // Second CBR open should reuse cached wasmBinary promise (fetch still called once)
     await sandbox.openClientArchive(rarBuf, 'test2.cbr');
     expect(sandbox.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('openClientArchive lazily reads CBZ Blob via zip.js without calling blob.arrayBuffer()', async () => {
+    const mockGetData = jest.fn().mockResolvedValue(new Blob(['lazy-page-1'], { type: 'image/jpeg' }));
+    const mockGetEntries = jest.fn().mockResolvedValue([
+      { filename: 'dir/', directory: true },
+      { filename: 'page01.jpg', directory: false, getData: mockGetData }
+    ]);
+    const mockClose = jest.fn().mockResolvedValue(undefined);
+    const MockZipReader = jest.fn(() => ({
+      getEntries: mockGetEntries,
+      close: mockClose
+    }));
+    const MockBlobReader = jest.fn((b) => ({ blob: b }));
+    const MockBlobWriter = jest.fn((mime) => ({ mime }));
+    const MockJSZip = jest.fn(() => ({ loadAsync: jest.fn() }));
+
+    const { sandbox } = createArchiveExtractorSandbox({
+      ZipReader: MockZipReader,
+      BlobReader: MockBlobReader,
+      BlobWriter: MockBlobWriter,
+      JSZip: MockJSZip
+    });
+
+    // Blob starting with PK\x03\x04 magic bytes, spying on full arrayBuffer() vs slice()
+    const cbzBlob = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4])]);
+    const fullArrayBufferSpy = jest.fn().mockRejectedValue(new Error('Should not read full archive'));
+    cbzBlob.arrayBuffer = fullArrayBufferSpy;
+    const origSlice = cbzBlob.slice.bind(cbzBlob);
+    const sliceSpy = jest.spyOn(cbzBlob, 'slice').mockImplementation((start, end) => {
+      const sliced = origSlice(start, end);
+      sliced.arrayBuffer = async () => new Uint8Array([0x50, 0x4b, 0x03, 0x04]).buffer;
+      return sliced;
+    });
+
+    const archive = await sandbox.openClientArchive(cbzBlob, 'lazy.cbz');
+    expect(archive.type).toBe('cbz');
+    expect(sliceSpy).toHaveBeenCalledWith(0, 4);
+    expect(fullArrayBufferSpy).not.toHaveBeenCalled();
+    expect(MockJSZip).not.toHaveBeenCalled();
+    expect(MockBlobReader).toHaveBeenCalledWith(cbzBlob);
+    expect(MockZipReader).toHaveBeenCalledTimes(1);
+    expect(archive.listEntries()).toEqual(['page01.jpg']);
+
+    const pageBlob = await archive.getPageBlob('page01.jpg');
+    expect(pageBlob).toBeInstanceOf(Blob);
+    expect(mockGetData).toHaveBeenCalledTimes(1);
+    expect(MockBlobWriter).toHaveBeenCalledWith('image/jpeg');
+
+    await archive.close();
+    expect(mockClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -97,7 +97,7 @@ function detectEinkDevice() {
   const ua = navigator.userAgent.toLowerCase();
   if (ua.includes('kindle') && !ua.includes('fire')) return 'monochrome';
   if (ua.includes('kobo')) return 'monochrome';
-  if (ua.includes('onyx') || ua.includes('boox') || ua.includes('pocketbook') || ua.includes('eink') || ua.includes('e-ink')) {
+  if (ua.includes('onyx') || ua.includes('boox') || ua.includes('bigme') || ua.includes('pocketbook') || ua.includes('eink') || ua.includes('e-ink')) {
     return 'monochrome';
   }
   return 'none';
@@ -144,6 +144,7 @@ const initialAppState = {
   ctAwaitingMatches: false,
   _isNavigatingFromRouter: false,
   _isAppInitializing: false,
+  _userSelectedFilter: false,
   router: null,
   renderPage: null,
   applyFilterAndRender: null,

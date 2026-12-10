@@ -109,4 +109,55 @@ describe('guided view: western sequence navigation', () => {
 
     expect(env.state.GuidedView.currentPagePanels()).toEqual(panels);
   });
+
+  test('currentPageBubbles returns [] for bubbleless Western page even when sequence falls back to full-page panel', () => {
+    const env = createModuleSandbox();
+    env.loadFile('../public/js/viewer/guided/data.js');
+
+    const fullPage = [[0, 0, 1988, 3056]];
+
+    env.state.currentComic = { id: 'western-cover', mangaMode: false };
+    env.state.getViewerPages = () => ['cover.jpg'];
+    env.state.currentPageIndex = 0;
+    env.state.GuidedView.cache.set('western-cover', {
+      pages: {
+        'cover.jpg': {
+          panels: fullPage,
+          bubbles: [],
+          sequence: fullPage
+        }
+      }
+    });
+
+    // Speech bubble modes must see 0 bubbles (never treat the full-page panel fallback as a bubble)
+    expect(env.state.GuidedView.currentPageBubbles()).toEqual([]);
+    // Panel navigation still retains the sequence/panel fallback
+    expect(env.state.GuidedView.currentPagePanels()).toEqual(fullPage);
+  });
+
+  test('currentPageBubbles returns [] for silent multi-panel Western page where sequence mirrors panels', () => {
+    const env = createModuleSandbox();
+    env.loadFile('../public/js/viewer/guided/data.js');
+
+    const panels = [
+      [0, 0, 800, 600],
+      [0, 600, 800, 600]
+    ];
+
+    env.state.currentComic = { id: 'western-silent-seq', mangaMode: false };
+    env.state.getViewerPages = () => ['page_02.jpg'];
+    env.state.currentPageIndex = 0;
+    env.state.GuidedView.cache.set('western-silent-seq', {
+      pages: {
+        'page_02.jpg': {
+          panels,
+          bubbles: [],
+          sequence: panels
+        }
+      }
+    });
+
+    expect(env.state.GuidedView.currentPageBubbles()).toEqual([]);
+    expect(env.state.GuidedView.currentPagePanels()).toEqual(panels);
+  });
 });

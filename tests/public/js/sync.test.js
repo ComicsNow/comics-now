@@ -195,4 +195,113 @@ describe('Sync Module - Device & Progress Synchronization', () => {
     expect(sm.deviceId).toBeNull();
     expect(localStorage.getItem('comicsNow_deviceId')).toBe('admin-dev-1');
   });
+
+  test('generateFingerprint produces distinct fingerprints for identical Android Chrome UAs on separate installs and same fingerprint on same install', () => {
+    const androidUa = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+    sandbox.navigator = { userAgent: androidUa, platform: 'Linux armv8l', language: 'en-US', maxTouchPoints: 5 };
+    sandbox.screen = { width: 412, height: 915, colorDepth: 24 };
+
+    const install1Fp1 = sandbox.generateFingerprint();
+    const install1Fp2 = sandbox.generateFingerprint();
+    expect(install1Fp1).toBe(install1Fp2);
+    expect(localStorage.getItem('comicsNow_deviceFingerprint')).toBe(install1Fp1);
+
+    // Simulate separate install (fresh localStorage) with identical Android Chrome UA
+    localStorage.clear();
+    const install2Fp = sandbox.generateFingerprint();
+    expect(install2Fp).not.toBe(install1Fp1);
+    expect(localStorage.getItem('comicsNow_deviceFingerprint')).toBe(install2Fp);
+  });
+
+  test('generateFingerprint uses crypto.randomUUID when available and falls back when unavailable', () => {
+    sandbox.crypto = { randomUUID: jest.fn(() => '11111111-2222-4333-8444-555555555555') };
+    const fpWithCrypto = sandbox.generateFingerprint();
+    expect(fpWithCrypto).toBe('11111111-2222-4333-8444-555555555555');
+    expect(sandbox.crypto.randomUUID).toHaveBeenCalledTimes(1);
+
+    localStorage.clear();
+    delete sandbox.crypto;
+    const fpFallback = sandbox.generateFingerprint();
+    expect(typeof fpFallback).toBe('string');
+    expect(fpFallback.length).toBeGreaterThanOrEqual(16);
+    expect(localStorage.getItem('comicsNow_deviceFingerprint')).toBe(fpFallback);
+  });
+
+  test('initializeDevice re-registers when comicsNow_deviceFingerprint is missing even if deviceId is saved', async () => {
+    localStorage.setItem('comicsNow_deviceId', 'legacy-collided-id');
+    localStorage.setItem('comicsNow_deviceName', 'Android Phone (Chrome)');
+
+    sandbox.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ deviceId: 'new-unique-id', deviceName: 'Android Phone (Chrome)' })
+    });
+
+    const sm = new sandbox.SyncManager();
+    await sm.initializeDevice();
+
+    expect(sandbox.fetch).toHaveBeenCalledWith(
+      'http://localhost:3000/api/v1/device/register',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(sm.deviceId).toBe('new-unique-id');
+    expect(localStorage.getItem('comicsNow_deviceId')).toBe('new-unique-id');
+    expect(localStorage.getItem('comicsNow_deviceFingerprint')).toBeTruthy();
+  });
+
+  test('generateAutoDeviceName returns custom comicsNow_deviceName when set and falls back to UA otherwise', () => {
+    const fallbackName = sandbox.generateAutoDeviceName();
+    expect(fallbackName).toBe('Windows - Browser');
+
+    localStorage.setItem('comicsNow_deviceName', '   ');
+    expect(sandbox.generateAutoDeviceName()).toBe('Windows - Browser');
+
+    localStorage.setItem('comicsNow_deviceName', '  Living Room Tablet  ');
+    expect(sandbox.generateAutoDeviceName()).toBe('Living Room Tablet');
+  });
+
+  test('SyncManager.renameDevice validates input, calls PUT /api/v1/device/:deviceId/name, and updates state/localStorage', async () => {
+    const sm = new sandbox.SyncManager();
+    expect(await sm.renameDevice('My Reader')).toEqual(
+      expect.objectContaining({ ok: false, reason: 'no-device' })
+    );
+
+    sm.deviceId = 'dev-42';
+    sm.deviceName = 'Old Name';
+    localStorage.setItem('comicsNow_deviceName', 'Old Name');
+
+    expect(await sm.renameDevice('   ')).toEqual(
+      expect.objectContaining({ ok: false })
+    );
+    expect(await sm.renameDevice('x'.repeat(65))).toEqual(
+      expect.objectContaining({ ok: false })
+    );
+    expect(sandbox.fetch).not.toHaveBeenCalled();
+
+    sandbox.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ ok: true, deviceId: 'dev-42', deviceName: 'Office PC' })
+    });
+    const okRes = await sm.renameDevice('  Office PC  ');
+    expect(okRes).toEqual(expect.objectContaining({ ok: true, deviceId: 'dev-42', deviceName: 'Office PC' }));
+    expect(sandbox.fetch).toHaveBeenCalledWith(
+      'http://localhost:3000/api/v1/device/dev-42/name',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceName: 'Office PC' })
+      })
+    );
+    expect(sm.deviceName).toBe('Office PC');
+    expect(localStorage.getItem('comicsNow_deviceName')).toBe('Office PC');
+
+    sandbox.fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({ ok: false, message: 'Server error' })
+    });
+    const errRes = await sm.renameDevice('New Name');
+    expect(errRes.ok).toBe(false);
+    expect(sm.deviceName).toBe('Office PC');
+    expect(localStorage.getItem('comicsNow_deviceName')).toBe('Office PC');
+  });
 });

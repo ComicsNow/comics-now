@@ -13,6 +13,7 @@ describe('User Device Routes', () => {
     router = {
       get: jest.fn((path, ...middlewares) => { routes[`GET ${path}`] = middlewares[middlewares.length - 1]; }),
       post: jest.fn((path, ...middlewares) => { routes[`POST ${path}`] = middlewares[middlewares.length - 1]; }),
+      put: jest.fn((path, ...middlewares) => { routes[`PUT ${path}`] = middlewares[middlewares.length - 1]; }),
       delete: jest.fn((path, ...middlewares) => { routes[`DELETE ${path}`] = middlewares[middlewares.length - 1]; })
     };
 
@@ -384,6 +385,108 @@ describe('User Device Routes', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         ok: false,
         message: 'Failed to fetch comic sync devices'
+      });
+    });
+  });
+
+  describe('PUT /api/v1/device/:deviceId/name', () => {
+    it('returns 400 if deviceId is invalid', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: false, error: 'Invalid device ID' });
+      mockReq.params = { deviceId: 'bad-id' };
+      mockReq.body = { deviceName: 'My Tablet' };
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.json).toHaveBeenCalledWith({ ok: false, message: 'Invalid device ID' });
+    });
+
+    it('returns 400 if deviceName is missing or whitespace', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'dev-1' });
+      mockReq.params = { deviceId: 'dev-1' };
+
+      mockReq.body = { deviceName: '   ' };
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+
+      mockReq.body = {};
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+      expect(mockRes.status).toHaveBeenCalledWith(400);
+    });
+
+    it('returns 400 if deviceName exceeds 64 characters', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'dev-1' });
+      mockReq.params = { deviceId: 'dev-1' };
+      mockReq.body = { deviceName: 'a'.repeat(65) };
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+    });
+
+    it('returns 404 if device is not found', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'missing-dev' });
+      deps.validateDeviceName.mockReturnValue({ valid: true, sanitized: 'My Tablet' });
+      deps.dbGet.mockResolvedValueOnce(null);
+      mockReq.params = { deviceId: 'missing-dev' };
+      mockReq.body = { deviceName: 'My Tablet' };
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(404);
+      expect(mockRes.json).toHaveBeenCalledWith({ ok: false, message: 'Device not found' });
+    });
+
+    it('returns 403 if non-admin tries to rename another user device', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'dev-other' });
+      deps.validateDeviceName.mockReturnValue({ valid: true, sanitized: 'My Tablet' });
+      deps.dbGet.mockResolvedValueOnce({ userId: 'other-user' });
+      mockReq.params = { deviceId: 'dev-other' };
+      mockReq.body = { deviceName: 'My Tablet' };
+      mockReq.user.role = 'user';
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(mockRes.json).toHaveBeenCalledWith({ ok: false, message: 'You can only rename your own devices' });
+    });
+
+    it('updates deviceName for (deviceId, userId) and returns ok', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'dev-1' });
+      deps.validateDeviceName.mockReturnValue({ valid: true, sanitized: 'Bedroom iPad' });
+      deps.dbGet.mockResolvedValueOnce({ userId: 'test-user' });
+      mockReq.params = { deviceId: 'dev-1' };
+      mockReq.body = { deviceName: '  Bedroom iPad  ' };
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(deps.validateDeviceName).toHaveBeenCalledWith('Bedroom iPad');
+      expect(deps.dbRun).toHaveBeenCalledWith(
+        'UPDATE devices SET deviceName = ? WHERE deviceId = ? AND userId = ?',
+        ['Bedroom iPad', 'dev-1', 'test-user']
+      );
+      expect(mockRes.json).toHaveBeenCalledWith({
+        ok: true,
+        deviceId: 'dev-1',
+        deviceName: 'Bedroom iPad'
+      });
+    });
+
+    it('handles database errors gracefully', async () => {
+      deps.validateDeviceId.mockReturnValue({ valid: true, sanitized: 'dev-1' });
+      deps.validateDeviceName.mockReturnValue({ valid: true, sanitized: 'Bedroom iPad' });
+      deps.dbGet.mockRejectedValueOnce(new Error('DB error'));
+      mockReq.params = { deviceId: 'dev-1' };
+      mockReq.body = { deviceName: 'Bedroom iPad' };
+
+      await routes['PUT /api/v1/device/:deviceId/name'](mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        ok: false,
+        message: 'Failed to rename device'
       });
     });
   });
