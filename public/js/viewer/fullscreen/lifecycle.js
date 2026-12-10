@@ -9,6 +9,53 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
   set: (t, p, v) => { if (typeof state !== 'undefined') state[p] = v; try { t[p] = v; } catch {} return true; }
 });
 
+const FULLSCREEN_CLOCK_INTERVAL_MS = 15000;
+let fullscreenClockIntervalId = null;
+
+export function formatFullscreenClockTime(date = new Date()) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function ensureFullscreenClockElement() {
+  if (typeof document === 'undefined') return null;
+  let clockEl = document.getElementById('fullscreen-clock');
+  if (!clockEl) {
+    const viewer = global.fullscreenViewer || document.getElementById('fullscreen-viewer');
+    if (!viewer) return null;
+    clockEl = document.createElement('span');
+    clockEl.id = 'fullscreen-clock';
+    clockEl.className = 'fullscreen-clock';
+    clockEl.setAttribute('aria-label', 'Current time');
+    viewer.insertBefore(clockEl, viewer.firstChild);
+  }
+  return clockEl;
+}
+
+export function updateFullscreenClock() {
+  const clockEl = ensureFullscreenClockElement();
+  if (!clockEl) return;
+  clockEl.textContent = formatFullscreenClockTime(new Date());
+}
+
+export function startFullscreenClock() {
+  stopFullscreenClock();
+  updateFullscreenClock();
+  if (typeof setInterval === 'function') {
+    fullscreenClockIntervalId = setInterval(updateFullscreenClock, FULLSCREEN_CLOCK_INTERVAL_MS);
+  }
+}
+
+export function stopFullscreenClock() {
+  if (fullscreenClockIntervalId !== null) {
+    if (typeof clearInterval === 'function') {
+      clearInterval(fullscreenClockIntervalId);
+    }
+    fullscreenClockIntervalId = null;
+  }
+}
+
 export function openFullscreen() {
   const viewer = global.fullscreenViewer;
   const image = global.fullscreenImage;
@@ -22,6 +69,15 @@ export function openFullscreen() {
 
   viewer.classList.remove('hidden');
   viewer.style.display = '';
+  startFullscreenClock();
+  try {
+    if (typeof document !== 'undefined' && !document.fullscreenElement && typeof document.documentElement?.requestFullscreen === 'function') {
+      const fsPromise = document.documentElement.requestFullscreen();
+      if (fsPromise && typeof fsPromise.catch === 'function') {
+        fsPromise.catch(() => {});
+      }
+    }
+  } catch (e) {}
   const totalPages = typeof global.getPageCounterTotal === 'function' ? global.getPageCounterTotal() : 0;
   updateFullscreenPageStatus(global.currentPageIndex + 1, totalPages);
 
@@ -67,6 +123,7 @@ export function openFullscreen() {
 }
 
 export async function closeFullscreen() {
+  stopFullscreenClock();
   if (typeof resetCinemaStatus === 'function') resetCinemaStatus();
 
   const viewer = global.fullscreenViewer;
@@ -105,9 +162,14 @@ export async function closeFullscreen() {
     }
   } catch (e) {}
 
-  if (document.fullscreenElement === viewer && document.exitFullscreen) {
-    document.exitFullscreen().catch(() => {});
-  }
+  try {
+    if (typeof document !== 'undefined' && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      const exitPromise = document.exitFullscreen();
+      if (exitPromise && typeof exitPromise.catch === 'function') {
+        exitPromise.catch(() => {});
+      }
+    }
+  } catch (e) {}
 
   if (typeof global.renderPage === 'function') {
     global.renderPage().catch(() => {});
@@ -143,6 +205,35 @@ export function updateFullscreenPageStatus(currentPage, totalPages) {
   try {
     global.updateReaderScrubberStatus?.(currentPage, totalPages);
   } catch (e) {}
+}
+
+const VOLUME_KEY_DIRECTIONS = {
+  VolumeDown: 1,
+  AudioVolumeDown: 1,
+  VolumeUp: -1,
+  AudioVolumeUp: -1
+};
+
+export function handleFullscreenVolumeKeydown(event) {
+  if (!event) return;
+  const direction = VOLUME_KEY_DIRECTIONS[event.key] ?? VOLUME_KEY_DIRECTIONS[event.code];
+  if (!direction) return;
+
+  const target = event.target;
+  const tag = target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+    return;
+  }
+
+  const viewer = global.fullscreenViewer || (typeof document !== 'undefined' ? document.getElementById('fullscreen-viewer') : null);
+  if (!viewer || viewer.classList.contains('hidden') || viewer.style.display === 'none') {
+    return;
+  }
+
+  event.preventDefault();
+  if (typeof global.navigatePage === 'function') {
+    global.navigatePage(direction);
+  }
 }
 
 export function initFullscreenNavigation() {
@@ -204,9 +295,15 @@ export function initFullscreenNavigation() {
 
   setupControlsAutohide(global.fullscreenControls);
   setupControlsAutohide(document.getElementById('fullscreen-scrubber-container'));
+
+  if (typeof document !== 'undefined' && !document._fullscreenVolumeKeyListener) {
+    document._fullscreenVolumeKeyListener = handleFullscreenVolumeKeydown;
+    document.addEventListener('keydown', document._fullscreenVolumeKeyListener);
+  }
 }
 
 global.openFullscreen = openFullscreen;
 global.closeFullscreen = closeFullscreen;
 global.updateFullscreenPageStatus = updateFullscreenPageStatus;
+global.handleFullscreenVolumeKeydown = handleFullscreenVolumeKeydown;
 global.initFullscreenNavigation = initFullscreenNavigation;

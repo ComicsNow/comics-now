@@ -62,50 +62,45 @@ export function isSyncPointIgnored(comicId, timestamp, page, deviceId, ignoredSy
   return false;
 }
 
-export function generateFingerprint() {
-  try {
-    let canvasData = '';
-    try {
-      if (typeof document !== 'undefined') {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.textBaseline = 'top';
-          ctx.font = '14px Arial';
-          ctx.fillText('Device fingerprint', 2, 2);
-          canvasData = canvas.toDataURL();
-        }
-      }
-    } catch (_) {}
-
-    const nav = typeof navigator !== 'undefined' ? navigator : {};
-    const scr = typeof screen !== 'undefined' ? screen : {};
-
-    const fingerprint = [
-      nav.userAgent || '',
-      nav.language || '',
-      (scr.width || 0) + 'x' + (scr.height || 0),
-      scr.colorDepth || '',
-      new Date().getTimezoneOffset(),
-      typeof window !== 'undefined' && !!window.sessionStorage,
-      typeof window !== 'undefined' && !!window.localStorage,
-      canvasData,
-      nav.platform || '',
-      nav.maxTouchPoints || 0
-    ].join('|');
-
-    const encode = typeof btoa === 'function' ? btoa : (s => Buffer.from(s, 'binary').toString('base64'));
-    return encode(fingerprint).substring(0, 32);
-  } catch (error) {
-    const nav = typeof navigator !== 'undefined' ? navigator : {};
-    const basicFingerprint = [
-      nav.userAgent || 'unknown',
-      Date.now(),
-      Math.random()
-    ].join('|');
-    const encode = typeof btoa === 'function' ? btoa : (s => Buffer.from(s, 'binary').toString('base64'));
-    return encode(basicFingerprint).substring(0, 32);
+function createInstallFingerprint() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
   }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function generateFingerprint() {
+  const storageKey = 'comicsNow_deviceFingerprint';
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const existing = localStorage.getItem(storageKey);
+      if (existing) {
+        return existing;
+      }
+    }
+  } catch (_) {}
+
+  const fingerprint = createInstallFingerprint();
+
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(storageKey, fingerprint);
+    }
+  } catch (_) {}
+
+  return fingerprint;
 }
 
 export function getDeviceInfo() {
@@ -156,6 +151,15 @@ export function getBrowserInfo() {
 }
 
 export function generateAutoDeviceName() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const customName = localStorage.getItem('comicsNow_deviceName');
+      if (customName && customName.trim()) {
+        return customName.trim();
+      }
+    }
+  } catch (_) {}
+
   const deviceInfo = getDeviceInfo();
   const browserInfo = getBrowserInfo();
 
@@ -167,5 +171,42 @@ export function generateAutoDeviceName() {
     return `${deviceName} (${os}) - ${browser}`;
   } else {
     return `${os} - ${browser}`;
+  }
+}
+
+export async function renameDeviceOnServer(deviceId, newName, apiBaseUrl = '') {
+  if (!deviceId) {
+    return { ok: false, reason: 'no-device', error: 'No registered device' };
+  }
+
+  const trimmed = typeof newName === 'string' ? newName.trim() : '';
+  if (!trimmed) {
+    return { ok: false, error: 'Device name cannot be empty' };
+  }
+  if (trimmed.length > 64) {
+    return { ok: false, error: 'Device name must be 64 characters or fewer' };
+  }
+
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/device/${encodeURIComponent(deviceId)}/name`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceName: trimmed })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { ok: false, status: response.status, error: data.message || 'Failed to rename device', data };
+    }
+
+    const updatedName = data.deviceName || trimmed;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('comicsNow_deviceName', updatedName);
+      }
+    } catch (_) {}
+
+    return { ok: true, deviceId, deviceName: updatedName, data };
+  } catch (error) {
+    return { ok: false, error: error.message };
   }
 }

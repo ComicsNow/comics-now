@@ -1,4 +1,7 @@
 import { state } from '../../../globals.js';
+import { recordEinkZoom } from '../eink-zoom.js';
+
+const trackEinkZoom = () => (typeof recordEinkZoom === 'function' ? recordEinkZoom : state.GuidedView?.recordEinkZoom)?.();
 
 let active = false;
 let bubbleIndex = -1;
@@ -63,12 +66,14 @@ export const BubbleMode = {
       if (bubbleIndex >= bubbles.length - 1) return false;
       bubbleIndex += 1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
     if (direction < 0) {
       if (bubbleIndex <= -1) return false;
       bubbleIndex -= 1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
     return false;
@@ -88,6 +93,7 @@ export const BubbleMode = {
       if (nx >= bx && nx <= bx + bw && ny >= by && ny <= by + bh) {
         bubbleIndex = i;
         state.GuidedView.refreshRender();
+        trackEinkZoom();
         return true;
       }
     }

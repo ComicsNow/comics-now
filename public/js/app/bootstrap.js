@@ -8,6 +8,7 @@ import {
 } from '../globals.js';
 import { isAppOnline } from '../offline/status.js';
 import { loadLibraryOfflineFirst } from './library-loader.js';
+import { applyDefaultStartupFilter } from '../library/navigation.js';
 
 export const appGlobal = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -241,6 +242,12 @@ export async function initializeApp() {
     await initAppStorage();
     initUIControls();
     await loadInitialData();
+    const applyStartupFilter = typeof applyDefaultStartupFilter === 'function'
+      ? applyDefaultStartupFilter
+      : appGlobal.applyDefaultStartupFilter;
+    if (typeof applyStartupFilter === 'function') {
+      applyStartupFilter();
+    }
 
     if (appGlobal.router) {
       appGlobal.router.navigate(getRelativePath() + appGlobal.location.search, false);

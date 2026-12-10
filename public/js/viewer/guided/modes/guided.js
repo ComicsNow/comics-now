@@ -1,4 +1,7 @@
 import { state } from '../../../globals.js';
+import { recordEinkZoom } from '../eink-zoom.js';
+
+const trackEinkZoom = () => (typeof recordEinkZoom === 'function' ? recordEinkZoom : state.GuidedView?.recordEinkZoom)?.();
 
 let active = false;
 let panelIndex = -1;
@@ -73,12 +76,14 @@ export const GuidedMode = {
       if (panelIndex >= panels.length - 1) return false;
       panelIndex += 1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
     if (direction < 0) {
       if (panelIndex <= -1) return false;
       panelIndex -= 1;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
     return false;

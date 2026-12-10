@@ -179,7 +179,8 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
     if (fullscreenViewer && !fullscreenViewer._bgClickAttached) {
       fullscreenViewer._bgClickAttached = true;
       fullscreenViewer.addEventListener('click', (event) => {
-        if (event.target !== fullscreenViewer) return;
+        const imageContainer = document.getElementById('fullscreen-image-container');
+        if (event.target !== fullscreenViewer && event.target !== imageContainer) return;
         const controls = global.fullscreenControls || document.getElementById('fullscreen-controls');
         if (controls && !controls.classList.contains('hidden')) {
           global.hideFullscreenControls?.();

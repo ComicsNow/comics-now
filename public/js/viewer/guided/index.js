@@ -98,11 +98,7 @@ export function tryAdvance(direction) {
     return false; 
   }
   
-  const advanced = activeMode.tryAdvance(direction);
-  if (advanced && typeof state.triggerEinkFlash === 'function') {
-    state.triggerEinkFlash();
-  }
-  return advanced;
+  return activeMode.tryAdvance(direction);
 }
 
 export async function enable(modeOrOptions, maybeOptions) {

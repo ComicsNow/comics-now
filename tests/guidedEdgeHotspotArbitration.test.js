@@ -321,5 +321,21 @@ describe('Edge hotspot vs speech bubble arbitration', () => {
       expect(env.state.cancelPendingSideNav).toHaveBeenCalled();
       expect(env.view.ModeRegistry.getManualOverrideBox()).not.toBeNull();
     });
+
+    test('bubbleless Western page with full-page fallback sequence does not trigger speech zoom or steal edge turns', async () => {
+      const env = buildEnv();
+      env.view.cache.set('c1', {
+        pages: { 'p1.jpg': { panels: [[0, 0, 400, 800]], bubbles: [], sequence: [[0, 0, 400, 800]] } }
+      });
+      await activate(env, 'western-speech-zoom');
+
+      expect(env.view.hasEdgeBubbleAtClient(...ON_BUBBLE)).toBe(false);
+      expect(env.view.ModeRegistry.getActiveMode().handleImageClick(200, 400)).toBe(false);
+      expect(env.view.getRenderState().targetBox).toBeNull();
+
+      click(navLeft(), ...ON_BUBBLE);
+      flush();
+      expect(env.state.navigatePage).toHaveBeenCalledWith(-1);
+    });
   });
 });

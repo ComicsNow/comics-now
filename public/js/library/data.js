@@ -40,37 +40,8 @@ export async function fetchLibrary() {
 }
 
 export async function tryProgressiveLoading() {
-  try {
-    debugLog('LAZY', 'Attempting progressive loading...');
-    const apiBaseUrl = state.API_BASE_URL || window.API_BASE_URL || '';
-    const response = await fetch(`${apiBaseUrl}/api/v1/comics/structure`);
-
-    if (!response.ok) {
-      debugLog('LAZY', 'Progressive loading endpoint not available, falling back to full loading');
-      return false;
-    }
-
-    const libraryData = await response.json();
-    state.library = libraryData;
-    if (typeof window !== 'undefined') {
-      window.library = libraryData;
-    }
-
-    const applyDisplayInfoToLibrary = state.applyDisplayInfoToLibrary || window.applyDisplayInfoToLibrary;
-    if (typeof applyDisplayInfoToLibrary === 'function') {
-      applyDisplayInfoToLibrary(libraryData);
-    }
-
-    buildComicIdMap(libraryData);
-
-    libraryData._isLazyLoaded = true;
-
-    debugLog('LAZY', 'Progressive loading successful');
-    return true;
-  } catch (error) {
-    debugLog('LAZY', 'Progressive loading failed, falling back to full loading:', error);
-    return false;
-  }
+  debugLog('LAZY', 'Progressive loading disabled, using full library loading');
+  return false;
 }
 
 export async function fetchLibraryFull() {
@@ -94,6 +65,10 @@ export async function fetchLibraryFull() {
   }
 
   buildComicIdMap(libraryData);
+
+  if (state._isAppInitializing && typeof state.applyDefaultStartupFilter === 'function') {
+    state.applyDefaultStartupFilter();
+  }
 
   const saveLibraryCacheToDB = state.saveLibraryCacheToDB || window.saveLibraryCacheToDB;
   if (typeof saveLibraryCacheToDB === 'function') {

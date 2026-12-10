@@ -1691,6 +1691,13 @@
 
         <!-- Fullscreen Viewer Overlay -->
     <div id="fullscreen-viewer" class="hidden fullscreen-viewer">
+      <!-- Top-left compact clock (always visible in fullscreen mode) -->
+      <span
+        id="fullscreen-clock"
+        class="fullscreen-clock"
+        aria-label="Current time"
+      ></span>
+
       <!-- Comic title bar (shown with fullscreen controls) -->
       <div id="fullscreen-title" class="fullscreen-title hidden" role="heading" aria-level="2"></div>
 
@@ -1710,13 +1717,15 @@
         <svg class="animate-spin h-12 w-12 text-white" fill="none"><use href="#icon-10"></use></svg>
       </div>
 
-      <!-- Bottom info bar - ALWAYS VISIBLE with page info and navigation -->
-      <div
-        id="fullscreen-info-bar"
-        class="fullscreen-info-bar"
-        role="status"
-        aria-live="polite"
-      >
+      <!-- Persistent bottom bar wrapper - dedicated layout space below comic image -->
+      <div id="fullscreen-bottom-bar" class="fullscreen-bottom-bar">
+        <!-- Bottom info bar - ALWAYS VISIBLE with page info and navigation -->
+        <div
+          id="fullscreen-info-bar"
+          class="fullscreen-info-bar"
+          role="status"
+          aria-live="polite"
+        >
         <!-- Progress indicator -->
         <span
           id="fullscreen-progress-indicator"
@@ -1820,6 +1829,7 @@
         >
           <span aria-hidden="true">&times;</span>
         </button>
+      </div>
       </div>
 
       <!-- Reader Page Scrubber Bar -->
@@ -2031,11 +2041,13 @@
         </div>
       </div>
 
-      <div id="fullscreen-nav-left" class="fullscreen-nav left"></div>
-      <div id="fullscreen-nav-right" class="fullscreen-nav right"></div>
-      <img id="fullscreen-image" src="" alt="Fullscreen Comic Page" class="fullscreen-image" draggable="false">
-      <div id="fullscreen-pages-continuous" class="hidden overflow-y-auto absolute inset-0">
-        <!-- Pages will be dynamically inserted here in continuous mode -->
+      <div id="fullscreen-image-container" class="fullscreen-image-container">
+        <div id="fullscreen-nav-left" class="fullscreen-nav left"></div>
+        <div id="fullscreen-nav-right" class="fullscreen-nav right"></div>
+        <img id="fullscreen-image" src="" alt="Fullscreen Comic Page" class="fullscreen-image" draggable="false">
+        <div id="fullscreen-pages-continuous" class="hidden overflow-y-auto absolute inset-0">
+          <!-- Pages will be dynamically inserted here in continuous mode -->
+        </div>
       </div>
     </div>
     

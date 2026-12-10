@@ -397,7 +397,7 @@ describe('Fullscreen auto-pan — real module behavior in jsdom', () => {
     expect(env.badge.classList.contains('hidden')).toBe(true);
   });
 
-  test('closing and reopening fullscreen on the same page auto-pans again', async () => {
+  test('closing and reopening fullscreen on the same page does not auto-pan again', async () => {
     const env = boot();
     showPage(env, 'page-3', WIDE.w, WIDE.h);
     window.updateFullscreenPageStatus(3, 10);
@@ -409,10 +409,10 @@ describe('Fullscreen auto-pan — real module behavior in jsdom', () => {
     env.viewer.classList.remove('hidden');
     window.updateFullscreenPageStatus(3, 10);
 
-    expect(panning(env.image)).toBe(true);
+    expect(panning(env.image)).toBe(false);
   });
 
-  test('navigating away and back re-arms the auto-pan for the spread', () => {
+  test('navigating away and back does not auto-pan the spread again', () => {
     const env = boot();
     showPage(env, 'page-3', WIDE.w, WIDE.h);
     window.updateFullscreenPageStatus(3, 10);
@@ -426,7 +426,7 @@ describe('Fullscreen auto-pan — real module behavior in jsdom', () => {
     showPage(env, 'page-3', WIDE.w, WIDE.h); // back to the spread
     window.updateFullscreenPageStatus(3, 10);
 
-    expect(panning(env.image)).toBe(true);
+    expect(panning(env.image)).toBe(false);
   });
 
   test('a page change while the viewer is closed does not consume the auto-pan', () => {

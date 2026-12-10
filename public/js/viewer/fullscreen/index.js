@@ -74,6 +74,7 @@ import {
   openFullscreen,
   closeFullscreen,
   updateFullscreenPageStatus,
+  handleFullscreenVolumeKeydown,
   initFullscreenNavigation
 } from './lifecycle.js';
 
@@ -101,6 +102,7 @@ export {
   handleFullscreenPointerUp,
   onFullscreenReset,
   updateFullscreenPageStatus,
+  handleFullscreenVolumeKeydown,
   updateFullscreenViewerCentering,
   applyFullscreenFitMode,
   showFullscreenPageJumpInput,
@@ -159,6 +161,7 @@ export const ViewerFullscreen = {
   handleFullscreenPointerUp,
   onFullscreenReset,
   updateFullscreenPageStatus,
+  handleFullscreenVolumeKeydown,
   updateFullscreenViewerCentering,
   applyFullscreenFitMode,
   showFullscreenPageJumpInput,

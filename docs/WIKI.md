@@ -712,14 +712,15 @@ Switch between reading modes instantly in the reader overlay:
 - **Fit to Width**: Scales page width to 100% viewport width.
 - **Orientation Lock**: Portrait, Landscape, or Auto Dual-Page Spread.
 - **Full Page Overview**: Double-tap in zoom mode to return to full page overview.
-- **E-Ink Anti-Ghosting Mode**: Toggle in the fullscreen toolbar cycles **Off → Monochrome → Color**, saved per device (Kindle, Kobo, Onyx Boox, and PocketBook are auto-detected on first visit). **Monochrome** applies a grayscale + contrast filter for black-and-white e-readers; **Color** boosts saturation for color e-paper displays. Both modes disable animations and flash the screen black on each page turn to prevent ghosting.
-- **Cinema Pan (Spreads)**: In Fullscreen, wide double-page spreads pan across automatically when they overflow the screen, starting once per displayed page (a re-render never restarts a pan you've stopped; navigating away and back re-arms it). A **Cinema Pan Spread** badge indicates the spread — tap it to toggle panning manually; spreads that already fit the screen don't pan.
+- **E-Ink Anti-Ghosting Mode**: Toggle in the fullscreen toolbar cycles **Off → Monochrome → Color**, saved per device (Kindle, Kobo, Onyx Boox, Bigme, and PocketBook are auto-detected on first visit). **Monochrome** applies a grayscale + contrast filter for black-and-white e-readers; **Color** boosts saturation for color e-paper displays. Both modes disable animations, flash the screen black on each page turn to prevent ghosting, and suppress per-step zoom flashes in favor of triggering an anti-ghosting flash every **5th** guided panel/bubble zoom.
+- **Cinema Pan (Spreads)**: In Fullscreen, wide double-page spreads pan across automatically when they overflow the screen, starting once per spread per session (already-viewed spreads do not auto-replay, and a re-render never restarts a pan you've stopped). A **Cinema Pan Spread** badge indicates the spread — tap it to toggle panning manually; spreads that already fit the screen don't pan. When E-Ink mode is active, completing a Cinema Pan triggers an anti-ghosting flash.
 
 ### Fullscreen Thumbnail Filmstrip & Scrubber
 When reading in fullscreen mode on touch tablets, phones, or desktop monitors:
 - **Horizontal Thumbnail Filmstrip**: Displays a touch-scrollable visual reel of all page thumbnails across the comic, allowing you to visually scan chapters, splash pages, and covers without leaving the reader.
 - **Precision Page Scrubber**: A bottom slider bar that lets you jump across 100+ pages smoothly with real-time page number feedback.
-- **Persistent Header Controls**: Fullscreen mode keeps the comic title and close/exit buttons permanently accessible at the top edge with calibrated z-index layering so zoom overlays never obscure navigation.
+- **Minimal Fullscreen Header Controls**: Fullscreen mode hides the full-page top bar (comic title and toolbar) by default and toggles it with the reader controls, keeping only the top-right close button persistently visible with calibrated z-index layering so zoom overlays never obscure navigation.
+- **Hardware Volume Button Navigation**: Fullscreen mode supports navigating pages via hardware volume buttons (`VolumeDown` / `AudioVolumeDown` for next page, `VolumeUp` / `AudioVolumeUp` for previous page) for e-ink devices like Bigme and Boox as well as Bluetooth page-turners. Volume navigation is gated to active fullscreen sessions and ignores key events when focus is inside input or editable elements.
 
 ### Authoring & Editing Guided View with GVE Now!
 While Comics Now! automatically extracts panels and dialogue balloons via deep learning (`manga.onnx` and `western.onnx`), you can inspect, author, and fine-tune panel coordinates using the official companion application: **[GVE Now! (Guided View Editor)](https://github.com/ComicsNow/gve-now-editor)**.
@@ -787,11 +788,12 @@ To eliminate duplicate navigation and preserve cognitive clarity:
 - **Story Arcs (Gold Box-Set `#F59E0B`/`#EF4444`)**: Canonical multi-series events (e.g. *Civil War*, *Crisis on Infinite Earths*, *Blackest Night*, *Absolute Universe*) indexed from ReadingOrders.com into an isolated database (`data/reading-orders.db`). Users cannot accidentally alter or delete canonical storylines.
 - **Library Completeness Bar**: Every Story Arc card displays a real-time completeness percentage and owned/missing issue count (`85 / 109 Issues (78%)`) against your local collection.
 
-#### Gemini Flash AI Matching (Exclusive Engine — Zero Fallback)
-Crossover continuity matching is an inherently semantic challenge that cannot be solved reliably with rigid heuristic rules or title regex:
-- **Why Heuristics and Rule Matchers Fail**: Major comic events span dozens of separate series, one-shots, annuals, and tie-ins where titles do not match the event name (e.g., *DC All In Special #1* and *Absolute Batman #1* are core parts of *Absolute Universe*). Conversely, naive title matching creates catastrophic false positives (such as matching a 2005 *Justice League Unlimited* run to a 2024 *DC K.O.* event simply due to common words).
-- **Gemini Flash AI as the Exclusive Engine**: **Gemini Flash AI semantic understanding is the only reliable way to achieve accurate, high-confidence continuity matching**. It evaluates the holistic relationship between candidate comics and canonical storyline checklists, reconciling publication dates, issue numbering, creator credits, and narrative context.
-- **Strict Zero-Fallback Policy**: To protect library data integrity, Comics Now! enforces a strict zero-fallback rule for story arc enrichment. If Gemini is not configured, or if the AI does not find a confident match ($\ge 85\%$ confidence), the comic is left untouched. **There is no fallback to heuristic or rule-based matchers**. This ensures that speculative or incorrect tags will never corrupt your `.ComicInfo.xml` sidecars or database metadata.
+#### Gemini Flash AI Matching & Continuity Tie-Breaker
+Crossover continuity matching is an inherently semantic challenge that cannot be solved reliably with rigid heuristic rules alone:
+- **Why Naive Rules Alone Fail**: Major comic events span dozens of separate series, one-shots, annuals, and tie-ins where titles do not match the event name (e.g., *DC All In Special #1* and *Absolute Batman #1* are core parts of *Absolute Universe*). Conversely, naive title matching creates false positives (such as matching a 2005 *Justice League Unlimited* run to a 2024 *DC K.O.* event simply due to common words).
+- **Gemini Flash AI Semantic Evaluation**: Gemini Flash AI evaluates the holistic relationship between candidate comics and canonical storyline checklists, reconciling publication dates, issue numbering, creator credits, and narrative context.
+- **Continuity Tie-Breaker & Deterministic Fallback**: The 3-Gate Continuity Matcher integrates the `gemini-decision-1` AI tie-breaker with deterministic fallback when Gemini is unavailable or inconclusive, protecting `.ComicInfo.xml` sidecars and database metadata from speculative matches.
+- **3-Tier Model Fallback & Cover Matching**: Automatically falls back across available Flash and Flash-Lite multimodal models on retryable HTTP statuses (`400`, `404`, `429`, `503`), locks cover matching to `minimal` thinking (`thinkingLevel: 'minimal'`), and falls back to perceptual hashing (`pHash`) for cover matching when needed.
 - **Quota-Safe Rate Limiting & Dynamic Scoping**: The engine operates safely within Google Gemini free and paid tiers with 15 RPM / 250k TPM rate limiting and backoff retries. Dynamic candidate scoping pre-filters library comics by publisher and title phrases, reducing prompt payload sizes and latency.
 
 #### Narrative Timeline DAG Visualizer
@@ -835,8 +837,9 @@ The background crawler incorporates adaptive rate-limiting and conditional cachi
 # 10. Devices, Progress Syncing & Offline PWA
 
 ### How Device Tracking Works
-- Every client browser generates a persistent, unique device identifier (`deviceId`) stored in `localStorage`.
-- When connecting, the server registers the device name (e.g., *"iPad Pro - Safari"*, *"Pixel 8 - Chrome"*) under **Settings → Devices**.
+- Every client browser or app installation generates a persistent, unique per-install UUID (`deviceId`) stored in `localStorage` (replacing canvas-based fingerprinting for collision-free device identity).
+- When connecting, the server registers the device name (e.g., *"iPad Pro - Safari"*, *"Pixel 8 - Chrome"*) under **Settings → Registered Devices**.
+- **Custom Device Naming**: Click **Rename** on any device in **Settings → Registered Devices** (`PUT /api/v1/device/:deviceId/name`, up to 64 characters) to assign a clear, custom label.
 - Unclaimed devices are automatically bound to the authenticated user.
 
 ### Cross-Device Reading Progress
@@ -919,7 +922,7 @@ In the Metadata Editor:
 - Click the **Add Device Library** card on the **Libraries** root view to select a folder of `.cbz` / `.cbr` files from your phone, tablet, or PC.
 - Selected archives are cached directly in IndexedDB as persistent `Blob`s (**Saved on Device**) with a live background sync progress banner (`#device-library-sync-toast`) and in-place card counters, so the browser never re-prompts for file permissions on subsequent visits.
 - Same-named folders are automatically deduplicated, and when both a server library and a local Device Library are present, the app stays on the **Libraries** root view so both collections remain accessible.
-- Files are parsed entirely client-side using WebAssembly (`jszip` / `node-unrar-js`) with zero server uploading.
+- `.cbz` and `.epub` archives are parsed client-side using lazy on-demand `Blob` streaming via `@zip.js/zip.js` (instead of buffering entire archives into memory), alongside `node-unrar-js` (WebAssembly) for `.cbr` archives, with zero server uploading.
 
 ### The User Pill
 Located in the bottom-left corner of the interface:
@@ -936,6 +939,7 @@ Located in the bottom-left corner of the interface:
 - **Global Search Bar & Field Selector**: Instant search across your library with a field filter selector (**All Fields**, **Title**, **Series**, **Publisher**, or **Character**) enforced across both client and server (`GET /api/v1/search?query=...&field=...`).
 - **Multi-Tier Relevance Ranking**: Search results are automatically ordered by relevance tier (exact match $\rightarrow$ prefix match $\rightarrow$ whole-word match $\rightarrow$ series/title match $\rightarrow$ synopsis/character substring match) before alphabetical tie-breaking.
 - **Status Filters**: Filter by **Unread**, **In Progress**, or **Completed**.
+- **Startup In-Progress Default**: When comics are currently in progress, launching the app on the root library view (`/`) automatically opens in the **In Progress** filter view while preserving explicit filter selections, active smart filters, and deep-link/query-parameter routes.
 - **Publisher Filters**: Filter reading lists or library views by specific publishers.
 - **Sorting Options**: Sort by Alphabetical (A-Z / Z-A), Issue Number, Publication Date, or Date Added to Library.
 

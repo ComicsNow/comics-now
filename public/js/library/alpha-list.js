@@ -97,9 +97,9 @@ export function renderAllComicsAsList() {
   }
 }
 
-export function applyFilterAndRender() {
+export function applyFilterAndRender(options = {}) {
   const updateFilterButtonCounts = state.updateFilterButtonCounts || window.updateFilterButtonCounts;
-  if (typeof updateFilterButtonCounts === 'function') {
+  if (!options.skipCountUpdate && typeof updateFilterButtonCounts === 'function') {
     updateFilterButtonCounts();
   }
 
@@ -148,7 +148,7 @@ export function applyFilterAndRender() {
       if (typeof showFolderView === 'function') {
         showFolderView(state.currentFolderPath, { force: true });
       } else if (typeof showRootFolderList === 'function') {
-        showRootFolderList({ force: true });
+        showRootFolderList({ force: true, skipCountUpdate: true });
       }
       break;
     case 'latest':
@@ -178,7 +178,7 @@ export function applyFilterAndRender() {
       break;
     default:
       if (typeof showRootFolderList === 'function') {
-        showRootFolderList({ force: true, preserveSmartFilter: true });
+        showRootFolderList({ force: true, preserveSmartFilter: true, skipCountUpdate: true });
       }
   }
 }

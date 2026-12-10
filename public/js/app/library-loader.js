@@ -5,6 +5,7 @@ import {
 } from '../globals.js';
 import { isAppOnline, checkServerConnectivity } from '../offline/status.js';
 import { appGlobal, showOfflineLibraryUnavailableMessage } from './bootstrap.js';
+import { applyDefaultStartupFilter } from '../library/navigation.js';
 
 // Loads the library offline-first: cache first, then refresh from server
 export async function loadLibraryOfflineFirst() {
@@ -48,6 +49,9 @@ export async function loadLibraryOfflineFirst() {
       applyDisplayInfoToLibrary(appGlobal.library);
 
       // Show cached data immediately for better UX
+      if (appGlobal._isAppInitializing && typeof applyDefaultStartupFilter === 'function') {
+        applyDefaultStartupFilter();
+      }
       const librarySize = typeof appGlobal.estimateLibrarySize === 'function' ? appGlobal.estimateLibrarySize(appGlobal.library) : 0;
       if (librarySize > 0) {
         if (librarySize > 1000) {
@@ -70,6 +74,10 @@ export async function loadLibraryOfflineFirst() {
         // Merge offline progress data
         if (typeof appGlobal.mergeOfflineStatusesIntoLibrary === 'function') {
           await appGlobal.mergeOfflineStatusesIntoLibrary();
+
+          if (appGlobal._isAppInitializing && typeof applyDefaultStartupFilter === 'function') {
+            applyDefaultStartupFilter();
+          }
 
           // Re-render UI with updated progress data
           if (typeof appGlobal.applyFilterAndRender === 'function') appGlobal.applyFilterAndRender();
@@ -155,45 +163,8 @@ export async function loadLibraryOfflineFirst() {
 
 // Fetches the library from the server and caches it
 export async function fetchLibraryFromServer() {
-  // Try lazy loading first, fallback to full loading
-  const useProgressiveLoading = typeof appGlobal.tryProgressiveLoading === 'function' ? await appGlobal.tryProgressiveLoading() : false;
-
-  if (!useProgressiveLoading) {
-    // Fallback to original full loading
-    if (typeof appGlobal.fetchLibraryFull === 'function') {
-      await appGlobal.fetchLibraryFull();
-    }
-    return;
-  }
-
-  // Cache the library data
-  if (typeof appGlobal.saveLibraryCacheToDB === 'function') {
-    try {
-      await appGlobal.saveLibraryCacheToDB(appGlobal.library);
-    } catch (error) {
-      console.error('Failed to save library cache to DB:', error);
-    }
-  }
-
-  // Progressive loading succeeded - update UI
-  const librarySize = typeof appGlobal.estimateLibrarySize === 'function' ? appGlobal.estimateLibrarySize(appGlobal.library) : 0;
-  if (librarySize > 1000) {
-    // For large libraries, show UI first then rebuild in background
-    if (typeof appGlobal.applyFilterAndRender === 'function') appGlobal.applyFilterAndRender();
-    requestAnimationFrame(() => {
-      if (typeof appGlobal.rebuildLatestComics === 'function') appGlobal.rebuildLatestComics();
-      if (typeof appGlobal.rebuildMangaSmartLists === 'function') appGlobal.rebuildMangaSmartLists();
-      requestAnimationFrame(() => {
-        if (typeof appGlobal.updateFilterButtonCounts === 'function') {
-          appGlobal.updateFilterButtonCounts();
-        }
-      });
-    });
-  } else {
-    // For smaller libraries, rebuild immediately
-    if (typeof appGlobal.rebuildLatestComics === 'function') appGlobal.rebuildLatestComics();
-    if (typeof appGlobal.rebuildMangaSmartLists === 'function') appGlobal.rebuildMangaSmartLists();
-    if (typeof appGlobal.applyFilterAndRender === 'function') appGlobal.applyFilterAndRender();
+  if (typeof appGlobal.fetchLibraryFull === 'function') {
+    await appGlobal.fetchLibraryFull();
   }
 }
 

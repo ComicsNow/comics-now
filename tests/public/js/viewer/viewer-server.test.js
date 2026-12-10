@@ -292,4 +292,29 @@ describe('public/js/viewer/viewer-server.js', () => {
       expect(ctx.state.renderPage).toBeDefined();
     });
   });
+
+  describe('single Image decode in renderPage', () => {
+    it('reuses Image from loadOrGetPageImage without creating a second Image', async () => {
+      let imageCount = 0;
+      ctx.sandbox.Image = function MockImage() {
+        imageCount += 1;
+        const el = document.createElement('img');
+        Object.defineProperty(el, 'complete', { value: true, writable: true, configurable: true });
+        return el;
+      };
+
+      document.body.innerHTML = '<div id="viewer-pages"></div>';
+      ctx.state.viewerPagesDiv = document.getElementById('viewer-pages');
+      ctx.state.getViewerPages = () => ['p1.jpg', 'p2.jpg'];
+      ctx.state.currentPageIndex = 0;
+
+      const ok = await ctx.sandbox.renderPage();
+      expect(ok).toBe(true);
+      // Only 1 Image for current page (+ up to 1 for lookahead preload of p2.jpg), NOT 2 for current page
+      const renderedImg = ctx.state.viewerPagesDiv.querySelector('img.viewer-image');
+      expect(renderedImg).not.toBeNull();
+      expect(ctx.state.preloadedImages.get(renderedImg.src)).toBe(renderedImg);
+      expect(imageCount).toBeLessThanOrEqual(2);
+    });
+  });
 });

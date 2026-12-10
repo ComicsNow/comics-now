@@ -63,27 +63,17 @@ export async function renderPage() {
     if (requestedIndex !== global.currentPageIndex) return false;
 
     if (global.viewerPagesDiv) {
-      const domImg = new Image();
-      domImg.className = 'viewer-image rounded-lg shadow-xl';
-      domImg.src = img.src;
-      domImg.alt = `Page ${requestedIndex + 1}`;
-      
-      await new Promise((resolve) => {
-        if (domImg.complete) resolve();
-        else {
-          domImg.onload = resolve;
-          domImg.onerror = resolve;
-        }
-      });
-
-      if (requestedIndex !== global.currentPageIndex) return false;
+      img.className = 'viewer-image rounded-lg shadow-xl';
+      img.alt = `Page ${requestedIndex + 1}`;
 
       const oldImg = global.viewerPagesDiv.querySelector('img.viewer-image');
-      if (oldImg) oldImg.remove();
-      
-      global.viewerPagesDiv.appendChild(domImg);
-      global.applyOrientationToElement?.(domImg);
-      global.applyViewerFitMode?.(domImg);
+      if (oldImg && oldImg !== img) oldImg.remove();
+
+      if (img.parentNode !== global.viewerPagesDiv) {
+        global.viewerPagesDiv.appendChild(img);
+      }
+      global.applyOrientationToElement?.(img);
+      global.applyViewerFitMode?.(img);
     }
 
     if (isFullscreenActive && global.fullscreenImage) {

@@ -1,4 +1,7 @@
 import { state } from '../../../globals.js';
+import { recordEinkZoom } from '../eink-zoom.js';
+
+const trackEinkZoom = () => (typeof recordEinkZoom === 'function' ? recordEinkZoom : state.GuidedView?.recordEinkZoom)?.();
 
 let active = false;
 let currentZoom = null; // { type: 'panel' | 'bubble', box: [x,y,w,h], index: number }
@@ -104,6 +107,7 @@ export const MangaPanelZoomMode = {
         currentZoom = { type: 'bubble', box: bubbles[bestBubbleIdx], index: bestBubbleIdx };
       }
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 
@@ -117,6 +121,7 @@ export const MangaPanelZoomMode = {
         currentZoom = { type: 'panel', box, index: bestPanelIdx };
       }
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 
@@ -124,6 +129,7 @@ export const MangaPanelZoomMode = {
     if (currentZoom !== null) {
       currentZoom = null;
       state.GuidedView.refreshRender();
+      trackEinkZoom();
       return true;
     }
 

@@ -298,7 +298,7 @@ body.is-offline .comic-context-menu-item.hide-offline {
 /* Guided View: pan/zoom panel-by-panel — fullscreen viewer only.
    Override flex centering so the image can be absolute-positioned and
    transformed from a top-left origin. */
-#fullscreen-viewer.guided-stage {
+#fullscreen-viewer.guided-stage .fullscreen-image-container {
     display: block !important;
     overflow: hidden !important;
 }
@@ -325,8 +325,8 @@ body.is-offline .comic-context-menu-item.hide-offline {
 /* Cinema Pan Stage & Image:
    Override flex centering so the image is absolute-positioned at top-left,
    allowing translate3d(startX -> targetX) to span the exact full width of the spread. */
-#fullscreen-viewer.cinema-stage,
-.fullscreen-viewer.cinema-stage {
+#fullscreen-viewer.cinema-stage .fullscreen-image-container,
+.fullscreen-viewer.cinema-stage .fullscreen-image-container {
     display: block !important;
     overflow: hidden !important;
 }
@@ -505,11 +505,9 @@ body.is-offline .comic-context-menu-item.hide-offline {
     height: 100%;
     background-color: rgba(0,0,0,0.95);
     z-index: 50;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
     /* Safe area insets for devices with notches */
     padding-top: env(safe-area-inset-top);
     padding-right: env(safe-area-inset-right);
@@ -517,15 +515,29 @@ body.is-offline .comic-context-menu-item.hide-offline {
     padding-left: env(safe-area-inset-left);
 }
 
-/* Override flex display when continuous mode is active */
-.fullscreen-viewer:has(#fullscreen-pages-continuous:not(.hidden)),
-.fullscreen-viewer.continuous-active {
+.fullscreen-image-container {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Override flex display inside image container when continuous mode is active */
+.fullscreen-viewer:has(#fullscreen-pages-continuous:not(.hidden)) .fullscreen-image-container,
+.fullscreen-viewer.continuous-active .fullscreen-image-container {
     display: block !important;
+    overflow: hidden !important;
 }
 
 .fullscreen-image {
-    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
-    max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-width: 100%;
+    max-height: 100%;
     object-fit: contain;
     display: block;
     margin: auto;
@@ -535,9 +547,10 @@ body.is-offline .comic-context-menu-item.hide-offline {
 }
 
 .fullscreen-nav {
-    position: fixed;
+    position: absolute;
     top: 0;
-    height: 100vh;
+    bottom: 0;
+    height: 100%;
     width: 10%;
     cursor: pointer;
     z-index: 60;
@@ -559,15 +572,51 @@ body.is-offline .comic-context-menu-item.hide-offline {
 
 /* Extra scroll headroom past the bottom of a zoomed page,
    so the last lines aren't flush against the viewport edge */
-.fullscreen-viewer:not(.fullscreen-fit-mode) {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
+.fullscreen-viewer:not(.fullscreen-fit-mode) .fullscreen-image-container {
+    padding-bottom: 20px;
+}
+
+/* Top-left compact clock - always visible in fullscreen mode */
+.fullscreen-clock {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: env(safe-area-inset-left, 0px);
+    z-index: 80;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background-color: rgba(13, 17, 23, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow: none;
+    opacity: 0.75;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+}
+
+@media (max-width: 340px) {
+    .fullscreen-clock {
+        display: none;
+    }
+
+    .fullscreen-title {
+        left: calc(20px + env(safe-area-inset-left));
+    }
 }
 
 /* Top-right close button - always visible */
 .fullscreen-title {
     position: fixed;
     top: calc(20px + env(safe-area-inset-top));
-    left: calc(20px + env(safe-area-inset-left));
+    left: calc(96px + env(safe-area-inset-left));
     right: calc(80px + env(safe-area-inset-right));
     z-index: 80;
     padding: 8px 16px;
@@ -623,18 +672,29 @@ body.is-offline .comic-context-menu-item.hide-offline {
     transform: scale(0.95);
 }
 
+/* Persistent bottom bar container - dedicated layout row below comic image */
+.fullscreen-bottom-bar {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    background-color: rgba(0, 0, 0, 0.94);
+    z-index: 70;
+    box-sizing: border-box;
+}
+
 /* Bottom info bar with page info and orientation toggle */
 .fullscreen-info-bar {
-    position: fixed;
-    bottom: env(safe-area-inset-bottom);
-    left: 50%;
-    transform: translateX(-50%);
+    position: relative;
     display: grid;
     grid-template-columns: auto auto minmax(0, auto) auto auto auto auto;
     align-items: center;
     justify-items: center;
     column-gap: 0.6rem;
-    width: min(580px, calc(100% - 24px));
+    width: min(580px, 100%);
     padding: 0.25rem 0.85rem;
     border-radius: 9999px;
     background-color: rgba(0, 0, 0, 0.82);
@@ -855,13 +915,16 @@ body.is-offline .comic-context-menu-item.hide-offline {
    never sits over the comic page. */
 .fullscreen-viewer.fullscreen-fit-mode:has(> .fullscreen-controls:not(.hidden)) .fullscreen-image,
 .fullscreen-viewer.fullscreen-fit-mode.has-controls-open .fullscreen-image {
-    max-height: calc(100vh - 110px - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100% - 64px) !important;
 }
 
 @media (max-width: 640px) {
+    .fullscreen-bottom-bar {
+        padding: 4px 6px;
+    }
+
     .fullscreen-info-bar {
-        bottom: env(safe-area-inset-bottom);
-        width: min(460px, calc(100% - 12px));
+        width: min(460px, 100%);
         padding: 0.25rem 0.6rem;
         column-gap: 0.25rem;
         grid-template-columns: auto auto minmax(0, auto) auto auto auto auto;
@@ -1824,7 +1887,7 @@ body.eink-color-mode #fullscreen-image,
 body.eink-color-mode #bubble-magnifier-img,
 body.eink-color-mode #fullscreen-pages-continuous img,
 body.eink-color-mode #viewer-pages-continuous img {
-    filter: contrast(125%) saturate(135%) brightness(102%) !important;
+    filter: contrast(130%) saturate(175%) brightness(103%) !important;
 }
 
 /* E-Ink Physical Refresh Overlay */

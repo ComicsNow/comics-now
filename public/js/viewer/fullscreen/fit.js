@@ -75,21 +75,22 @@ export function updateFullscreenViewerCentering() {
   const image = global.fullscreenImage;
   if (!viewer || !image) return;
 
+  const stage = (typeof document !== 'undefined' && document.getElementById('fullscreen-image-container')) || viewer;
   const imageRect = image.getBoundingClientRect();
-  const viewerRect = viewer.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
 
-  const needsHorizontalCentering = imageRect.width <= viewerRect.width;
-  const needsVerticalCentering = imageRect.height <= viewerRect.height;
+  const needsHorizontalCentering = imageRect.width <= stageRect.width;
+  const needsVerticalCentering = imageRect.height <= stageRect.height;
 
   if (needsHorizontalCentering && needsVerticalCentering) {
-    viewer.style.display = 'flex';
-    viewer.style.alignItems = 'center';
-    viewer.style.justifyContent = 'center';
+    stage.style.display = 'flex';
+    stage.style.alignItems = 'center';
+    stage.style.justifyContent = 'center';
     image.style.margin = 'auto';
   } else {
-    viewer.style.display = 'block';
-    viewer.style.alignItems = '';
-    viewer.style.justifyContent = '';
+    stage.style.display = 'block';
+    stage.style.alignItems = '';
+    stage.style.justifyContent = '';
     image.style.marginLeft = needsHorizontalCentering ? 'auto' : '0';
     image.style.marginRight = needsHorizontalCentering ? 'auto' : '0';
     image.style.marginTop = needsVerticalCentering ? 'auto' : '0';
@@ -116,9 +117,9 @@ export function applyFullscreenFitMode() {
 
   if (global.isFitToHeight) {
     image.style.width = 'auto';
-    image.style.height = '100vh';
+    image.style.height = '100%';
     image.style.maxWidth = '100%';
-    image.style.maxHeight = '100vh';
+    image.style.maxHeight = '100%';
   } else {
     image.style.width = '100%';
     image.style.height = 'auto';

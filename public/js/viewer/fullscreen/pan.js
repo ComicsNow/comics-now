@@ -63,11 +63,12 @@ export function animateFullscreenPan() {
   const proposedScrollLeft = fullscreenPanScrollLeft - deltaX;
   const proposedScrollTop = fullscreenPanScrollTop - deltaY;
 
-  const maxScrollLeft = viewer.scrollWidth - viewer.clientWidth;
-  const maxScrollTop = viewer.scrollHeight - viewer.clientHeight;
+  const stage = (typeof document !== 'undefined' && document.getElementById('fullscreen-image-container')) || viewer;
+  const maxScrollLeft = stage.scrollWidth - stage.clientWidth;
+  const maxScrollTop = stage.scrollHeight - stage.clientHeight;
 
-  viewer.scrollLeft = clamp(proposedScrollLeft, 0, Math.max(maxScrollLeft, 0));
-  viewer.scrollTop = clamp(proposedScrollTop, 0, Math.max(maxScrollTop, 0));
+  stage.scrollLeft = clamp(proposedScrollLeft, 0, Math.max(maxScrollLeft, 0));
+  stage.scrollTop = clamp(proposedScrollTop, 0, Math.max(maxScrollTop, 0));
 
   fullscreenPanRAF = requestAnimationFrame(animateFullscreenPan);
 }
@@ -84,8 +85,9 @@ export function beginFullscreenPan(pointerId, pointerType, clientX, clientY) {
   fullscreenPanStartY = clientY;
   fullscreenPanCurrentX = clientX;
   fullscreenPanCurrentY = clientY;
-  fullscreenPanScrollLeft = viewer.scrollLeft;
-  fullscreenPanScrollTop = viewer.scrollTop;
+  const stage = (typeof document !== 'undefined' && document.getElementById('fullscreen-image-container')) || viewer;
+  fullscreenPanScrollLeft = stage.scrollLeft;
+  fullscreenPanScrollTop = stage.scrollTop;
 
   if (viewer && typeof viewer.setPointerCapture === 'function') {
     try {
