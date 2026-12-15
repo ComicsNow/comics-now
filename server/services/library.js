@@ -19,7 +19,7 @@ async function buildLibrary(userId = 'default-user') {
   // Get all comics and their per-user progress/status
   // Optimization: Fetch comics and user progress in a single query
   const rows = await dbAll(
-    `SELECT c.*, ucs.lastReadPage as userLastReadPage, ucs.totalPages as userTotalPages
+    `SELECT c.*, ucs.lastReadPage as userLastReadPage, ucs.totalPages as userTotalPages, ucs.updatedAt as userProgressUpdatedAt
      FROM comics c
      LEFT JOIN user_comic_status ucs ON c.id = ucs.comicId AND ucs.userId = ?`,
     [userId]
@@ -134,6 +134,7 @@ async function buildLibrary(userId = 'default-user') {
       path: redactedPath,
       thumbnailPath: r.thumbnailPath || null,
       progress,
+      lastReadAt: r.userProgressUpdatedAt ?? null,
       updatedAt: r.updatedAt || null,
       convertedAt: r.convertedAt || null,
       metadata,

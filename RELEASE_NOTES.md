@@ -1,9 +1,6 @@
-# Comics Now v5.4.1
+# Comics Now v5.5.0
 
-This patch release resolves transitive dependency security advisories in `css-what` without changing application behavior.
+This release adds configurable sorting for the **In Progress** library view.
 
-## 🔒 Security Fixes
-- **css-what Dependency Override**: Added an npm override forcing `css-what >= 8.1.0` (resolved at `8.1.0` via `cheerio` / `css-select` / `cheerio-select`) and regenerated `package-lock.json` to patch Dependabot alerts #62, #63, and #64.
-
-## 🧪 Verification
-- **Jest Test Suite**: All 249 test suites (1,887 tests) passed.
+## ✨ New Features
+- **In Progress Sorting**: Comics in the **In Progress** view are now sorted by **Last Read** (most recently read first) by default, with an optional **Alphabetical** sort toggle persisted in the library view.

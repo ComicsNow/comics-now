@@ -57,6 +57,20 @@ export function createNavigationActions(store) {
         } catch {}
       }
       store.bus.emit('navigation:sortChanged', { order });
+    },
+
+    /**
+     * Update In Progress sort order ('last-read' | 'alphabetical').
+     */
+    setInProgressSortOrder(order) {
+      const normalized = order === 'alphabetical' ? 'alphabetical' : 'last-read';
+      store.set('inProgressSortOrder', normalized, 'navigation.setInProgressSortOrder');
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem('in_progress_sort_order', normalized);
+        } catch {}
+      }
+      store.bus.emit('navigation:inProgressSortChanged', { order: normalized });
     }
   };
 }

@@ -22,6 +22,7 @@ import { renderAlphaFilter } from '../alpha-list.js';
 import { syncSmartFilterButtons, mountSmartFilterHostInto } from '../smart-filters.js';
 import { createComicCard } from './comics/card-builder.js';
 import { createContinuityGapCard } from './comics/gap-card.js';
+import { sortInProgressComics } from './in-progress-sort.js';
 
 const actionsRef = (typeof actions !== 'undefined' && actions?.navigation) ? actions : (typeof globalThis !== 'undefined' ? globalThis.__COMICS_STORE__?.actions : null);
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
@@ -187,7 +188,11 @@ export function renderComicCards(comicsToRender, viewType, targetContainer) {
     return;
   }
 
-  comicsToRender.forEach((comic) => {
+  const sortedComics = (state.activeFilter === 'in-progress' && viewType !== 'search')
+    ? sortInProgressComics(comicsToRender)
+    : comicsToRender;
+
+  sortedComics.forEach((comic) => {
     if (comic.isGap) {
       const gapCard = createContinuityGapCard(comic);
       container.appendChild(gapCard);

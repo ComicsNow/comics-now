@@ -55,7 +55,7 @@ module.exports = function attachCatalogRoutes(router, deps) {
       const searchPattern = `%${q}%`;
       const allowedFormats = typeof getAllowedFormats === 'function' ? getAllowedFormats() : 'cbz';
       const rawRows = await dbAll(
-        `SELECT c.*, ucs.lastReadPage as userLastReadPage, ucs.totalPages as userTotalPages
+        `SELECT c.*, ucs.lastReadPage as userLastReadPage, ucs.totalPages as userTotalPages, ucs.updatedAt as userProgressUpdatedAt
          FROM comics c
          LEFT JOIN user_comic_status ucs ON c.id = ucs.comicId AND ucs.userId = ?
          WHERE (c.name LIKE ? OR c.series LIKE ? OR c.publisher LIKE ? OR c.metadata LIKE ?)`,
@@ -143,6 +143,7 @@ module.exports = function attachCatalogRoutes(router, deps) {
             lastReadPage: r.userLastReadPage !== null ? r.userLastReadPage : (r.lastReadPage || 0),
             totalPages: r.userTotalPages !== null ? r.userTotalPages : (r.totalPages || 0)
           },
+          lastReadAt: r.userProgressUpdatedAt ?? null,
           metadata: meta,
           series: r.series,
           publisher: r.publisher,
