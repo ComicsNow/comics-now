@@ -2242,6 +2242,16 @@
               <span class="count-badge" id="read-count">0</span>
             </button>
           </div>
+          <div id="in-progress-sort-container" class="hidden flex items-center justify-center gap-2 mt-1">
+            <label for="in-progress-sort-select" class="text-xs sm:text-sm text-gray-400 font-medium flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>
+              Sort In Progress:
+            </label>
+            <select id="in-progress-sort-select" class="bg-gray-800 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 focus:outline-hidden focus:border-purple-500 transition-colors cursor-pointer">
+              <option value="last-read">Last Read (Newest first)</option>
+              <option value="alphabetical">Alphabetical (A-Z)</option>
+            </select>
+          </div>
         </div>
       </div>
       <div class="smart-filter-mount"></div>

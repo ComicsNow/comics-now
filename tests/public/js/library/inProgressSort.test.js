@@ -1,0 +1,303 @@
+/**
+ * @jest-environment jsdom
+ */
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function loadEsmAsCommonJs(relPath) {
+  const fullPath = path.resolve(__dirname, '../../../..', relPath);
+  let content = fs.readFileSync(fullPath, 'utf8');
+  return content
+    .replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"];?/g, '')
+    .replace(/export\s+class\s+([a-zA-Z0-9_$]+)/g, 'globalThis.$1 = class $1')
+    .replace(/export\s+function\s+([a-zA-Z0-9_$]+)/g, 'globalThis.$1 = function $1')
+    .replace(/export\s+async\s+function\s+([a-zA-Z0-9_$]+)/g, 'globalThis.$1 = async function $1')
+    .replace(/export\s+const\s+([a-zA-Z0-9_$]+)\s*=/g, 'globalThis.$1 =')
+    .replace(/export\s+let\s+([a-zA-Z0-9_$]+)\s*=/g, 'globalThis.$1 =')
+    .replace(/export\s+\{[\s\S]*?\};?/g, '')
+    .replace(/export\s+default\s+[\s\S]*?;?/g, '');
+}
+
+function createSandbox(initialOverrides = {}) {
+  const localStorageStore = {};
+  const sandbox = {
+    window,
+    document,
+    navigator: window.navigator,
+    location: window.location,
+    console: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
+    localStorage: {
+      getItem: jest.fn((k) => (k in localStorageStore ? localStorageStore[k] : null)),
+      setItem: jest.fn((k, v) => { localStorageStore[k] = String(v); }),
+      removeItem: jest.fn((k) => { delete localStorageStore[k]; })
+    },
+    requestAnimationFrame: (cb) => cb(),
+    setTimeout,
+    clearTimeout,
+    URL,
+    localStorageStore
+  };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+
+  const storeFiles = [
+    'public/js/store/bus.js',
+    'public/js/store/audit-trail.js',
+    'public/js/store/actions/viewer.js',
+    'public/js/store/actions/navigation.js',
+    'public/js/store/store.js',
+    'public/js/store/proxy.js',
+    'public/js/store/global.js'
+  ];
+  for (const f of storeFiles) {
+    new vm.Script(loadEsmAsCommonJs(f)).runInContext(sandbox);
+  }
+
+  const initCode = `
+    const store = new ComicsStore(${JSON.stringify({
+      activeFilter: 'in-progress',
+      activeSmartFilter: null,
+      activeAlphaFilter: 'All',
+      inProgressSortOrder: 'last-read',
+      currentView: 'comics',
+      library: {},
+      ...initialOverrides
+    })});
+    const state = createStateProxy(store);
+    const actions = store.actions;
+    globalThis.store = store;
+    globalThis.state = state;
+    globalThis.actions = actions;
+    globalThis.__COMICS_STORE__ = store;
+  `;
+  new vm.Script(initCode).runInContext(sandbox);
+
+  return sandbox;
+}
+
+describe('In Progress Sorting', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div id="filters-container">
+        <div id="filter-buttons">
+          <button class="filter-btn" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="in-progress">In Progress</button>
+        </div>
+        <div id="in-progress-sort-container" class="hidden">
+          <select id="in-progress-sort-select">
+            <option value="last-read">Last Read (Newest first)</option>
+            <option value="alphabetical">Alphabetical (A-Z)</option>
+          </select>
+        </div>
+      </div>
+      <div id="comic-list-container"></div>
+    `;
+  });
+
+  test('sortInProgressComics sorts by lastReadAt descending (most recent first) by default', () => {
+    const sandbox = createSandbox();
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+
+    const comics = [
+      { id: 'c1', name: 'Alpha #1', lastReadAt: 1000 },
+      { id: 'c2', name: 'Zeta #1', lastReadAt: 3000 },
+      { id: 'c3', name: 'Beta #1', lastReadAt: 2000 }
+    ];
+
+    const sorted = sandbox.sortInProgressComics(comics);
+    expect(sorted.map((c) => c.id)).toEqual(['c2', 'c3', 'c1']);
+    // Does not mutate input
+    expect(comics.map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
+  });
+
+  test('sortInProgressComics tie-breaks equal or missing timestamps alphabetically', () => {
+    const sandbox = createSandbox();
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+
+    const comics = [
+      { id: 'c1', name: 'Zebra #10', lastReadAt: null },
+      { id: 'c2', name: 'Zebra #2', lastReadAt: 0 },
+      { id: 'c3', name: 'Alpha #1', lastReadAt: 5000 },
+      { id: 'c4', name: 'Beta #1' }
+    ];
+
+    const sorted = sandbox.sortInProgressComics(comics, 'last-read');
+    expect(sorted.map((c) => c.id)).toEqual(['c3', 'c4', 'c2', 'c1']);
+  });
+
+  test('sortInProgressComics sorts alphabetically when order is "alphabetical"', () => {
+    const sandbox = createSandbox({ inProgressSortOrder: 'alphabetical' });
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+
+    const comics = [
+      { id: 'c1', name: 'Zeta #1', lastReadAt: 9000 },
+      { id: 'c2', name: 'Alpha #10', lastReadAt: 1000 },
+      { id: 'c3', name: 'Alpha #2', lastReadAt: 5000 }
+    ];
+
+    const sorted = sandbox.sortInProgressComics(comics);
+    expect(sorted.map((c) => c.id)).toEqual(['c3', 'c2', 'c1']);
+  });
+
+  test('navigation action setInProgressSortOrder updates store and persists to localStorage', () => {
+    const sandbox = createSandbox();
+    expect(typeof sandbox.actions.navigation.setInProgressSortOrder).toBe('function');
+
+    sandbox.actions.navigation.setInProgressSortOrder('alphabetical');
+    expect(sandbox.state.inProgressSortOrder).toBe('alphabetical');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'alphabetical');
+
+    sandbox.actions.navigation.setInProgressSortOrder('last-read');
+    expect(sandbox.state.inProgressSortOrder).toBe('last-read');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'last-read');
+  });
+
+  test('initInProgressSortControls restores preference, syncs visibility, and re-renders on change', () => {
+    const sandbox = createSandbox({ activeFilter: 'in-progress' });
+    sandbox.localStorageStore.in_progress_sort_order = 'alphabetical';
+    sandbox.state.applyFilterAndRender = jest.fn();
+
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+    sandbox.initInProgressSortControls();
+
+    const container = document.getElementById('in-progress-sort-container');
+    const select = document.getElementById('in-progress-sort-select');
+    expect(container.classList.contains('hidden')).toBe(false);
+    expect(select.value).toBe('alphabetical');
+    expect(sandbox.state.inProgressSortOrder).toBe('alphabetical');
+
+    select.value = 'last-read';
+    select.dispatchEvent(new Event('change'));
+    expect(sandbox.state.inProgressSortOrder).toBe('last-read');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'last-read');
+    expect(sandbox.state.applyFilterAndRender).toHaveBeenCalledWith({ skipCountUpdate: true });
+
+    sandbox.syncInProgressSortControls('all');
+    expect(container.classList.contains('hidden')).toBe(true);
+  });
+
+  test('renderComicCards applies in-progress sort when activeFilter is "in-progress" and not search', () => {
+    const sandbox = createSandbox({ activeFilter: 'in-progress', inProgressSortOrder: 'last-read' });
+    sandbox.clearElement = (el) => { el.innerHTML = ''; };
+    sandbox.render = (el, content) => { el.innerHTML = String(content); };
+    sandbox.html = (strings, ...vals) => strings.reduce((a, s, i) => a + s + (vals[i] ?? ''), '');
+    sandbox.showView = jest.fn();
+    sandbox.createEmptyMessage = (m) => m;
+    sandbox.createLoadingMessage = (m) => m;
+    sandbox.getRelativePath = () => '/';
+    sandbox.comicListDiv = document.createElement('div');
+    sandbox.comicAlphaFilter = document.createElement('div');
+    sandbox.comicListTitleH2 = document.createElement('h2');
+    sandbox.smartListContainer = document.createElement('div');
+    sandbox.getComicStatus = () => 'in-progress';
+    sandbox.updateFilterButtonCounts = jest.fn();
+    sandbox.updateBreadcrumb = jest.fn();
+    sandbox.Data = {};
+    sandbox.SmartLists = {};
+    sandbox.renderAlphaFilter = jest.fn();
+    sandbox.syncSmartFilterButtons = jest.fn();
+    sandbox.mountSmartFilterHostInto = jest.fn();
+    sandbox.createComicCard = (comic) => {
+      const div = document.createElement('div');
+      div.dataset.comicId = comic.id;
+      return div;
+    };
+    sandbox.createContinuityGapCard = () => document.createElement('div');
+
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/comics.js')).runInContext(sandbox);
+
+    const comics = [
+      { id: 'c1', name: 'Alpha #1', lastReadAt: 100 },
+      { id: 'c2', name: 'Zeta #1', lastReadAt: 500 },
+      { id: 'c3', name: 'Beta #1', lastReadAt: 300 }
+    ];
+
+    sandbox.renderComicCards(comics);
+    const renderedIds = Array.from(document.getElementById('comic-list-container').children).map(
+      (el) => el.dataset.comicId
+    );
+    expect(renderedIds).toEqual(['c2', 'c3', 'c1']);
+
+    sandbox.state.inProgressSortOrder = 'alphabetical';
+    sandbox.renderComicCards(comics);
+    const alphaIds = Array.from(document.getElementById('comic-list-container').children).map(
+      (el) => el.dataset.comicId
+    );
+    expect(alphaIds).toEqual(['c1', 'c3', 'c2']);
+  });
+
+  test('updateLocalProgressAndCounts stamps lastReadAt on the updated comic', () => {
+    const sandbox = createSandbox({
+      library: {
+        '/comics': {
+          publishers: {
+            DC: {
+              series: {
+                Batman: [
+                  { id: 'c1', name: 'Batman #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
+                ]
+              }
+            }
+          }
+        }
+      }
+    });
+    sandbox.debugLog = jest.fn();
+    sandbox.state.getComicStatus = (c) => (c.progress.lastReadPage > 0 ? 'in-progress' : 'unread');
+
+    new vm.Script(loadEsmAsCommonJs('public/js/sync/library-counts.js')).runInContext(sandbox);
+
+    const before = Date.now();
+    sandbox.updateLocalProgressAndCounts('c1', 5);
+    const comic = sandbox.state.library['/comics'].publishers.DC.series.Batman[0];
+    expect(comic.progress.lastReadPage).toBe(5);
+    expect(typeof comic.lastReadAt).toBe('number');
+    expect(comic.lastReadAt).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe('Server buildLibrary lastReadAt integration', () => {
+  test('buildLibrary includes lastReadAt from user_comic_status.updatedAt', async () => {
+    jest.resetModules();
+    jest.doMock('../../../../server/db', () => ({
+      dbGet: jest.fn().mockResolvedValue({ role: 'user' }),
+      dbAll: jest.fn()
+        .mockResolvedValueOnce([
+          {
+            id: 'c1',
+            name: 'Batman #1.cbz',
+            path: '/comics/DC/Batman/Batman #1.cbz',
+            publisher: 'DC',
+            series: 'Batman',
+            metadata: '{}',
+            userLastReadPage: 4,
+            userTotalPages: 20,
+            userProgressUpdatedAt: 1700000123456
+          }
+        ])
+        .mockResolvedValueOnce([]),
+      getReadingPrefMaps: jest.fn().mockResolvedValue({}),
+      resolveReadingModes: jest.fn().mockReturnValue({ mangaMode: false, continuousMode: false }),
+      checkComicAccess: jest.fn().mockResolvedValue(true)
+    }));
+    jest.doMock('../../../../server/config', () => ({
+      getComicsDirectories: jest.fn().mockReturnValue(['/comics']),
+      getLibraries: jest.fn().mockReturnValue([{ path: '/comics', hierarchyMode: 'metadata' }]),
+      getConfig: jest.fn().mockReturnValue({}),
+      getLibraryIdFromPath: jest.fn().mockReturnValue('lib1'),
+      getAllowedFormats: jest.fn().mockReturnValue('cbz')
+    }));
+    jest.doMock('../../../../server/services/library-logos', () => ({ resolveLogo: jest.fn().mockResolvedValue({ logoFile: null, logoNeedsBackground: false }) }));
+    jest.doMock('../../../../server/services/library-pages', () => ({ extractPageBuffer: jest.fn(), getComicPages: jest.fn() }));
+    jest.doMock('../../../../server/services/library-metadata', () => ({ generateVirtualMetadata: jest.fn() }));
+    jest.doMock('../../../../server/services/library-scan', () => ({ scanLibrary: jest.fn(), scheduleNextScan: jest.fn(), isScanning: jest.fn() }));
+
+    const { buildLibrary } = require('../../../../server/services/library');
+    const lib = await buildLibrary('user-1');
+    const comic = lib.lib1.publishers.DC.series.Batman[0];
+    expect(comic.lastReadAt).toBe(1700000123456);
+  });
+});

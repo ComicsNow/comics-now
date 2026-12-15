@@ -1,5 +1,6 @@
 import { state, global as canonicalGlobal, actions, getRelativePath } from '../globals.js';
 import { getLibraryStatusCounts } from './status.js';
+import { syncInProgressSortControls } from './render/in-progress-sort.js';
 
 const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -96,6 +97,9 @@ export function syncStatusFilterButtons(filter = 'all') {
       btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
     }
   });
+  if (typeof syncInProgressSortControls === 'function') {
+    syncInProgressSortControls(filter);
+  }
 }
 
 /**

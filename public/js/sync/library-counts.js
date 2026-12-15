@@ -44,6 +44,7 @@ export function updateLocalProgressAndCounts(comicId, page) {
     }
 
     comic.progress.lastReadPage = page;
+    comic.lastReadAt = Date.now();
 
     if (typeof getComicStatusFn === 'function') {
       newStatus = getComicStatusFn(comic);

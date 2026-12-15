@@ -21,6 +21,7 @@ export const MIGRATED_STORE_PROPS = new Set([
   'currentRootFolder',
   'currentFolderPath',
   'seriesSortOrder',
+  'inProgressSortOrder',
   'activeFilter',
   'activeSmartFilter',
   'activeAlphaFilter'
