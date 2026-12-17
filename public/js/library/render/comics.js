@@ -193,7 +193,7 @@ export function renderComicCards(comicsToRender, viewType, targetContainer) {
   const preserveLatestOrder = state.currentView === 'latest'
     && state.activeFilter !== 'in-progress'
     && !state._latestSortExplicit;
-  const sortedComics = (viewType !== 'search' && !preserveLatestOrder)
+  const sortedComics = (viewType !== 'search' && !preserveLatestOrder && typeof sortComicsByOrder === 'function')
     ? sortComicsByOrder(comicsToRender, state.seriesSortOrder || 'last-read')
     : comicsToRender;
 
