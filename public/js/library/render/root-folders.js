@@ -27,6 +27,7 @@ import { syncSmartFilterButtons, mountSmartFilterHostInto, hideSmartFilterHost }
 import { showPublisherList } from './publishers.js';
 import { renderPublisherStoryArcs } from './story-arcs.js';
 import { renderPublisherReadingLists } from './reading-lists.js';
+import { hideSortControls } from './series-sort.js';
 
 const actionsRef = (typeof actions !== 'undefined' && actions?.navigation) ? actions : (typeof globalThis !== 'undefined' ? globalThis.__COMICS_STORE__?.actions : null);
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
@@ -151,6 +152,7 @@ export function showRootFolderList(options = {}) {
 
   showView(rootFolderListDiv);
   mountSmartFilterHostInto(rootFolderListDiv);
+  if (typeof hideSortControls === 'function') hideSortControls();
 
   const existingStoryArcFilter = document.getElementById('story-arcs-status-filter');
   if (existingStoryArcFilter && state.activeSmartFilter !== 'story-arc') existingStoryArcFilter.remove();

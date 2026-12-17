@@ -23,9 +23,6 @@ export function initializeLibraryUIControls() {
   if (typeof global.initSeriesSortControls === 'function') {
     global.initSeriesSortControls();
   }
-  if (typeof global.initInProgressSortControls === 'function') {
-    global.initInProgressSortControls();
-  }
 
   initSmartScopeControls();
   initSearchControls();

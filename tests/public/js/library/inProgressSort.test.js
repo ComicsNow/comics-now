@@ -60,6 +60,7 @@ function createSandbox(initialOverrides = {}) {
       activeFilter: 'in-progress',
       activeSmartFilter: null,
       activeAlphaFilter: 'All',
+      seriesSortOrder: 'last-read',
       inProgressSortOrder: 'last-read',
       currentView: 'comics',
       library: {},
@@ -85,11 +86,15 @@ describe('In Progress Sorting', () => {
           <button class="filter-btn" data-filter="all">All</button>
           <button class="filter-btn" data-filter="in-progress">In Progress</button>
         </div>
-        <div id="in-progress-sort-container" class="hidden">
-          <select id="in-progress-sort-select">
-            <option value="last-read">Last Read (Newest first)</option>
-            <option value="alphabetical">Alphabetical (A-Z)</option>
-          </select>
+        <div class="sort-mount">
+          <div id="series-sort-container">
+            <select id="series-sort-select">
+              <option value="last-read" selected>Last Read (Newest first)</option>
+              <option value="name">Name (A-Z)</option>
+              <option value="date-asc">Published Date (Oldest first)</option>
+              <option value="date-desc">Published Date (Newest first)</option>
+            </select>
+          </div>
         </div>
       </div>
       <div id="comic-list-container"></div>
@@ -127,8 +132,9 @@ describe('In Progress Sorting', () => {
     expect(sorted.map((c) => c.id)).toEqual(['c3', 'c4', 'c2', 'c1']);
   });
 
-  test('sortInProgressComics sorts alphabetically when order is "alphabetical"', () => {
-    const sandbox = createSandbox({ inProgressSortOrder: 'alphabetical' });
+  test('sortComicsByOrder / sortInProgressComics sorts alphabetically when order is "name" or "alphabetical"', () => {
+    const sandbox = createSandbox({ seriesSortOrder: 'name' });
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/series-sort.js')).runInContext(sandbox);
     new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
 
     const comics = [
@@ -137,45 +143,40 @@ describe('In Progress Sorting', () => {
       { id: 'c3', name: 'Alpha #2', lastReadAt: 5000 }
     ];
 
-    const sorted = sandbox.sortInProgressComics(comics);
+    const sorted = sandbox.sortComicsByOrder(comics);
     expect(sorted.map((c) => c.id)).toEqual(['c3', 'c2', 'c1']);
+    expect(sandbox.sortInProgressComics(comics, 'alphabetical').map((c) => c.id)).toEqual(['c3', 'c2', 'c1']);
   });
 
-  test('navigation action setInProgressSortOrder updates store and persists to localStorage', () => {
+  test('navigation action setInProgressSortOrder bridges to unified seriesSortOrder and persists to localStorage', () => {
     const sandbox = createSandbox();
     expect(typeof sandbox.actions.navigation.setInProgressSortOrder).toBe('function');
 
     sandbox.actions.navigation.setInProgressSortOrder('alphabetical');
-    expect(sandbox.state.inProgressSortOrder).toBe('alphabetical');
-    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'alphabetical');
+    expect(sandbox.state.seriesSortOrder).toBe('name');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('seriesSortOrder', 'name');
 
     sandbox.actions.navigation.setInProgressSortOrder('last-read');
-    expect(sandbox.state.inProgressSortOrder).toBe('last-read');
-    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'last-read');
+    expect(sandbox.state.seriesSortOrder).toBe('last-read');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('seriesSortOrder', 'last-read');
   });
 
-  test('initInProgressSortControls restores preference, syncs visibility, and re-renders on change', () => {
-    const sandbox = createSandbox({ activeFilter: 'in-progress' });
-    sandbox.localStorageStore.in_progress_sort_order = 'alphabetical';
+  test('initSeriesSortControls defaults to last-read and re-renders non-series views on change', () => {
+    const sandbox = createSandbox({ activeFilter: 'in-progress', currentView: 'comics' });
     sandbox.state.applyFilterAndRender = jest.fn();
 
-    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
-    sandbox.initInProgressSortControls();
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/series-sort.js')).runInContext(sandbox);
+    sandbox.initSeriesSortControls();
 
-    const container = document.getElementById('in-progress-sort-container');
-    const select = document.getElementById('in-progress-sort-select');
-    expect(container.classList.contains('hidden')).toBe(false);
-    expect(select.value).toBe('alphabetical');
-    expect(sandbox.state.inProgressSortOrder).toBe('alphabetical');
+    const select = document.getElementById('series-sort-select');
+    expect(select.value).toBe('last-read');
+    expect(sandbox.state.seriesSortOrder).toBe('last-read');
 
-    select.value = 'last-read';
+    select.value = 'name';
     select.dispatchEvent(new Event('change'));
-    expect(sandbox.state.inProgressSortOrder).toBe('last-read');
-    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('in_progress_sort_order', 'last-read');
+    expect(sandbox.state.seriesSortOrder).toBe('name');
+    expect(sandbox.localStorage.setItem).toHaveBeenCalledWith('publisher_series_sort', 'name');
     expect(sandbox.state.applyFilterAndRender).toHaveBeenCalledWith({ skipCountUpdate: true });
-
-    sandbox.syncInProgressSortControls('all');
-    expect(container.classList.contains('hidden')).toBe(true);
   });
 
   test('renderComicCards applies in-progress sort when activeFilter is "in-progress" and not search', () => {
@@ -222,7 +223,7 @@ describe('In Progress Sorting', () => {
     );
     expect(renderedIds).toEqual(['c2', 'c3', 'c1']);
 
-    sandbox.state.inProgressSortOrder = 'alphabetical';
+    sandbox.state.seriesSortOrder = 'name';
     sandbox.renderComicCards(comics);
     const alphaIds = Array.from(document.getElementById('comic-list-container').children).map(
       (el) => el.dataset.comicId

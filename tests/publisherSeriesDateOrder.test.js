@@ -112,12 +112,15 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
         <h2 id="series-title">Marvel</h2>
         <div class="smart-filter-mount"></div>
         <div id="series-alpha-filter"></div>
-        <div id="series-sort-container">
-          <select id="series-sort-select">
-            <option value="name">Name (A-Z)</option>
-            <option value="date-asc">Published Date (Oldest first)</option>
-            <option value="date-desc">Published Date (Newest first)</option>
-          </select>
+        <div class="sort-mount">
+          <div id="series-sort-container">
+            <select id="series-sort-select">
+              <option value="last-read" selected>Last Read (Newest first)</option>
+              <option value="name">Name (A-Z)</option>
+              <option value="date-asc">Published Date (Oldest first)</option>
+              <option value="date-desc">Published Date (Newest first)</option>
+            </select>
+          </div>
         </div>
         <div id="series-list-container"></div>
       </div>
@@ -125,6 +128,7 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
 
     env = createModuleSandbox();
     env.loadFile('../public/js/library/render/series-sort.js');
+    env.loadFile('../public/js/library/render/in-progress-sort.js');
     env.loadFile('../public/js/library/render/series/banner.js');
     env.loadFile('../public/js/library/render/series/card.js');
     env.loadFile('../public/js/library/render/series.js');
@@ -350,13 +354,27 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
       expect(env.state.seriesSortOrder).toBe('date-asc');
     });
 
-    test('defaults to name (A-Z) if no per-publisher preference exists', () => {
+    test('defaults to last-read if no per-publisher preference exists', () => {
       env.state.currentPublisher = 'DC Comics';
       env.sandbox.initSeriesSortControls();
 
       const select = document.getElementById('series-sort-select');
-      expect(select.value).toBe('name');
-      expect(env.state.seriesSortOrder).toBe('name');
+      expect(select.value).toBe('last-read');
+      expect(env.state.seriesSortOrder).toBe('last-read');
+    });
+
+    test('renderSeriesCards sorts by lastReadAt descending when seriesSortOrder is last-read', () => {
+      const seriesData = {
+        'Alpha Series': [{ name: 'Alpha #1', lastReadAt: 1000 }],
+        'Zeta Series': [{ name: 'Zeta #1', lastReadAt: 5000 }],
+        'Beta Series': [{ name: 'Beta #1', lastReadAt: 0 }]
+      };
+
+      env.state.seriesSortOrder = 'last-read';
+      env.sandbox.renderSeriesCards(seriesData);
+
+      const titles = Array.from(document.querySelectorAll('.series-card h3')).map(el => el.textContent.trim());
+      expect(titles).toEqual(['Zeta Series', 'Alpha Series', 'Beta Series']);
     });
 
     test('changing series sort select updates state, per-publisher localStorage, and re-renders', () => {

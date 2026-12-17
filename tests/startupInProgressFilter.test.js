@@ -59,6 +59,7 @@ function createStoreAndSandbox() {
       activeFilter: 'all',
       activeSmartFilter: null,
       activeAlphaFilter: 'All',
+      seriesSortOrder: 'last-read',
       currentView: 'root',
       currentRootFolder: null,
       currentPublisher: null,
@@ -83,7 +84,8 @@ function createStoreAndSandbox() {
   // Load dom-utils (for getRelativePath, escapeHtml, etc.), calculator, navigation
   new vm.Script(loadEsmAsCommonJs('../public/js/core/dom-utils.js')).runInContext(sandbox);
   new vm.Script(loadEsmAsCommonJs('../public/js/library/status/calculator.js')).runInContext(sandbox);
-  new vm.Script(loadEsmAsCommonJs('../public/js/library/navigation.js')).runInContext(sandbox);
+  new vm.Script(loadEsmAsCommonJs('../public/js/library/render/series-sort.js').replace(/\bconst actionsRef\b/g, 'var actionsRef')).runInContext(sandbox);
+  new vm.Script(loadEsmAsCommonJs('../public/js/library/navigation.js').replace(/\bconst actionsRef\b/g, 'var actionsRef')).runInContext(sandbox);
 
   return sandbox;
 }
@@ -96,6 +98,10 @@ function renderFilterButtonsDom() {
       <button class="filter-btn pill-button bg-gray-700 hover:bg-gray-600 text-white" data-filter="in-progress">In Progress</button>
       <button class="filter-btn pill-button bg-gray-700 hover:bg-gray-600 text-white" data-filter="read">Read</button>
     </div>
+    <select id="series-sort-select">
+      <option value="last-read" selected>Last Read (Newest first)</option>
+      <option value="name">Name (A-Z)</option>
+    </select>
     <div id="root-folder-list-container"></div>
   `;
 }
@@ -131,6 +137,8 @@ describe('Startup In-Progress Filter', () => {
     expect(applied).toBe(true);
     expect(sandbox.store.get('activeFilter')).toBe('in-progress');
     expect(sandbox.state.activeFilter).toBe('in-progress');
+    expect(sandbox.store.get('seriesSortOrder')).toBe('last-read');
+    expect(document.getElementById('series-sort-select').value).toBe('last-read');
 
     const inProgressBtn = document.querySelector('.filter-btn[data-filter="in-progress"]');
     const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
@@ -216,6 +224,18 @@ describe('Startup In-Progress Filter', () => {
     const appliedAfterAll = sandbox.applyDefaultStartupFilter();
     expect(appliedAfterAll).toBe(false);
     expect(sandbox.store.get('activeFilter')).toBe('all');
+  });
+
+  test('clicking In Progress filter resets seriesSortOrder and #series-sort-select to last-read', () => {
+    sandbox.actions.navigation.setSeriesSortOrder('name');
+    document.getElementById('series-sort-select').value = 'name';
+
+    const inProgressBtn = document.querySelector('.filter-btn[data-filter="in-progress"]');
+    sandbox.handleFilterClick({ target: inProgressBtn });
+
+    expect(sandbox.store.get('activeFilter')).toBe('in-progress');
+    expect(sandbox.store.get('seriesSortOrder')).toBe('last-read');
+    expect(document.getElementById('series-sort-select').value).toBe('last-read');
   });
 
   test('does not override URL deep-link routes or query params', () => {

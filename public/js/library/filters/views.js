@@ -22,6 +22,7 @@ import {
   buildSmartListBreadcrumb,
   filterComicsByStatus
 } from './predicate.js';
+import { mountSortControlsInto } from '../render/series-sort.js';
 
 const renderContent = typeof render === 'function' ? render : (el, content) => {
   if (!el) return;
@@ -60,7 +61,12 @@ function renderSmartListShell({ title, setButtonActive }) {
   if (typeof showView === 'function' && viewElem) {
     showView(viewElem);
   }
-  if (viewElem) mountSmartFilterHostInto(viewElem);
+  if (viewElem) {
+    mountSmartFilterHostInto(viewElem);
+    if (typeof mountSortControlsInto === 'function') {
+      mountSortControlsInto(viewElem);
+    }
+  }
 
   const titleElem = getTitleElem();
   if (titleElem) {
@@ -92,6 +98,7 @@ function renderFilteredComics({ container, comics, emptyMsg, getFilteredEmptyMsg
 }
 
 export function showLatestAddedSmartList() {
+  state._latestSortExplicit = false;
   const actionsRef = getActions();
   if (actionsRef?.navigation?.setView) {
     actionsRef.navigation.setView('latest');

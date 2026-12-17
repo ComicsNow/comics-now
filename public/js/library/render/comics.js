@@ -22,7 +22,8 @@ import { renderAlphaFilter } from '../alpha-list.js';
 import { syncSmartFilterButtons, mountSmartFilterHostInto } from '../smart-filters.js';
 import { createComicCard } from './comics/card-builder.js';
 import { createContinuityGapCard } from './comics/gap-card.js';
-import { sortInProgressComics } from './in-progress-sort.js';
+import { sortComicsByOrder } from './in-progress-sort.js';
+import { mountSortControlsInto } from './series-sort.js';
 
 const actionsRef = (typeof actions !== 'undefined' && actions?.navigation) ? actions : (typeof globalThis !== 'undefined' ? globalThis.__COMICS_STORE__?.actions : null);
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
@@ -80,6 +81,7 @@ export async function showComicList(seriesName) {
 
   showView(comicListDiv);
   mountSmartFilterHostInto(comicListDiv);
+  if (typeof mountSortControlsInto === 'function') mountSortControlsInto(comicListDiv);
 
   if (comicListTitleH2) {
     comicListTitleH2.textContent = seriesName;
@@ -188,8 +190,11 @@ export function renderComicCards(comicsToRender, viewType, targetContainer) {
     return;
   }
 
-  const sortedComics = (state.activeFilter === 'in-progress' && viewType !== 'search')
-    ? sortInProgressComics(comicsToRender)
+  const preserveLatestOrder = state.currentView === 'latest'
+    && state.activeFilter !== 'in-progress'
+    && !state._latestSortExplicit;
+  const sortedComics = (viewType !== 'search' && !preserveLatestOrder)
+    ? sortComicsByOrder(comicsToRender, state.seriesSortOrder || 'last-read')
     : comicsToRender;
 
   sortedComics.forEach((comic) => {

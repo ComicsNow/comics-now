@@ -7,13 +7,15 @@ import {
   getFirstComicInSeries,
   getSeriesPublishedInfo,
   initSeriesSortControls,
-  setSeriesSortOrder
+  setSeriesSortOrder,
+  syncSeriesSortControls,
+  mountSortControlsInto,
+  hideSortControls
 } from './series-sort.js';
 import {
+  sortComicsByOrder,
   sortInProgressComics,
-  initInProgressSortControls,
-  setInProgressSortOrder,
-  syncInProgressSortControls
+  sortPublisherNames
 } from './in-progress-sort.js';
 
 import { showRootFolderList } from './root-folders.js';
@@ -73,10 +75,12 @@ export {
   getSeriesPublishedInfo,
   initSeriesSortControls,
   setSeriesSortOrder,
+  syncSeriesSortControls,
+  mountSortControlsInto,
+  hideSortControls,
+  sortComicsByOrder,
   sortInProgressComics,
-  initInProgressSortControls,
-  setInProgressSortOrder,
-  syncInProgressSortControls,
+  sortPublisherNames,
   showRootFolderList,
   showPublisherList,
   renderPublisherCards,
@@ -141,10 +145,12 @@ export const LibraryRender = {
   getSeriesPublishedInfo,
   initSeriesSortControls,
   setSeriesSortOrder,
+  syncSeriesSortControls,
+  mountSortControlsInto,
+  hideSortControls,
+  sortComicsByOrder,
   sortInProgressComics,
-  initInProgressSortControls,
-  setInProgressSortOrder,
-  syncInProgressSortControls
+  sortPublisherNames
 };
 
 // Register on state & window for backward compatibility
