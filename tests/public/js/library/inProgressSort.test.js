@@ -192,6 +192,7 @@ describe('In Progress Sorting', () => {
     sandbox.comicListTitleH2 = document.createElement('h2');
     sandbox.smartListContainer = document.createElement('div');
     sandbox.getComicStatus = () => 'in-progress';
+    sandbox.state.getComicStatus = sandbox.getComicStatus;
     sandbox.updateFilterButtonCounts = jest.fn();
     sandbox.updateBreadcrumb = jest.fn();
     sandbox.Data = {};
@@ -299,5 +300,187 @@ describe('Server buildLibrary lastReadAt integration', () => {
     const lib = await buildLibrary('user-1');
     const comic = lib.lib1.publishers.DC.series.Batman[0];
     expect(comic.lastReadAt).toBe(1700000123456);
+  });
+
+  test('folders route includes lastReadAt from user_comic_status.updatedAt', async () => {
+    jest.resetModules();
+    const fs = require('fs');
+    const os = require('os');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-folders-'));
+    const cbzPath = path.join(tmpDir, 'Batman #1.cbz');
+    fs.writeFileSync(cbzPath, 'mock');
+
+    try {
+      let handler = null;
+      const mockRouter = {
+        get: (route, _mw, fn) => {
+          if (route === '/api/v1/folders/:path(*)?') handler = fn;
+        }
+      };
+
+      const dbAll = jest.fn().mockResolvedValueOnce([
+        {
+          id: 'c1',
+          name: 'Batman #1.cbz',
+          path: cbzPath,
+          thumbnailPath: null,
+          publisher: 'DC',
+          series: 'Batman',
+          dbTotalPages: 20,
+          lastReadPage: 5,
+          userTotalPages: 20,
+          userProgressUpdatedAt: 1700000999000
+        }
+      ]);
+
+      jest.doMock('../../../../server/config', () => ({
+        getConfig: jest.fn().mockReturnValue({}),
+        getLibraries: jest.fn().mockReturnValue([{ path: tmpDir, hierarchyMode: 'folder' }])
+      }));
+      jest.doMock('../../../../server/utils', () => ({
+        isPathSafe: jest.fn().mockReturnValue(true)
+      }));
+
+      const registerFolderRoutes = require('../../../../server/routes/user/library/folders');
+      registerFolderRoutes(mockRouter, {
+        log: jest.fn(),
+        dbAll,
+        getComicsDirectories: () => [tmpDir],
+        getLibraryIdFromPath: () => 'lib1',
+        getAllowedFormats: () => 'cbz',
+        resolvePath: (p) => p,
+        generateVirtualMetadata: () => ({ Publisher: 'DC' }),
+        checkComicAccess: jest.fn().mockResolvedValue(true),
+        getReadingPrefMaps: jest.fn().mockResolvedValue({}),
+        resolveReadingModes: jest.fn().mockReturnValue({ mangaMode: false, continuousMode: false }),
+        requireAuth: (_req, _res, next) => next()
+      });
+
+      const encoded = Buffer.from(tmpDir, 'utf8').toString('base64');
+      const res = {
+        statusCode: 200,
+        body: null,
+        status(code) { this.statusCode = code; return this; },
+        json(payload) { this.body = payload; return this; }
+      };
+
+      await handler({ params: { path: encoded }, user: { userId: 'u1', role: 'admin' } }, res);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.comics).toHaveLength(1);
+      expect(res.body.comics[0].lastReadAt).toBe(1700000999000);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('In Progress Sorting - Timestamp String & Folder/Progress Fallback Fixes', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <div id="comic-list-container"></div>
+      <div id="folder-list-container"></div>
+    `;
+  });
+
+  test('sortInProgressComics parses ISO/date string lastReadAt timestamps instead of falling back to alphabetical', () => {
+    const sandbox = createSandbox();
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+
+    const comics = [
+      { id: 'c1', name: 'Alpha #1', lastReadAt: '2026-12-10T10:00:00.000Z' },
+      { id: 'c2', name: 'Zeta #1', lastReadAt: '2026-12-15T10:00:00.000Z' },
+      { id: 'c3', name: 'Beta #1', lastReadAt: '2026-12-12T10:00:00.000Z' }
+    ];
+
+    const sorted = sandbox.sortInProgressComics(comics, 'last-read');
+    expect(sorted.map((c) => c.id)).toEqual(['c2', 'c3', 'c1']);
+  });
+
+  test('renderFolderView enriches missing lastReadAt from comicIdMap so folder view sorts by last read', () => {
+    const sandbox = createSandbox({ activeFilter: 'in-progress', inProgressSortOrder: 'last-read' });
+    sandbox.clearElement = (el) => { el.innerHTML = ''; };
+    sandbox.render = (el, content) => { el.innerHTML = String(content); };
+    sandbox.html = (strings, ...vals) => strings.reduce((a, s, i) => a + s + (vals[i] ?? ''), '');
+    sandbox.showView = jest.fn();
+    sandbox.createEmptyMessage = (m) => m;
+    sandbox.createLoadingMessage = (m) => m;
+    sandbox.getRelativePath = () => '/';
+    sandbox.comicListDiv = document.createElement('div');
+    sandbox.comicAlphaFilter = document.createElement('div');
+    sandbox.comicListTitleH2 = document.createElement('h2');
+    sandbox.smartListContainer = document.createElement('div');
+    sandbox.folderListDiv = document.createElement('div');
+    sandbox.folderAlphaFilter = document.createElement('div');
+    sandbox.folderTitleH2 = document.createElement('h2');
+    sandbox.getComicStatus = () => 'in-progress';
+    sandbox.state.getComicStatus = sandbox.getComicStatus;
+    sandbox.updateFilterButtonCounts = jest.fn();
+    sandbox.updateBreadcrumb = jest.fn();
+    sandbox.Data = {};
+    sandbox.SmartLists = {};
+    sandbox.renderAlphaFilter = jest.fn();
+    sandbox.syncSmartFilterButtons = jest.fn();
+    sandbox.mountSmartFilterHostInto = jest.fn();
+    sandbox.createComicCard = (comic) => {
+      const div = document.createElement('div');
+      div.dataset.comicId = comic.id;
+      return div;
+    };
+    sandbox.createContinuityGapCard = () => document.createElement('div');
+    sandbox.comicIdMap = new Map([
+      ['c1', { id: 'c1', lastReadAt: 100 }],
+      ['c2', { id: 'c2', lastReadAt: 500 }],
+      ['c3', { id: 'c3', lastReadAt: 300 }]
+    ]);
+    sandbox.state.comicIdMap = sandbox.comicIdMap;
+
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/in-progress-sort.js')).runInContext(sandbox);
+    new vm.Script(loadEsmAsCommonJs('public/js/library/render/comics.js')).runInContext(sandbox);
+    sandbox.state.renderComicCards = sandbox.renderComicCards;
+    new vm.Script(`(function() {\n${loadEsmAsCommonJs('public/js/library/folder-viewer.js')}\n})();`).runInContext(sandbox);
+
+    sandbox.renderFolderView({
+      folders: [],
+      comics: [
+        { id: 'c1', name: 'Alpha #1', progress: { lastReadPage: 2, totalPages: 20 } },
+        { id: 'c2', name: 'Zeta #1', progress: { lastReadPage: 2, totalPages: 20 } },
+        { id: 'c3', name: 'Beta #1', progress: { lastReadPage: 2, totalPages: 20 } }
+      ]
+    });
+
+    const renderedIds = Array.from(document.getElementById('folder-list-container').querySelectorAll('[data-comic-id]')).map(
+      (el) => el.dataset.comicId
+    );
+    expect(renderedIds).toEqual(['c2', 'c3', 'c1']);
+  });
+
+  test('updateLibraryProgress stamps lastReadAt when progress is updated', () => {
+    const sandbox = createSandbox({
+      library: {
+        '/comics': {
+          publishers: {
+            DC: {
+              series: {
+                Batman: [
+                  { id: 'c1', name: 'Batman #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
+                ]
+              }
+            }
+          }
+        }
+      }
+    });
+    sandbox.debugLog = jest.fn();
+    sandbox.applyDisplayInfoToComic = (c) => ({ displayTitle: c.name });
+    sandbox.state.getComicStatus = (c) => (c.progress.lastReadPage > 0 ? 'in-progress' : 'unread');
+
+    new vm.Script(loadEsmAsCommonJs('public/js/progress/library-sync.js')).runInContext(sandbox);
+
+    const before = Date.now();
+    sandbox.updateLibraryProgress('c1', 6, 20);
+    const comic = sandbox.state.library['/comics'].publishers.DC.series.Batman[0];
+    expect(comic.progress.lastReadPage).toBe(6);
+    expect(typeof comic.lastReadAt).toBe('number');
+    expect(comic.lastReadAt).toBeGreaterThanOrEqual(before);
   });
 });

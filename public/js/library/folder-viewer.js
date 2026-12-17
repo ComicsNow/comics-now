@@ -280,6 +280,9 @@ export function renderFolderView(data) {
         if (cached) {
           c.mangaMode = cached.mangaMode;
           c.continuousMode = cached.continuousMode;
+          if (c.lastReadAt == null && cached.lastReadAt != null) {
+            c.lastReadAt = cached.lastReadAt;
+          }
         }
       });
     }
