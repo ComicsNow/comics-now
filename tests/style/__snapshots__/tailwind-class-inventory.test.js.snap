@@ -937,6 +937,7 @@ exports[`Tailwind class inventory (public/**/*.{html,js}) snapshots the sorted u
   "sm:w-auto",
   "sm:wrap-break-word",
   "smart-filter-mount",
+  "sort-mount",
   "space-x-2",
   "space-x-3",
   "space-x-4",
