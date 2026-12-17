@@ -79,16 +79,26 @@ export function maybeFetchReadingLists() {
 export async function fetchAndCacheReadingLists() {
   if (readingListsFetchInFlight) return readingListsFetchInFlight;
 
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
   const inFlight = (async () => {
     try {
       const fetchLists = (state?.ReadingLists || (typeof window !== 'undefined' ? window.ReadingLists : null))?.fetchReadingLists;
       if (typeof fetchLists === 'function') {
         cachedReadingLists = await fetchLists();
-      } else {
-        const resp = await fetch('/api/v1/reading-lists');
-        const data = await resp.json();
-        if (data && data.ok) {
-          cachedReadingLists = data.lists || [];
+      } else if (!isOffline) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller && typeof setTimeout === 'function'
+          ? setTimeout(() => controller.abort(), 3000)
+          : null;
+        try {
+          const resp = await fetch('/api/v1/reading-lists', controller ? { signal: controller.signal } : undefined);
+          const data = await resp.json();
+          if (data && data.ok) {
+            cachedReadingLists = data.lists || [];
+          }
+        } finally {
+          if (timeoutId && typeof clearTimeout === 'function') clearTimeout(timeoutId);
         }
       }
     } catch (err) {

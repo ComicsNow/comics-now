@@ -66,6 +66,7 @@ function loadServiceWorkerSandbox(overrides = {}) {
       }
     },
     AbortController: global.AbortController,
+    ...(overrides.navigator !== undefined ? { navigator: overrides.navigator } : {}),
     setTimeout,
     clearTimeout,
     console,
@@ -298,5 +299,88 @@ describe('public/service-worker.js', () => {
     const result = await respondedPromise;
     expect(result.status).toBe(401);
     expect(JSON.parse(result.body)).toEqual({ offline: false, authRequired: true });
+  });
+
+  test('API fetch aborts hanging request after 2500ms and skips HEAD probe when navigator.onLine is false', async () => {
+    jest.useFakeTimers();
+    try {
+      const fetchMock = jest.fn((_req, opts = {}) => new Promise((_resolve, reject) => {
+        if (opts.signal) {
+          opts.signal.addEventListener('abort', () => {
+            const err = new Error('The operation was aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        }
+      }));
+      const { listeners } = loadServiceWorkerSandbox({
+        fetch: fetchMock,
+        navigator: { onLine: false }
+      });
+
+      const fetchListener = listeners.get('fetch');
+      let respondedPromise;
+      fetchListener({
+        request: {
+          method: 'GET',
+          url: 'http://localhost:3000/api/v1/comics',
+          headers: { get: () => '' }
+        },
+        respondWith: (p) => { respondedPromise = p; }
+      });
+
+      await jest.advanceTimersByTimeAsync(2500);
+      const result = await respondedPromise;
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][1]?.signal).toBeDefined();
+      expect(result.status).toBe(503);
+      expect(JSON.parse(result.body)).toEqual({ offline: true });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('API fetch aborts hanging HEAD probe after 1500ms when navigator.onLine is true', async () => {
+    jest.useFakeTimers();
+    try {
+      const fetchMock = jest.fn()
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockImplementationOnce((_url, opts = {}) => new Promise((_resolve, reject) => {
+          if (opts.signal) {
+            opts.signal.addEventListener('abort', () => {
+              const err = new Error('The operation was aborted');
+              err.name = 'AbortError';
+              reject(err);
+            });
+          }
+        }));
+      const { listeners } = loadServiceWorkerSandbox({
+        fetch: fetchMock,
+        navigator: { onLine: true }
+      });
+
+      const fetchListener = listeners.get('fetch');
+      let respondedPromise;
+      fetchListener({
+        request: {
+          method: 'GET',
+          url: 'http://localhost:3000/api/v1/comics',
+          headers: { get: () => '' }
+        },
+        respondWith: (p) => { respondedPromise = p; }
+      });
+
+      await jest.advanceTimersByTimeAsync(1500);
+      const result = await respondedPromise;
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][1]?.method).toBe('HEAD');
+      expect(fetchMock.mock.calls[1][1]?.signal).toBeDefined();
+      expect(result.status).toBe(503);
+      expect(JSON.parse(result.body)).toEqual({ offline: true });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

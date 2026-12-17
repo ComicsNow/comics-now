@@ -8,15 +8,26 @@ import { state, escapeHtml } from '../globals.js';
 
 export async function getNextComicInStoryArc(currentComic) {
   if (!currentComic) return null;
+  if ((typeof navigator !== 'undefined' && navigator.onLine === false) || state?.isAppOnline?.() === false) {
+    return null;
+  }
   const series = currentComic.series || currentComic.metadata?.Series || null;
   const issueNum = currentComic.metadata?.Number || currentComic.name?.match(/#?(\d+)/)?.[1] || null;
   if (!series || !issueNum) return null;
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller && typeof setTimeout === 'function'
+    ? setTimeout(() => controller.abort(), 2000)
+    : null;
 
   try {
     const baseUrl = (typeof state !== 'undefined' && state?.API_BASE_URL)
       || (typeof window !== 'undefined' && (window.API_BASE_URL || (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '')))
       || '';
-    const res = await fetch(`${baseUrl}/api/v1/story-arcs/continuity/lookup?series=${encodeURIComponent(series)}&issue=${encodeURIComponent(issueNum)}`);
+    const res = await fetch(
+      `${baseUrl}/api/v1/story-arcs/continuity/lookup?series=${encodeURIComponent(series)}&issue=${encodeURIComponent(issueNum)}`,
+      controller ? { signal: controller.signal } : undefined
+    );
     if (res.ok) {
       const data = await res.json();
       if (data && data.ok && data.continuity) {
@@ -25,6 +36,8 @@ export async function getNextComicInStoryArc(currentComic) {
     }
   } catch (e) {
     console.warn('[StoryArcPrompt] Error querying continuity:', e);
+  } finally {
+    if (timeoutId !== null && typeof clearTimeout === 'function') clearTimeout(timeoutId);
   }
   return null;
 }

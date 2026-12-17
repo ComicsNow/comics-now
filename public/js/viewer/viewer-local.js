@@ -200,6 +200,9 @@ const safeRaw = (typeof raw !== 'undefined' && typeof raw === 'function' && raw.
         img.className = 'viewer-image rounded-lg shadow-xl';
         img.alt = `Page ${requestedIndex + 1}`;
 
+        const staleBanners = global.viewerPagesDiv.querySelectorAll?.('.text-red-400, .text-gray-400');
+        staleBanners?.forEach((el) => el.remove());
+
         const oldImg = global.viewerPagesDiv.querySelector('img.viewer-image');
         if (oldImg && oldImg !== img) oldImg.remove();
 

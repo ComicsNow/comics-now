@@ -136,4 +136,66 @@ describe('Continuity Jump Interceptor', () => {
       expect(modal.classList.contains('hidden')).toBe(true);
     }
   });
+
+  test('skips continuity fetch and calls onProceed immediately when navigator.onLine is false', async () => {
+    sandbox.navigator = { onLine: false };
+    const onProceed = jest.fn();
+    const onReadOldest = jest.fn();
+
+    await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed, onReadOldest);
+
+    expect(sandbox.fetch).not.toHaveBeenCalled();
+    expect(onProceed).toHaveBeenCalledTimes(1);
+    expect(onReadOldest).not.toHaveBeenCalled();
+  });
+
+  test('skips continuity fetch when window.ComicsNow.isOffline is true or isOnline() returns false', async () => {
+    const onProceed = jest.fn();
+    window.ComicsNow = { isOffline: true };
+    try {
+      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+      expect(sandbox.fetch).not.toHaveBeenCalled();
+      expect(onProceed).toHaveBeenCalledTimes(1);
+
+      window.ComicsNow = { isOnline: () => false };
+      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+      expect(sandbox.fetch).not.toHaveBeenCalled();
+      expect(onProceed).toHaveBeenCalledTimes(2);
+    } finally {
+      delete window.ComicsNow;
+    }
+  });
+
+  test('aborts hanging continuity fetch after timeout and calls onProceed', async () => {
+    jest.useFakeTimers();
+    try {
+      sandbox.AbortController = AbortController;
+      sandbox.setTimeout = setTimeout;
+      sandbox.clearTimeout = clearTimeout;
+      sandbox.navigator = { onLine: true };
+      sandbox.fetch = jest.fn().mockImplementation((_url, opts) => new Promise((_resolve, reject) => {
+        if (opts && opts.signal) {
+          opts.signal.addEventListener('abort', () => {
+            const err = new Error('Aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        }
+      }));
+
+      const onProceed = jest.fn();
+      const promise = sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+
+      jest.advanceTimersByTime(2000);
+      await promise;
+
+      expect(sandbox.fetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/v1/comics/104/continuity',
+        expect.objectContaining({ signal: expect.any(Object) })
+      );
+      expect(onProceed).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

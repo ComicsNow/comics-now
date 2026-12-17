@@ -80,6 +80,14 @@ export class SyncManager {
   }
 
   async initialize() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (typeof localStorage !== 'undefined') {
+        this.deviceId = localStorage.getItem('comicsNow_deviceId') || this.deviceId;
+        this.deviceName = localStorage.getItem('comicsNow_deviceName') || this.deviceName;
+      }
+      return;
+    }
+
     const apiBaseUrl = (state && state.API_BASE_URL) || '';
     try {
       const userResponse = await fetch(`${apiBaseUrl}/api/v1/user/me`);
@@ -105,6 +113,15 @@ export class SyncManager {
     const savedDeviceId = localStorage.getItem('comicsNow_deviceId');
     const savedDeviceName = localStorage.getItem('comicsNow_deviceName');
     const savedFingerprint = localStorage.getItem('comicsNow_deviceFingerprint');
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (savedDeviceId && savedDeviceName) {
+        this.deviceId = savedDeviceId;
+        this.deviceName = savedDeviceName;
+        return { deviceId: this.deviceId, deviceName: this.deviceName };
+      }
+      return null;
+    }
 
     if (savedDeviceId && savedDeviceName && savedFingerprint) {
       try {

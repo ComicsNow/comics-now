@@ -230,13 +230,15 @@ export async function backgroundSyncOperations() {
   try {
     debugLog('SYNC', 'Starting background sync operations...');
 
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
     const syncPromises = [];
     const syncManager = state.syncManager || window.syncManager;
     const getAllDownloadedComicIds = state.getAllDownloadedComicIds || window.getAllDownloadedComicIds;
     const removeStaleDownloads = state.removeStaleDownloads || window.removeStaleDownloads;
     const rebuildDownloadedComics = state.rebuildDownloadedComics || window.rebuildDownloadedComics;
 
-    if (syncManager) {
+    if (syncManager && !isOffline) {
       syncPromises.push(
         syncManager.initializeDevice().catch(error => {
           console.error('SyncManager initialization failed:', error);
@@ -254,7 +256,7 @@ export async function backgroundSyncOperations() {
       );
     }
 
-    if (typeof removeStaleDownloads === 'function') {
+    if (typeof removeStaleDownloads === 'function' && !isOffline) {
       syncPromises.push(
         removeStaleDownloads().catch(error => {
           console.error('Failed to remove stale downloads:', error);

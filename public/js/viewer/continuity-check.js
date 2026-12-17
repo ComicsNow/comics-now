@@ -8,10 +8,28 @@ import {
   state,
   escapeHtml
 } from '../globals.js';
+import { isAppOnline } from '../offline/status.js';
 
 let activeContinuityModal = null;
 
 const safeEscape = typeof escapeHtml === 'function' ? escapeHtml : (str => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+
+const CONTINUITY_FETCH_TIMEOUT_MS = 2000;
+
+function isOfflineForContinuity() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (typeof isAppOnline === 'function' && !isAppOnline()) return true;
+  if (typeof window !== 'undefined') {
+    const cn = window.ComicsNow;
+    if (cn) {
+      if (typeof cn.isOffline === 'function' ? cn.isOffline() : Boolean(cn.isOffline)) return true;
+      if (typeof cn.isOnline === 'function' && !cn.isOnline()) return true;
+    }
+    if (typeof window.isOnline === 'function' && !window.isOnline()) return true;
+    if (typeof window.isAppOnline === 'function' && !window.isAppOnline()) return true;
+  }
+  return false;
+}
 
 export async function checkContinuityBeforeRead(comic, onProceed, onReadOldest) {
   if (!comic || !comic.id) {
@@ -19,9 +37,21 @@ export async function checkContinuityBeforeRead(comic, onProceed, onReadOldest) 
     return;
   }
 
+  if (isOfflineForContinuity()) {
+    if (typeof onProceed === 'function') onProceed();
+    return;
+  }
+
   const baseUrl = state?.API_BASE_URL || (typeof window !== 'undefined' ? window.API_BASE_URL : '') || '';
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller && typeof setTimeout === 'function'
+    ? setTimeout(() => controller.abort(), CONTINUITY_FETCH_TIMEOUT_MS)
+    : null;
   try {
-    const res = await fetch(`${baseUrl}/api/v1/comics/${comic.id}/continuity`);
+    const res = await fetch(
+      `${baseUrl}/api/v1/comics/${comic.id}/continuity`,
+      controller ? { signal: controller.signal } : undefined
+    );
     if (!res.ok) {
       if (typeof onProceed === 'function') onProceed();
       return;
@@ -53,6 +83,10 @@ export async function checkContinuityBeforeRead(comic, onProceed, onReadOldest) 
   } catch (err) {
     console.warn('[ContinuityCheck] Error verifying continuity:', err);
     if (typeof onProceed === 'function') onProceed();
+  } finally {
+    if (timeoutId && typeof clearTimeout === 'function') {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
