@@ -197,24 +197,38 @@ self.addEventListener('fetch', event => {
   // API: network-first with offline JSON fallback
   if (isApi(url)) {
     event.respondWith((async () => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
       try {
-        return await fetch(req, { cache: 'no-store' });
+        const fetchOpts = { cache: 'no-store' };
+        if (controller) fetchOpts.signal = controller.signal;
+        const net = await fetch(req, fetchOpts);
+        if (timeoutId) clearTimeout(timeoutId);
+        return net;
       } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
         if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          const probeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const probeTimeoutId = probeController ? setTimeout(() => probeController.abort(), 1500) : null;
           try {
-            const probe = await fetch(req.url, {
+            const probeOpts = {
               method: 'HEAD',
               credentials: 'same-origin',
               redirect: 'manual',
               cache: 'no-store'
-            });
+            };
+            if (probeController) probeOpts.signal = probeController.signal;
+            const probe = await fetch(req.url, probeOpts);
+            if (probeTimeoutId) clearTimeout(probeTimeoutId);
             if (probe && probe.type === 'opaqueredirect') {
               return new Response('{"offline":false,"authRequired":true}', {
                 status: 401,
                 headers: { 'Content-Type': 'application/json' }
               });
             }
-          } catch (_) {}
+          } catch (_) {
+            if (probeTimeoutId) clearTimeout(probeTimeoutId);
+          }
         }
         const cache = await caches.open(CACHE_NAME);
         const match = await cache.match(req);

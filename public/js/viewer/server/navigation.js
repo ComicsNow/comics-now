@@ -15,7 +15,30 @@ export async function saveProgress(page) {
     }
     global.currentComic.progress.lastReadPage = page;
 
-    // Server comics always sync via syncManager
+    const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false)
+      || global.isAppOnline?.() === false;
+    const isDownloaded = Boolean(global.downloadedComicIds?.has(global.currentComic.id));
+
+    // Persist to IndexedDB immediately so offline/slow network never stalls local progress
+    if (isDownloaded) {
+      try {
+        await global.saveProgressToDB?.(
+          global.currentComic.id,
+          page,
+          global.currentComic.progress?.totalPages,
+          global.currentComic.path,
+          { synced: false, skipSync: !isOffline }
+        );
+      } catch (error) {
+        // Silent catch
+      }
+    }
+
+    if (isOffline) {
+      return;
+    }
+
+    // Server comics sync via syncManager when online
     let onlineSynced = false;
     const syncManager = global.syncManager || global.window?.syncManager || (typeof window !== 'undefined' && window.syncManager);
     if (syncManager) {
@@ -27,15 +50,14 @@ export async function saveProgress(page) {
       }
     }
 
-    // If it's a downloaded comic, also update IndexedDB
-    if (global.downloadedComicIds?.has(global.currentComic.id)) {
+    if (isDownloaded && onlineSynced) {
       try {
         await global.saveProgressToDB?.(
           global.currentComic.id,
           page,
           global.currentComic.progress?.totalPages,
           global.currentComic.path,
-          { synced: onlineSynced, skipSync: onlineSynced }
+          { synced: true, skipSync: true }
         );
       } catch (error) {
         // Silent catch

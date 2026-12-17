@@ -197,9 +197,11 @@ export function initUIControls() {
  */
 export async function loadInitialData() {
   // 4.5) Load manga mode preference in background with short timeout (never block offline boot)
-  const isOnline = typeof appGlobal.isAppOnline === 'function'
+  const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const appOnline = typeof appGlobal.isAppOnline === 'function'
     ? appGlobal.isAppOnline()
-    : (typeof navigator === 'undefined' || navigator.onLine !== false);
+    : (typeof isAppOnline === 'function' ? isAppOnline() : true);
+  const isOnline = !navOffline && appOnline;
   if (isOnline) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 2000) : null;
@@ -223,8 +225,8 @@ export async function loadInitialData() {
   // 5) Load library from cache first, then sync with server
   await loadLibraryOfflineFirst();
 
-  // 6) Pre-fetch reading lists & story arcs for smart filter integration
-  if (appGlobal.LibrarySmartLists) {
+  // 6) Pre-fetch reading lists & story arcs for smart filter integration (skip when offline)
+  if (isOnline && appGlobal.LibrarySmartLists) {
     if (typeof appGlobal.LibrarySmartLists.fetchAndCacheReadingLists === 'function') {
       appGlobal.LibrarySmartLists.fetchAndCacheReadingLists().catch(err => console.warn('[loadInitialData:readingLists]', err));
     }

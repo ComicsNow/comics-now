@@ -51,6 +51,9 @@ export async function fetchStoryArcsForPublisher(publisherName, edition = null) 
   if (fetchInFlight.has(cacheKey)) {
     return fetchInFlight.get(cacheKey);
   }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return [];
+  }
 
   const baseUrl = state?.API_BASE_URL || (typeof window !== 'undefined' ? window.API_BASE_URL : '') || '';
   const promise = (async () => {
@@ -107,6 +110,12 @@ export async function fetchAllStoryArcs(edition = null) {
   }
   if (fetchInFlight.has(cacheKey)) {
     return fetchInFlight.get(cacheKey);
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return getSessionArcs(ed) || [];
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return [];
   }
 
   const baseUrl = state?.API_BASE_URL || (typeof window !== 'undefined' ? window.API_BASE_URL : '') || '';

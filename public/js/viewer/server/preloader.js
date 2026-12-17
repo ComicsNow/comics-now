@@ -93,9 +93,20 @@ export async function getPageUrl(pageName) {
     }
   }
 
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || global.isAppOnline?.() === false;
+  const hasActiveArchiveCache = Boolean(
+    global.currentComicArchiveCache
+    && global.currentComicArchiveCache.id === comicId
+    && !global.currentComicArchiveCache.failed
+    && global.currentComicArchiveCache.archive
+  );
+
   // Fallback to API URL. Request a full-resolution WebP (fmt=webp)
   const url = `${global.API_BASE_URL}/api/v1/comics/pages/image?path=${encodeURIComponent(global.encodePath(global.currentComic.path))}&page=${encodeURIComponent(pageName)}&fmt=webp`;
-  global.pageUrlCache?.set(pageName, url);
+  if (!isOffline && !hasActiveArchiveCache) {
+    global.pageUrlCache?.set(pageName, url);
+  }
   return url;
 }
 
@@ -139,6 +150,7 @@ export function loadOrGetPageImage(pageUrl) {
 }
 
 export async function prefetchNextComicCover(currentIndex, pages) {
+  if ((typeof navigator !== 'undefined' && navigator.onLine === false) || global.isAppOnline?.() === false) return;
   if (!Array.isArray(pages) || pages.length === 0 || currentIndex < pages.length - 2) return;
 
   try {

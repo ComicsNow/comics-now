@@ -10,6 +10,37 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
   set: (t, p, v) => { if (typeof state !== 'undefined') state[p] = v; try { t[p] = v; } catch {} return true; }
 });
 
+function isOfflineSession() {
+  return (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || global.isAppOnline?.() === false;
+}
+
+async function fetchWithTimeout(url, ms = 2000) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller && typeof setTimeout === 'function'
+    ? setTimeout(() => controller.abort(), ms)
+    : null;
+  try {
+    return await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timeoutId !== null && typeof clearTimeout === 'function') clearTimeout(timeoutId);
+  }
+}
+
+function withTimeout(promise, ms, fallback = null) {
+  if (typeof setTimeout !== 'function') return promise;
+  let timerId = null;
+  const timeoutPromise = new Promise((resolve) => {
+    timerId = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([
+    Promise.resolve(promise).finally(() => {
+      if (timerId !== null && typeof clearTimeout === 'function') clearTimeout(timerId);
+    }),
+    timeoutPromise
+  ]);
+}
+
   /**
    * Find which library/publisher/series a comic lives under, by scanning the in-memory library.
    * Used as a fallback when the user reached the comic without a drill-in context (e.g. from
@@ -126,7 +157,7 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
         details = await global.ReadingLists.getReadingListDetails(readingListId);
       } else {
         const baseUrl = typeof window !== 'undefined' && window.getBaseUrl ? window.getBaseUrl() : '';
-        const response = await fetch(`${baseUrl}/api/v1/reading-lists/${readingListId}`);
+        const response = await fetchWithTimeout(`${baseUrl}/api/v1/reading-lists/${readingListId}`, 2000);
         if (response.ok) {
           details = await response.json();
         }
@@ -163,7 +194,7 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
       if (!nextComic) {
         try {
           const baseUrl = typeof window !== 'undefined' && window.getBaseUrl ? window.getBaseUrl() : '';
-          const cResp = await fetch(`${baseUrl}/api/comics/${nextItem.comicId}`);
+          const cResp = await fetchWithTimeout(`${baseUrl}/api/comics/${nextItem.comicId}`, 2000);
           if (cResp.ok) {
             nextComic = await cResp.json();
           }
@@ -234,11 +265,12 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
 
     const getNextArc = typeof getNextComicInStoryArc !== 'undefined' ? getNextComicInStoryArc : async () => null;
     const renderArc = typeof renderStoryArcPrompt !== 'undefined' ? renderStoryArcPrompt : () => {};
+    const offline = isOfflineSession();
 
     const [nextInList, nextInSeries, arcContinuity] = await Promise.all([
-      getNextComicInReadingList(),
+      offline ? Promise.resolve(null) : withTimeout(getNextComicInReadingList(), 2500, null),
       getNextComicInSeries(),
-      getNextArc(global.currentComic)
+      offline ? Promise.resolve(null) : withTimeout(getNextArc(global.currentComic), 2500, null)
     ]);
 
     if (!nextInList && !nextInSeries && !arcContinuity) {
