@@ -149,23 +149,66 @@ export function getSeriesPublishedInfo(comicsInSeries) {
   };
 }
 
+export function syncSeriesSortControls(order = state.seriesSortOrder) {
+  if (typeof document === 'undefined') return;
+  const select = document.getElementById('series-sort-select');
+  if (!select) return;
+
+  const normalized = order === 'alphabetical' ? 'name' : (order || 'last-read');
+  if (select.querySelector(`option[value="${normalized}"]`)) {
+    select.value = normalized;
+  } else if (normalized === 'date' && select.querySelector('option[value="date-asc"]')) {
+    select.value = 'date-asc';
+  } else if (normalized === 'date-asc' && select.querySelector('option[value="date"]')) {
+    select.value = 'date';
+  } else if (select.querySelector('option[value="last-read"]')) {
+    select.value = 'last-read';
+  }
+}
+
+export function hideSortControls() {
+  if (typeof document === 'undefined') return;
+  const container = document.getElementById('series-sort-container');
+  if (container) container.classList.add('hidden');
+}
+
+export function mountSortControlsInto(viewEl) {
+  if (typeof document === 'undefined') return;
+  const container = document.getElementById('series-sort-container');
+  if (!container) return;
+  if (!viewEl) {
+    container.classList.add('hidden');
+    return;
+  }
+  if (typeof viewEl.querySelector !== 'function') {
+    container.classList.remove('hidden');
+    syncSeriesSortControls();
+    return;
+  }
+  const slot = viewEl.querySelector('.sort-mount');
+  if (!slot) {
+    container.classList.add('hidden');
+    return;
+  }
+  if (container.parentElement !== slot) {
+    slot.appendChild(container);
+  }
+  container.classList.remove('hidden');
+  syncSeriesSortControls();
+}
+
 export function initSeriesSortControls() {
+  if (typeof document === 'undefined') return;
   const select = document.getElementById('series-sort-select');
   if (!select) return;
 
   const pubKey = state.currentPublisher ? `publisher_series_sort_${state.currentPublisher}` : null;
   const saved = (pubKey && typeof localStorage !== 'undefined') ? localStorage.getItem(pubKey) : null;
-  const currentOrder = saved || 'name';
+  const currentOrder = saved || 'last-read';
   state.seriesSortOrder = currentOrder;
   if (typeof window !== 'undefined') window.seriesSortOrder = currentOrder;
 
-  if (select.querySelector(`option[value="${currentOrder}"]`)) {
-    select.value = currentOrder;
-  } else if (currentOrder === 'date' && select.querySelector('option[value="date-asc"]')) {
-    select.value = 'date-asc';
-  } else if (currentOrder === 'date-asc' && select.querySelector('option[value="date"]')) {
-    select.value = 'date';
-  }
+  syncSeriesSortControls(currentOrder);
 
   if (!select._seriesSortWired) {
     select._seriesSortWired = true;
@@ -176,30 +219,25 @@ export function initSeriesSortControls() {
 }
 
 export function setSeriesSortOrder(order) {
+  const normalized = order === 'alphabetical' ? 'name' : (order || 'last-read');
+  if (state.currentView === 'latest') {
+    state._latestSortExplicit = true;
+  }
   if (actionsRef?.navigation?.setSeriesSortOrder) {
-    actionsRef.navigation.setSeriesSortOrder(order);
+    actionsRef.navigation.setSeriesSortOrder(normalized);
   } else {
-    state.seriesSortOrder = order;
+    state.seriesSortOrder = normalized;
   }
   if (typeof window !== 'undefined') {
-    window.seriesSortOrder = order;
+    window.seriesSortOrder = normalized;
   }
   if (typeof localStorage !== 'undefined') {
     if (state.currentPublisher) {
-      localStorage.setItem(`publisher_series_sort_${state.currentPublisher}`, order);
+      localStorage.setItem(`publisher_series_sort_${state.currentPublisher}`, normalized);
     }
-    localStorage.setItem('publisher_series_sort', order);
+    localStorage.setItem('publisher_series_sort', normalized);
   }
-  const select = document.getElementById('series-sort-select');
-  if (select) {
-    if (select.querySelector(`option[value="${order}"]`)) {
-      select.value = order;
-    } else if (order === 'date' && select.querySelector('option[value="date-asc"]')) {
-      select.value = 'date-asc';
-    } else if (order === 'date-asc' && select.querySelector('option[value="date"]')) {
-      select.value = 'date';
-    }
-  }
+  syncSeriesSortControls(normalized);
 
   if (state.currentView === 'series' && state.currentPublisher) {
     const normalizedPath = state.currentRootFolder ? state.currentRootFolder.replace(/[\\\/]+$/, '') : '';
@@ -214,9 +252,19 @@ export function setSeriesSortOrder(order) {
       renderAlphaFilter(seriesAlphaFilter, filteredSeries, renderCards, 'series');
       return;
     }
-    const showSeries = state.showSeriesList || window.showSeriesList;
+    const showSeries = state.showSeriesList || (typeof window !== 'undefined' && window.showSeriesList);
     if (typeof showSeries === 'function') {
       showSeries(state.currentPublisher, { force: true });
     }
+    return;
+  }
+
+  const currentSmartFilter = state.activeSmartFilter || null;
+  const renderScope = state._renderForActiveScope || (typeof window !== 'undefined' ? window._renderForActiveScope : null);
+  const applyFilter = state.applyFilterAndRender || (typeof window !== 'undefined' ? window.applyFilterAndRender : null);
+  if (currentSmartFilter && typeof renderScope === 'function') {
+    renderScope(currentSmartFilter);
+  } else if (typeof applyFilter === 'function') {
+    applyFilter({ skipCountUpdate: true });
   }
 }

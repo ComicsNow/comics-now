@@ -1,6 +1,6 @@
 import { state, global as canonicalGlobal, actions, getRelativePath } from '../globals.js';
 import { getLibraryStatusCounts } from './status.js';
-import { syncInProgressSortControls } from './render/in-progress-sort.js';
+import { syncSeriesSortControls } from './render/series-sort.js';
 
 const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -97,8 +97,8 @@ export function syncStatusFilterButtons(filter = 'all') {
       btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
     }
   });
-  if (typeof syncInProgressSortControls === 'function') {
-    syncInProgressSortControls(filter);
+  if (typeof syncSeriesSortControls === 'function') {
+    syncSeriesSortControls();
   }
 }
 
@@ -133,6 +133,17 @@ export function applyDefaultStartupFilter() {
   if (typeof window !== 'undefined') {
     window.activeFilter = 'in-progress';
   }
+  if (actionsRef?.navigation?.setSeriesSortOrder) {
+    actionsRef.navigation.setSeriesSortOrder('last-read');
+  } else {
+    global.seriesSortOrder = 'last-read';
+  }
+  if (typeof window !== 'undefined') {
+    window.seriesSortOrder = 'last-read';
+  }
+  if (typeof syncSeriesSortControls === 'function') {
+    syncSeriesSortControls('last-read');
+  }
   syncStatusFilterButtons('in-progress');
   return true;
 }
@@ -142,7 +153,6 @@ export function handleFilterClick(event) {
   if (!button) return;
 
   const filter = button.dataset.filter || 'all';
-  syncStatusFilterButtons(filter);
 
   global._userSelectedFilter = true;
   if (actionsRef?.navigation?.setFilter) {
@@ -151,6 +161,22 @@ export function handleFilterClick(event) {
     global.activeFilter = filter;
   }
   if (typeof window !== 'undefined') window.activeFilter = filter;
+
+  const defaultSortOrder = filter === 'in-progress'
+    ? 'last-read'
+    : (filter === 'unread' || filter === 'read' ? 'name' : null);
+  if (defaultSortOrder) {
+    if (actionsRef?.navigation?.setSeriesSortOrder) {
+      actionsRef.navigation.setSeriesSortOrder(defaultSortOrder);
+    } else {
+      global.seriesSortOrder = defaultSortOrder;
+    }
+    if (typeof window !== 'undefined') window.seriesSortOrder = defaultSortOrder;
+    if (typeof syncSeriesSortControls === 'function') {
+      syncSeriesSortControls(defaultSortOrder);
+    }
+  }
+  syncStatusFilterButtons(filter);
 
   if (filter === 'all') {
     if (typeof global.goToInitialView === 'function') {

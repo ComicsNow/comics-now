@@ -1,5 +1,7 @@
 import { state, getRelativePath, escapeHtml, folderAlphaFilter, clearElement, render, html, raw } from '../globals.js';
 import { renderAlphaFilter } from './alpha-list.js';
+import { mountSortControlsInto } from './render/series-sort.js';
+import { sortComicsByOrder } from './render/in-progress-sort.js';
 
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
 const renderContent = typeof render === 'function' ? render : (el, content) => {
@@ -61,6 +63,9 @@ export async function showFolderView(folderPath, options = {}) {
   const mountSmartFilterHostInto = state.mountSmartFilterHostInto || window.mountSmartFilterHostInto;
   if (typeof mountSmartFilterHostInto === 'function') {
     mountSmartFilterHostInto(viewDiv);
+  }
+  if (typeof mountSortControlsInto === 'function') {
+    mountSortControlsInto(viewDiv);
   }
 
   // Update breadcrumbs
@@ -286,6 +291,8 @@ export function renderFolderView(data) {
         }
       });
     }
+
+    comics = sortComicsByOrder(comics, state.seriesSortOrder || 'last-read');
 
     const comicContainer = document.createElement('div');
     comicContainer.className = 'col-span-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 mt-4';

@@ -18,8 +18,9 @@ import {
 
 import { updateBreadcrumb } from '../breadcrumb.js';
 import { renderAlphaFilter } from '../alpha-list.js';
+import { getMaxComicLastReadTimestamp } from './in-progress-sort.js';
 import { syncSmartFilterButtons, mountSmartFilterHostInto } from '../smart-filters.js';
-import { isOrderBySeriesDate, getSeriesPublishedInfo } from './series-sort.js';
+import { isOrderBySeriesDate, getSeriesPublishedInfo, mountSortControlsInto, hideSortControls } from './series-sort.js';
 import { showComicList } from './comics.js';
 import { renderPublisherReadingLists } from './reading-lists.js';
 import { renderPublisherStoryArcs } from './story-arcs.js';
@@ -122,18 +123,24 @@ export function showSeriesList(publisherName, options = {}) {
   }
 
   if (state.activeSmartFilter === 'reading-list') {
-    if (sortContainer) sortContainer.classList.add('hidden');
+    if (typeof hideSortControls === 'function') hideSortControls();
+    else if (sortContainer) sortContainer.classList.add('hidden');
     if (modeToggle) modeToggle.classList.add('hidden');
     renderPublisherReadingLists(publisherName);
     return;
   }
   if (state.activeSmartFilter === 'story-arc') {
-    if (sortContainer) sortContainer.classList.add('hidden');
+    if (typeof hideSortControls === 'function') hideSortControls();
+    else if (sortContainer) sortContainer.classList.add('hidden');
     if (modeToggle) modeToggle.classList.add('hidden');
     renderPublisherStoryArcs(publisherName);
     return;
   }
-  if (sortContainer) sortContainer.classList.remove('hidden');
+  if (typeof mountSortControlsInto === 'function') {
+    mountSortControlsInto(seriesListDiv);
+  } else if (sortContainer) {
+    sortContainer.classList.remove('hidden');
+  }
   const seriesListContainer = document.getElementById('series-list-container');
   if (seriesListContainer) {
     seriesListContainer.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6';
@@ -166,7 +173,7 @@ export function renderSeriesCards(seriesToRender) {
   clear(container);
   container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6';
 
-  const sortOrder = state.seriesSortOrder || (typeof window !== 'undefined' && window.seriesSortOrder) || 'name';
+  const sortOrder = state.seriesSortOrder || (typeof window !== 'undefined' && window.seriesSortOrder) || 'last-read';
   const orderByDate = isOrderBySeriesDate(sortOrder);
   const isDesc = sortOrder === 'date-desc';
 
@@ -176,7 +183,14 @@ export function renderSeriesCards(seriesToRender) {
   }
 
   let sortedSeries;
-  if (orderByDate) {
+  if (sortOrder === 'last-read') {
+    sortedSeries = Object.keys(seriesToRender).sort((a, b) => {
+      const tsA = getMaxComicLastReadTimestamp(seriesToRender[a]);
+      const tsB = getMaxComicLastReadTimestamp(seriesToRender[b]);
+      if (tsA !== tsB) return tsB - tsA;
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  } else if (orderByDate) {
     sortedSeries = Object.keys(seriesToRender).sort((a, b) => {
       const infoA = publishedInfoMap.get(a);
       const infoB = publishedInfoMap.get(b);

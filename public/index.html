@@ -2210,11 +2210,13 @@
 
     <!-- Smart List View -->
     <div id="smart-list-view" class="hidden">
-      <div class="w-full flex justify-between items-center mb-4">
-        <h2 id="smart-list-title" class="text-2xl font-bold truncate view-title"></h2>
+      <div class="w-full flex justify-center items-center mb-4">
+        <h2 id="smart-list-title" class="text-2xl font-bold truncate text-center view-title"></h2>
       </div>
       <div class="filters-mount"></div>
       <div class="smart-filter-mount"></div>
+      <div class="sort-mount"></div>
+      <div id="smart-list-alpha-filter" class="edge-index flex flex-wrap gap-2 justify-center"></div>
       <div id="smart-list-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"></div>
     </div>
 
@@ -2242,16 +2244,6 @@
               <span class="count-badge" id="read-count">0</span>
             </button>
           </div>
-          <div id="in-progress-sort-container" class="hidden flex items-center justify-center gap-2 mt-1">
-            <label for="in-progress-sort-select" class="text-xs sm:text-sm text-gray-400 font-medium flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>
-              Sort In Progress:
-            </label>
-            <select id="in-progress-sort-select" class="bg-gray-800 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 focus:outline-hidden focus:border-purple-500 transition-colors cursor-pointer">
-              <option value="last-read">Last Read (Newest first)</option>
-              <option value="alphabetical">Alphabetical (A-Z)</option>
-            </select>
-          </div>
         </div>
       </div>
       <div class="smart-filter-mount"></div>
@@ -2273,6 +2265,7 @@
       <div class="edge-index-container flex justify-end">
         <div id="folder-alpha-filter" class="edge-index flex flex-wrap gap-2 justify-center"></div>
       </div>
+      <div class="sort-mount"></div>
       <div id="folder-list-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"></div>
     </div>
 
@@ -2285,6 +2278,7 @@
       <div class="edge-index-container flex justify-end">
         <div id="publisher-alpha-filter" class="edge-index flex flex-wrap gap-2 justify-center"></div>
       </div>
+      <div class="sort-mount"></div>
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6" id="publisher-list-container"></div>
     </div>
 
@@ -2296,16 +2290,19 @@
       <div class="edge-index-container flex justify-end">
         <div id="series-alpha-filter" class="edge-index flex flex-wrap gap-2 justify-center"></div>
       </div>
-      <div class="flex justify-end items-center mb-4 px-2" id="series-sort-container">
-        <label for="series-sort-select" class="text-xs sm:text-sm text-gray-400 font-medium mr-2 flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>
-          Order by:
-        </label>
-        <select id="series-sort-select" class="bg-gray-800 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 focus:outline-hidden focus:border-purple-500 transition-colors cursor-pointer">
-          <option value="name">Name (A-Z)</option>
-          <option value="date-asc">Published Date (Oldest first)</option>
-          <option value="date-desc">Published Date (Newest first)</option>
-        </select>
+      <div class="sort-mount">
+        <div class="flex justify-end items-center mb-4 px-2" id="series-sort-container">
+          <label for="series-sort-select" class="text-xs sm:text-sm text-gray-400 font-medium mr-2 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>
+            Order by:
+          </label>
+          <select id="series-sort-select" class="bg-gray-800 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 focus:outline-hidden focus:border-purple-500 transition-colors cursor-pointer">
+            <option value="last-read" selected>Last Read (Newest first)</option>
+            <option value="name">Name (A-Z)</option>
+            <option value="date-asc">Published Date (Oldest first)</option>
+            <option value="date-desc">Published Date (Newest first)</option>
+          </select>
+        </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6" id="series-list-container"></div>
     </div>
@@ -2318,6 +2315,7 @@
       <div class="edge-index-container flex justify-end">
         <div id="comic-alpha-filter" class="edge-index flex flex-wrap gap-2 justify-center"></div>
       </div>
+      <div class="sort-mount"></div>
       <div id="comic-list-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6"></div>
     </div>
     

@@ -46,31 +46,27 @@ export function createNavigationActions(store) {
     },
 
     /**
-     * Update series sort order ('name' | 'date_asc' | 'date_desc').
+     * Update unified sort order ('last-read' | 'name' | 'date-asc' | 'date-desc').
      */
     setSeriesSortOrder(order) {
-      store.set('seriesSortOrder', order, 'navigation.setSortOrder');
+      const normalized = order === 'alphabetical' ? 'name' : (order || 'last-read');
+      store.set('seriesSortOrder', normalized, 'navigation.setSortOrder');
       if (typeof localStorage !== 'undefined') {
         try {
-          localStorage.setItem('publisher_series_sort', order);
-          localStorage.setItem('seriesSortOrder', order);
+          localStorage.setItem('publisher_series_sort', normalized);
+          localStorage.setItem('seriesSortOrder', normalized);
         } catch {}
       }
-      store.bus.emit('navigation:sortChanged', { order });
+      store.bus.emit('navigation:sortChanged', { order: normalized });
     },
 
     /**
-     * Update In Progress sort order ('last-read' | 'alphabetical').
+     * Legacy bridge: forward In Progress sort order to unified seriesSortOrder.
      */
     setInProgressSortOrder(order) {
-      const normalized = order === 'alphabetical' ? 'alphabetical' : 'last-read';
-      store.set('inProgressSortOrder', normalized, 'navigation.setInProgressSortOrder');
-      if (typeof localStorage !== 'undefined') {
-        try {
-          localStorage.setItem('in_progress_sort_order', normalized);
-        } catch {}
-      }
-      store.bus.emit('navigation:inProgressSortChanged', { order: normalized });
+      const mapped = order === 'alphabetical' ? 'name' : 'last-read';
+      store.set('inProgressSortOrder', order === 'alphabetical' ? 'alphabetical' : 'last-read', 'navigation.setInProgressSortOrder');
+      this.setSeriesSortOrder(mapped);
     }
   };
 }

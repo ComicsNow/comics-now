@@ -112,7 +112,7 @@ const initialAppState = {
   lastSearchField: 'all',
   lastSearchResults: null,
   activeAlphaFilter: 'All',
-  seriesSortOrder: (typeof localStorage !== 'undefined' ? localStorage.getItem('publisher_series_sort') || localStorage.getItem('seriesSortOrder') || 'name' : 'name'),
+  seriesSortOrder: 'last-read',
   inProgressSortOrder: (typeof localStorage !== 'undefined' ? localStorage.getItem('in_progress_sort_order') || 'last-read' : 'last-read'),
   configuredRootFolders: [],
   activeFilter: 'all',

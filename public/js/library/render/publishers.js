@@ -26,6 +26,8 @@ import * as Data from '../data.js';
 import { renderAlphaFilter, applyFilterAndRender } from '../alpha-list.js';
 import { syncSmartFilterButtons, mountSmartFilterHostInto } from '../smart-filters.js';
 import { showSeriesList, renderPublisherStoryArcs, renderPublisherReadingLists } from './series.js';
+import { sortPublisherNames } from './in-progress-sort.js';
+import { mountSortControlsInto, hideSortControls } from './series-sort.js';
 const actionsRef = (typeof actions !== 'undefined' && actions?.navigation) ? actions : (typeof globalThis !== 'undefined' ? globalThis.__COMICS_STORE__?.actions : null);
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
 const renderContent = (typeof render === 'function' && render.length >= 2) ? render : (el, content) => {
@@ -115,15 +117,18 @@ export function showPublisherList(rootFolder, options = {}) {
   const existingReadingListFilter = document.getElementById('reading-lists-status-filter');
   if (existingReadingListFilter && state.activeSmartFilter !== 'reading-list') existingReadingListFilter.remove();
   if (state.activeSmartFilter === 'reading-list') {
+    if (typeof hideSortControls === 'function') hideSortControls();
     if (publisherAlphaFilter) clear(publisherAlphaFilter);
     renderPublisherReadingLists(null, publisherListContainer);
     return;
   }
   if (state.activeSmartFilter === 'story-arc') {
+    if (typeof hideSortControls === 'function') hideSortControls();
     if (publisherAlphaFilter) clear(publisherAlphaFilter);
     renderPublisherStoryArcs(null, publisherListContainer);
     return;
   }
+  if (typeof mountSortControlsInto === 'function') mountSortControlsInto(publisherListDiv);
   if (publisherListContainer) {
     publisherListContainer.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6';
   }
@@ -134,7 +139,7 @@ export function renderPublisherCards(publishersToShow) {
     publisherListContainer.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6';
   }
   clear(publisherListContainer);
-  const publishers = Object.keys(publishersToShow).sort();
+  const publishers = sortPublisherNames(publishersToShow);
   if (publishers.length === 0) {
     const msg = state.activeSmartFilter === 'story-arc'
       ? 'No publishers with story arcs found.'

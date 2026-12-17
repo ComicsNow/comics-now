@@ -1,4 +1,5 @@
 import { state, smartListContainer, smartListView, smartListTitle, clearElement, render } from '../globals.js';
+import { mountSortControlsInto } from './render/series-sort.js';
 
 const clear = typeof clearElement === 'function' ? clearElement : (el) => { if (el) { if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; } };
 const renderContent = typeof render === 'function' ? render : (el, content) => {
@@ -51,6 +52,9 @@ export function renderAllComicsAsList() {
   if (typeof mountSmartFilterHostInto === 'function') {
     mountSmartFilterHostInto(smartListView);
   }
+  if (typeof mountSortControlsInto === 'function') {
+    mountSortControlsInto(smartListView);
+  }
   
   if (smartListTitle) {
     if (currentSeries) {
@@ -83,7 +87,12 @@ export function renderAllComicsAsList() {
     comicsToRender = comicsToRender.filter(comic => typeof getComicStatus === 'function' ? getComicStatus(comic) === 'unread' : false);
   }
 
+  const smartListAlphaFilter = typeof document !== 'undefined'
+    ? document.getElementById('smart-list-alpha-filter')
+    : null;
+
   if (comicsToRender.length === 0) {
+    if (smartListAlphaFilter) clear(smartListAlphaFilter);
     const createEmptyMessage = state.createEmptyMessage || window.createEmptyMessage;
     renderContent(smartListContainer, typeof createEmptyMessage === 'function' 
       ? createEmptyMessage('No comics found matching your filters.') 
@@ -93,6 +102,14 @@ export function renderAllComicsAsList() {
 
   const renderComicCards = state.renderComicCards || window.renderComicCards;
   if (typeof renderComicCards === 'function') {
+    if (smartListAlphaFilter) {
+      renderAlphaFilter(
+        smartListAlphaFilter,
+        comicsToRender,
+        (filtered) => renderComicCards(filtered, 'smart-list'),
+        'comics'
+      );
+    }
     renderComicCards(comicsToRender, 'smart-list');
   }
 }

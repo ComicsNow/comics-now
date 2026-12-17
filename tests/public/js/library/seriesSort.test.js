@@ -65,9 +65,10 @@ describe('Series Sort & Date Extraction Module (series-sort.js)', () => {
       expect(isOrderBySeriesDate('published-date')).toBe(true);
     });
 
-    test('returns false for name and falsy values', () => {
+    test('returns false for name, last-read, and falsy values', () => {
       const { isOrderBySeriesDate } = sandbox;
       expect(isOrderBySeriesDate('name')).toBe(false);
+      expect(isOrderBySeriesDate('last-read')).toBe(false);
       expect(isOrderBySeriesDate('')).toBe(false);
       expect(isOrderBySeriesDate(null)).toBe(false);
       expect(isOrderBySeriesDate(undefined)).toBe(false);
@@ -149,6 +150,79 @@ describe('Series Sort & Date Extraction Module (series-sort.js)', () => {
       expect(info.firstComic).toBe(c1);
       expect(info.year).toBe('2015');
       expect(info.sortKey).toBe(20150301);
+    });
+  });
+
+  describe('handleFilterClick sort order defaults', () => {
+    function loadNavigationWithDom() {
+      const sortSelect = { value: 'last-read' };
+      const buttons = {
+        'in-progress': { dataset: { filter: 'in-progress' }, classList: { add: jest.fn(), remove: jest.fn() }, closest: () => buttons['in-progress'] },
+        unread: { dataset: { filter: 'unread' }, classList: { add: jest.fn(), remove: jest.fn() }, closest: () => buttons.unread },
+        read: { dataset: { filter: 'read' }, classList: { add: jest.fn(), remove: jest.fn() }, closest: () => buttons.read }
+      };
+      const mockDoc = {
+        getElementById: (id) => (id === 'series-sort-select' ? sortSelect : null),
+        querySelectorAll: () => Object.values(buttons)
+      };
+
+      const setSeriesSortOrder = jest.fn((val) => {
+        navSandbox.seriesSortOrder = val;
+      });
+      const setFilter = jest.fn();
+      const navSandbox = vm.createContext({
+        window: {},
+        document: mockDoc,
+        console,
+        state: {},
+        global: {
+          seriesSortOrder: 'last-read',
+          applyFilterAndRender: jest.fn(),
+          updateFilterButtonCounts: jest.fn()
+        },
+        actions: {
+          navigation: { setFilter, setSeriesSortOrder }
+        },
+        getRelativePath: () => '',
+        getLibraryStatusCounts: () => ({}),
+        syncSeriesSortControls: (val) => {
+          sortSelect.value = val || navSandbox.window.seriesSortOrder || navSandbox.global.seriesSortOrder || 'name';
+        }
+      });
+
+      const navCode = fs.readFileSync(
+        path.resolve(__dirname, '../../../../public/js/library/navigation.js'),
+        'utf8'
+      )
+        .replace(/import\s+[\s\S]*?from\s+['"][^'"]+['"];?/g, '')
+        .replace(/export\s+function\s+/g, 'function ')
+        .replace(/export\s+const\s+/g, 'const ')
+        .replace(/const global = [\s\S]*?\n\}\);/, '')
+        .replace(/const actionsRef = [\s\S]*?;/, 'const actionsRef = actions;');
+
+      new vm.Script(navCode).runInContext(navSandbox);
+      return { navSandbox, setSeriesSortOrder, sortSelect, buttons };
+    }
+
+    test('clicking "unread" or "read" defaults seriesSortOrder to "name"', () => {
+      const { navSandbox, setSeriesSortOrder, sortSelect, buttons } = loadNavigationWithDom();
+
+      navSandbox.handleFilterClick({ target: buttons.unread });
+      expect(setSeriesSortOrder).toHaveBeenLastCalledWith('name');
+      expect(sortSelect.value).toBe('name');
+
+      setSeriesSortOrder('last-read');
+      navSandbox.handleFilterClick({ target: buttons.read });
+      expect(setSeriesSortOrder).toHaveBeenLastCalledWith('name');
+      expect(sortSelect.value).toBe('name');
+    });
+
+    test('clicking "in-progress" sets seriesSortOrder to "last-read"', () => {
+      const { navSandbox, setSeriesSortOrder, sortSelect, buttons } = loadNavigationWithDom();
+
+      navSandbox.handleFilterClick({ target: buttons['in-progress'] });
+      expect(setSeriesSortOrder).toHaveBeenLastCalledWith('last-read');
+      expect(sortSelect.value).toBe('last-read');
     });
   });
 });

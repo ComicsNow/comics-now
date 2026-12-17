@@ -17,6 +17,7 @@ import {
   comicListDiv
 } from '../globals.js';
 import { comicIdMap } from './data.js';
+import { hideSortControls } from './render/series-sort.js';
 import {
   filterReadingListsByQuery,
   filterStoryArcsByQuery,
@@ -86,6 +87,7 @@ export async function showSearchView(query, field, useCache = false) {
 
   state.currentView = 'search';
   window.currentView = 'search';
+  if (typeof hideSortControls === 'function') hideSortControls();
   
   const showViewFn = state.showView || (typeof window !== 'undefined' && window.showView);
   if (typeof showViewFn === 'function' && searchResultsView) {
