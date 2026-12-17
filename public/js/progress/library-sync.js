@@ -135,6 +135,14 @@ export function updateLibraryProgress(comicId, progressData, maybeTotalPages) {
           }
 
           comic.progress.lastReadPage = lastReadPage;
+          const explicitLastReadAt = progressData && typeof progressData === 'object'
+            ? (progressData.lastReadAt ?? progressData.lastReadTimestamp ?? progressData.updatedAt)
+            : null;
+          if (explicitLastReadAt != null) {
+            comic.lastReadAt = explicitLastReadAt;
+          } else if (lastReadPage > 0) {
+            comic.lastReadAt = Date.now();
+          }
 
           if (typeof totalPages === 'number') {
             comic.progress.totalPages = totalPages;

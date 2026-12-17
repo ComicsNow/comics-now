@@ -29,6 +29,17 @@ export function getComicLastReadTimestamp(comic) {
     comic.lastReadTimestamp ??
     comic.progressUpdatedAt ??
     0;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return 0;
+    const num = Number(trimmed);
+    if (Number.isFinite(num) && num > 0) return num;
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
   const ts = Number(raw);
   return Number.isFinite(ts) && ts > 0 ? ts : 0;
 }

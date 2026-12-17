@@ -202,7 +202,7 @@ module.exports = function attachFoldersRoutes(router, deps) {
 
         const dbComics = await dbAll(`
           SELECT c.id, c.name, c.path, c.thumbnailPath, c.publisher, c.series, c.totalPages as dbTotalPages,
-                 ucs.lastReadPage, ucs.totalPages as userTotalPages
+                 ucs.lastReadPage, ucs.totalPages as userTotalPages, ucs.updatedAt as userProgressUpdatedAt
           FROM comics c
           LEFT JOIN user_comic_status ucs ON c.id = ucs.comicId AND ucs.userId = ?
           WHERE c.path IN (${placeholders})
@@ -247,6 +247,7 @@ module.exports = function attachFoldersRoutes(router, deps) {
                 lastReadPage: dbComic.lastReadPage !== null ? dbComic.lastReadPage : 0,
                 totalPages: dbComic.userTotalPages || dbComic.dbTotalPages || 0
               },
+              lastReadAt: dbComic.userProgressUpdatedAt ?? null,
               libraryMode: 'folder'
             };
           } else {
