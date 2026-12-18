@@ -8,6 +8,11 @@ const CACHE_VERSION = 'v9.4';
 const CACHE_NAME = `comics-now-${CACHE_VERSION}-${BASE_PATH}`;
 const DOWNLOADS_CACHE_NAME = 'comics-now-downloads';
 
+// How long opening the app waits for the server. With a saved page to fall back
+// on the wait is short; without one, a slow first visit needs the longer wait.
+const PAGE_WAIT_WITH_SAVED_COPY_MS = 1000;
+const PAGE_WAIT_WITHOUT_SAVED_COPY_MS = 2500;
+
 // Assets relative to the scope. DO NOT start with "/" (root) here.
 const ASSET_PATHS = [
   'index.html',
@@ -254,7 +259,8 @@ self.addEventListener('fetch', event => {
       };
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
+      const pageWait = (await findCachedShell()) ? PAGE_WAIT_WITH_SAVED_COPY_MS : PAGE_WAIT_WITHOUT_SAVED_COPY_MS;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), pageWait) : null;
 
       try {
         const fetchOpts = { cache: 'no-store' };
@@ -334,9 +340,13 @@ self.addEventListener('fetch', event => {
         return null;
       };
 
-      if (isHashedBundle) {
-        const cachedHashed = await cache.match(req);
-        if (cachedHashed) return cachedHashed;
+      // jszip.min.js blocks the first paint. Every build gets its own cache, so
+      // the saved copy always belongs to the installed version.
+      const isPrecachedLibrary = url.pathname === `${BASE_PATH}jszip.min.js`;
+
+      if (isHashedBundle || isPrecachedLibrary) {
+        const saved = await cache.match(req);
+        if (saved) return saved;
       }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
