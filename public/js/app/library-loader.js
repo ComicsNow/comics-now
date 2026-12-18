@@ -111,47 +111,62 @@ export async function loadLibraryOfflineFirst() {
       }
     }
 
-    // If we're online, refresh from the server
-    if (!isOffline) {
-      try {
-        await fetchLibraryFromServer();
-      } catch (error) {
-        console.error('[DEBUG] fetchLibraryFromServer error:', error);
-        // Network error - if we have cached data, continue using it silently
-        if (!hasLibraryData) {
-          showOfflineLibraryUnavailableMessage();
-        }
-      }
-    } else {
-      // If we initially loaded in offline mode, probe server in the background
-      // to automatically break out of any stale Android Doze offline lock
-      if (typeof checkServerConnectivity === 'function') {
-        checkServerConnectivity().then(online => {
-          if (online && typeof fetchLibraryFromServer === 'function') {
-            fetchLibraryFromServer().catch(() => {});
+    // Refresh from the server, then run background sync. fetchLibraryFull re-renders
+    // the current view when fresh data arrives.
+    const refreshAndSync = async () => {
+      if (!isOffline) {
+        try {
+          await fetchLibraryFromServer();
+        } catch (error) {
+          console.error('[DEBUG] fetchLibraryFromServer error:', error);
+          // Network error - if we have cached data, continue using it silently
+          if (!hasLibraryData) {
+            showOfflineLibraryUnavailableMessage();
           }
-        }).catch(() => {});
+        }
+      } else {
+        // If we initially loaded in offline mode, probe server in the background
+        // to automatically break out of any stale Android Doze offline lock
+        if (typeof checkServerConnectivity === 'function') {
+          checkServerConnectivity().then(online => {
+            if (online && typeof fetchLibraryFromServer === 'function') {
+              fetchLibraryFromServer().catch(() => {});
+            }
+          }).catch(() => {});
+        }
       }
-    }
 
-    // Run background operations
-    if (typeof requestIdleCallback === 'function') {
-      requestIdleCallback(() => {
-        if (typeof appGlobal.backgroundSyncOperations === 'function') {
-          appGlobal.backgroundSyncOperations();
-        }
-      }, { timeout: 1000 });
+      // Run background operations
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => {
+          if (typeof appGlobal.backgroundSyncOperations === 'function') {
+            appGlobal.backgroundSyncOperations();
+          }
+        }, { timeout: 1000 });
+      } else {
+        setTimeout(() => {
+          if (typeof appGlobal.backgroundSyncOperations === 'function') {
+            appGlobal.backgroundSyncOperations();
+          }
+        }, 50);
+      }
+
+      // Mark library as ready
+      appGlobal.libraryReady = true;
+      appGlobal.libraryLoadedAt = Date.now();
+    };
+
+    appGlobal.libraryRefreshPromise = refreshAndSync();
+    // Cache-first: with a cached library, return now so startup can navigate
+    // immediately (e.g. into the In Progress publisher view) while the server
+    // refresh continues in the background. Without a cache, wait for the server.
+    if (!hasLibraryData) {
+      await appGlobal.libraryRefreshPromise;
     } else {
-      setTimeout(() => {
-        if (typeof appGlobal.backgroundSyncOperations === 'function') {
-          appGlobal.backgroundSyncOperations();
-        }
-      }, 50);
+      appGlobal.libraryRefreshPromise.catch(error => {
+        console.error('[LIBRARY] Background refresh failed:', error);
+      });
     }
-
-    // Mark library as ready
-    appGlobal.libraryReady = true;
-    appGlobal.libraryLoadedAt = Date.now();
   } catch (error) {
     appGlobal.libraryReady = false;
     console.error('[LIBRARY] Failed to load library:', error);
