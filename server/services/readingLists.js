@@ -34,6 +34,33 @@ async function resolveUserItemSortCollisions({ listId, templateItems, dbRun, dbA
 }
 
 /**
+ * Additively merge a template list's items into a user's list: insert missing
+ * comics, align template comics to the template sortOrder, then resolve any
+ * collisions with comics the user added. Never deletes items.
+ */
+async function mergeTemplateItems({ targetListId, templateListId, now, dbRun, dbAll }) {
+  await dbRun(`
+    INSERT OR IGNORE INTO reading_list_items (listId, comicId, addedAt, sortOrder)
+    SELECT ?, comicId, COALESCE(addedAt, ?), COALESCE(sortOrder, 0)
+    FROM reading_list_items
+    WHERE listId = ?
+  `, [targetListId, now, templateListId]);
+
+  const templateItems = await dbAll(
+    'SELECT comicId, sortOrder FROM reading_list_items WHERE listId = ?',
+    [templateListId]
+  );
+  if (!Array.isArray(templateItems)) return;
+  for (const item of templateItems) {
+    await dbRun(
+      'UPDATE reading_list_items SET sortOrder = ? WHERE listId = ? AND comicId = ?',
+      [item.sortOrder ?? 0, targetListId, item.comicId]
+    );
+  }
+  await resolveUserItemSortCollisions({ listId: targetListId, templateItems, dbRun, dbAll });
+}
+
+/**
  * Sync / clone default reading lists (from 'default-user') to a target user.
  * 
  * @param {Object} options - Sync options and dependencies
@@ -42,7 +69,7 @@ async function resolveUserItemSortCollisions({ listId, templateItems, dbRun, dbA
  * @param {Function} options.dbGet - Database get dependency
  * @param {Function} options.dbAll - Database all dependency
  * @param {Function} options.log - Log function dependency
- * @param {boolean} [options.overwrite=false] - If true, overwrite existing list items and sortOrder
+ * @param {boolean} [options.overwrite=false] - If true, also refresh list description/sortOrder (items are still merged, never deleted)
  * @param {boolean} [options.prune=false] - If true, delete lists in target user that do not exist in default-user
  * @returns {Promise<{ created: number, updated: number, pruned: number, skipped: number, total: number }>}
  */
@@ -100,53 +127,19 @@ async function syncDefaultReadingLists(options = {}) {
     const now = Date.now();
 
     if (existing) {
-      if (overwrite) {
-        try {
-          // Update list metadata
+      try {
+        // Overwrite refreshes list metadata; items are always merged, never deleted (CLAUDE.md Rule 1).
+        if (overwrite) {
           await dbRun(
             'UPDATE reading_lists SET description = ?, sortOrder = ?, updated = ? WHERE id = ?',
             [list.description || '', list.sortOrder || 0, now, existing.id]
           );
-
-          // Replace items for this user's list
-          await dbRun('DELETE FROM reading_list_items WHERE listId = ?', [existing.id]);
-
-          await dbRun(`
-            INSERT INTO reading_list_items (listId, comicId, addedAt, sortOrder)
-            SELECT ?, comicId, COALESCE(addedAt, ?), COALESCE(sortOrder, 0)
-            FROM reading_list_items
-            WHERE listId = ?
-          `, [existing.id, now, list.id]);
-          updatedCount++;
-        } catch (err) {
-          if (log) log('ERROR', 'READING_LISTS', `Failed to update list "${list.name}" for user "${targetUserId}": ${err.message}`);
         }
-      } else {
-        try {
-          await dbRun(`
-            INSERT OR IGNORE INTO reading_list_items (listId, comicId, addedAt, sortOrder)
-            SELECT ?, comicId, COALESCE(addedAt, ?), COALESCE(sortOrder, 0)
-            FROM reading_list_items
-            WHERE listId = ?
-          `, [existing.id, now, list.id]);
-
-          const templateItems = await dbAll(
-            'SELECT comicId, sortOrder FROM reading_list_items WHERE listId = ?',
-            [list.id]
-          );
-          if (Array.isArray(templateItems)) {
-            for (const item of templateItems) {
-              await dbRun(
-                'UPDATE reading_list_items SET sortOrder = ? WHERE listId = ? AND comicId = ?',
-                [item.sortOrder ?? 0, existing.id, item.comicId]
-              );
-            }
-            await resolveUserItemSortCollisions({ listId: existing.id, templateItems, dbRun, dbAll });
-          }
-        } catch (err) {
-          if (log) log('ERROR', 'READING_LISTS', `Failed to additively sync list "${list.name}" for user "${targetUserId}": ${err.message}`);
-        }
-        skippedCount++;
+        await mergeTemplateItems({ targetListId: existing.id, templateListId: list.id, now, dbRun, dbAll });
+        if (overwrite) updatedCount++;
+        else skippedCount++;
+      } catch (err) {
+        if (log) log('ERROR', 'READING_LISTS', `Failed to sync list "${list.name}" for user "${targetUserId}": ${err.message}`);
       }
       continue;
     }

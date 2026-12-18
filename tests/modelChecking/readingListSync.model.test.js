@@ -57,11 +57,10 @@ describe('reading-list sync model check', () => {
     expect(report(result)).toBe('');
   });
 
-  // Destructive admin modes: kept as non-vacuity checks — the checker must catch them.
-  test('overwrite mode is caught removing user-added comics (Rule 1)', async () => {
-    const result = await check('overwrite', { maxDepth: 3 });
-    expect(violated(result)).toContain('rule1-no-item-removed');
-    expect(violated(result)).not.toContain('rule2-progress-untouched');
+  test('overwrite sync satisfies every property exhaustively (keeps user-added comics)', async () => {
+    const result = await check('overwrite');
+    expect(result.truncated).toBe(false);
+    expect(report(result)).toBe('');
   });
 
   test('prune mode is caught deleting user-created lists (Rule 1)', async () => {
