@@ -1,6 +1,7 @@
 // Critical runtime modules that must be present for the app to boot.
 const CRITICAL_DEPS = [
   'express',
+  'compression',
   'cors',
   'helmet',
   'onnxruntime-node',
