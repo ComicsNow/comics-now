@@ -1,6 +1,39 @@
 const { createId } = require('../utils');
 
 /**
+ * After template sortOrders are aligned, a comic the user added themselves may
+ * share a sortOrder with a template comic, leaving reading order ambiguous.
+ * Move each colliding user-only item after the current maximum, preserving the
+ * relative order of user-only items. Never removes items (CLAUDE.md Rule 1).
+ */
+async function resolveUserItemSortCollisions({ listId, templateItems, dbRun, dbAll }) {
+  const templateIds = new Set(templateItems.map(i => i.comicId));
+  const items = await dbAll(
+    'SELECT comicId, sortOrder FROM reading_list_items WHERE listId = ? ORDER BY sortOrder ASC, addedAt ASC, comicId ASC',
+    [listId]
+  );
+  if (!Array.isArray(items) || items.length === 0) return;
+
+  const taken = new Set(items.filter(i => templateIds.has(i.comicId)).map(i => i.sortOrder ?? 0));
+  let next = Math.max(...items.map(i => i.sortOrder ?? 0)) + 1;
+
+  for (const item of items) {
+    if (templateIds.has(item.comicId)) continue;
+    const order = item.sortOrder ?? 0;
+    if (!taken.has(order)) {
+      taken.add(order);
+      continue;
+    }
+    await dbRun(
+      'UPDATE reading_list_items SET sortOrder = ? WHERE listId = ? AND comicId = ?',
+      [next, listId, item.comicId]
+    );
+    taken.add(next);
+    next++;
+  }
+}
+
+/**
  * Sync / clone default reading lists (from 'default-user') to a target user.
  * 
  * @param {Object} options - Sync options and dependencies
@@ -108,6 +141,7 @@ async function syncDefaultReadingLists(options = {}) {
                 [item.sortOrder ?? 0, existing.id, item.comicId]
               );
             }
+            await resolveUserItemSortCollisions({ listId: existing.id, templateItems, dbRun, dbAll });
           }
         } catch (err) {
           if (log) log('ERROR', 'READING_LISTS', `Failed to additively sync list "${list.name}" for user "${targetUserId}": ${err.message}`);
