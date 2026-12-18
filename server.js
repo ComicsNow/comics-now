@@ -49,6 +49,7 @@ const guidedReader = require('./server/services/guided-reader');
 const { createStaticRouter } = require('./server/routes/static');
 const { createConfiguredApiRouter } = require('./server/bootstrap/api-router');
 const { setupGracefulShutdown } = require('./server/lifecycle');
+const { createCompression } = require('./server/middleware/compression');
 const { setupRateLimits, createOriginCsrfGuard } = require('./server/middleware/rate-limits');
 
 const {
@@ -74,6 +75,9 @@ const dbReady = initializeDatabase();
   if (bootConfig.trustProxy !== undefined) {
     app.set('trust proxy', bootConfig.trustProxy);
   }
+
+  // Compress the library, app code and pages; must come before every route
+  app.use(createCompression());
 
   // 10mb limit for bulk operations without 413 rejection
   app.use(express.json({ limit: '10mb' }));
