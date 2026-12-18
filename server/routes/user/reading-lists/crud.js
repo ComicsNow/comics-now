@@ -5,6 +5,7 @@ const {
   filterReadingListDetailItems,
   fetchReadingListSummaries
 } = require('./helpers');
+const { computeDetailVersion, withDetailVersions } = require('./detail-version');
 
 module.exports = function attachCrudRoutes(router, deps) {
   const {
@@ -34,7 +35,11 @@ module.exports = function attachCrudRoutes(router, deps) {
           getComicsDirectories,
           user: req.user
         })
-        : await fetchReadingListSummaries({ dbAll, userId: req.user.userId });
+        : await withDetailVersions({
+          dbAll,
+          userId: req.user.userId,
+          lists: await fetchReadingListSummaries({ dbAll, userId: req.user.userId })
+        });
 
       res.json({ ok: true, lists: processedLists });
     } catch (error) {
@@ -284,7 +289,7 @@ module.exports = function attachCrudRoutes(router, deps) {
         user: req.user
       });
 
-      res.json({ ok: true, list, items: sanitizedItems });
+      res.json({ ok: true, list, items: sanitizedItems, detailVersion: computeDetailVersion(list, sanitizedItems) });
     } catch (error) {
       res.status(500).json({
         message: formatErrorMessage(error, req, 'Failed to load reading list')
