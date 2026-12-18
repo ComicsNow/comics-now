@@ -17,18 +17,44 @@ const templateRows = state => {
   return JSON.stringify([listsOf(state, TEMPLATE), state.reading_list_items.filter(i => ids.has(i.listId))]);
 };
 
-/** Rule 1: never delete a user's reading list. */
+const templateIds = state => new Set(listsOf(state, TEMPLATE).map(l => l.id));
+
+/**
+ * Rule 1: never delete a list the user created. The only list sync may remove
+ * is its own copy (sourceListId set) whose template list no longer exists.
+ */
 function noListDeleted(pre, post) {
   const after = new Set(listsOf(post, USER).map(l => l.id));
-  const lost = listsOf(pre, USER).filter(l => !after.has(l.id));
+  const tpl = templateIds(post);
+  const lost = listsOf(pre, USER)
+    .filter(l => !after.has(l.id))
+    .filter(l => !(l.sourceListId && !tpl.has(l.sourceListId)));
   return lost.length ? `deleted user list(s): ${lost.map(l => l.name).join(', ')}` : null;
 }
 
-/** Rule 1: never remove a comic from a user's reading list. */
+/** Rule 1: never remove a comic from a user's reading list that still exists. */
 function noItemRemoved(pre, post) {
+  const surviving = new Set(listsOf(post, USER).map(l => l.id));
   const after = new Set(itemKeys(post, USER));
-  const lost = itemKeys(pre, USER).filter(k => !after.has(k));
+  const lost = itemKeys(pre, USER)
+    .filter(k => surviving.has(k.split('/')[0]))
+    .filter(k => !after.has(k));
   return lost.length ? `removed item(s): ${lost.join(', ')}` : null;
+}
+
+/** A list the user owns (no sourceListId) must never be relabelled as a sync copy. */
+function ownListsStayOwned(pre, post) {
+  const owned = new Set(listsOf(pre, USER).filter(l => !l.sourceListId).map(l => l.id));
+  const relabelled = listsOf(post, USER).filter(l => owned.has(l.id) && l.sourceListId);
+  return relabelled.length ? `user-owned list(s) marked as copies: ${relabelled.map(l => l.name).join(', ')}` : null;
+}
+
+/** Prune must remove every sync copy whose template list is gone. */
+function pruneRemovesOrphanCopies(pre, post, action) {
+  if (action.mode !== 'prune') return null;
+  const tpl = templateIds(post);
+  const orphans = listsOf(post, USER).filter(l => l.sourceListId && !tpl.has(l.sourceListId));
+  return orphans.length ? `orphan sync copies left: ${orphans.map(l => l.name).join(', ')}` : null;
 }
 
 /** Rule 2: progress tables are never modified. */
@@ -72,6 +98,8 @@ function unambiguousOrder(pre, post) {
 const PROPERTIES = {
   'rule1-no-list-deleted': noListDeleted,
   'rule1-no-item-removed': noItemRemoved,
+  'own-lists-stay-owned': ownListsStayOwned,
+  'prune-removes-orphan-copies': pruneRemovesOrphanCopies,
   'rule2-progress-untouched': progressUntouched,
   'template-untouched': templateUntouched,
   'rule6-parity': parity,
@@ -83,7 +111,7 @@ async function checkSync(pre, action, post) {
   if (action.op !== 'sync') return [];
   const violations = [];
   for (const [property, fn] of Object.entries(PROPERTIES)) {
-    const message = fn(pre, post);
+    const message = fn(pre, post, action);
     if (message) violations.push({ property, message });
   }
   const again = await step(post, action);

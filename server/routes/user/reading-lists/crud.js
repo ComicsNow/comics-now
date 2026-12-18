@@ -108,9 +108,10 @@ module.exports = function attachCrudRoutes(router, deps) {
         const otherUsers = await dbAll('SELECT userId FROM users WHERE userId != ?', [req.user.userId]);
         for (const u of otherUsers) {
           const userListId = createId(`${u.userId}:${name.trim()}:${now}`);
+          // Copies of a default-user template record their source so admin prune can identify them.
           await dbRun(
-            'INSERT OR IGNORE INTO reading_lists (id, userId, name, description, created, updated) VALUES (?, ?, ?, ?, ?, ?)',
-            [userListId, u.userId, name.trim(), description || '', now, now]
+            'INSERT OR IGNORE INTO reading_lists (id, userId, name, description, created, updated, sourceListId) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [userListId, u.userId, name.trim(), description || '', now, now, req.user.userId === 'default-user' ? listId : null]
           );
           if (itemsToInsert.length > 0) {
             await batchInsertReadingListItems(userListId, itemsToInsert, true);
@@ -179,8 +180,8 @@ module.exports = function attachCrudRoutes(router, deps) {
             for (const u of otherUsers) {
               const userListId = createId(`${u.userId}:${name}:${now}:${idx}`);
               await dbRun(
-                'INSERT OR IGNORE INTO reading_lists (id, userId, name, description, created, updated) VALUES (?, ?, ?, ?, ?, ?)',
-                [userListId, u.userId, name, listData.description || '', now, now]
+                'INSERT OR IGNORE INTO reading_lists (id, userId, name, description, created, updated, sourceListId) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [userListId, u.userId, name, listData.description || '', now, now, req.user.userId === 'default-user' ? listId : null]
               );
               if (itemsToInsert.length > 0) {
                 await batchInsertReadingListItems(userListId, itemsToInsert, true);

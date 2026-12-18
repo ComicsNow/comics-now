@@ -2,6 +2,7 @@ const { db, dbRun, dbAll, dbGet } = require('./connection');
 const { log } = require('../logger');
 const { isTitleSameAsSeries, resolveCreatorRoles } = require('../services/metadata');
 const { migratePlaintextSecrets, scrubSchedulerConfigSecrets } = require('../services/secrets-migrator');
+const { backfillReadingListSources } = require('../services/readingLists');
 
 /**
  * Adds comics.originalPath to databases created before the column existed.
@@ -20,6 +21,28 @@ async function ensureComicOriginalPathColumn(runners = {}) {
     return true;
   } catch (e) {
     // Defensive: another startup won the race and added it first.
+    if (!/duplicate column name/i.test(e.message || '')) throw e;
+    return false;
+  }
+}
+
+/**
+ * Adds reading_lists.sourceListId (the template list a sync copy came from) to
+ * databases created before the column existed. Additive only; NULL means the
+ * list belongs to the user and admin prune will never delete it.
+ */
+async function ensureReadingListSourceColumn(runners = {}) {
+  const all = typeof runners.all === 'function' ? runners.all : dbAll;
+  const run = typeof runners.run === 'function' ? runners.run : dbRun;
+
+  const cols = await all("PRAGMA table_info('reading_lists')");
+  if (cols.some(c => c.name === 'sourceListId')) return false;
+
+  try {
+    await run('ALTER TABLE reading_lists ADD COLUMN sourceListId TEXT');
+    log('INFO', 'DB', 'Added reading_lists.sourceListId column');
+    return true;
+  } catch (e) {
     if (!/duplicate column name/i.test(e.message || '')) throw e;
     return false;
   }
@@ -173,8 +196,11 @@ async function initializeDatabase() {
       sortOrder INTEGER DEFAULT 0,
       created INTEGER DEFAULT (strftime('%s', 'now') * 1000),
       updated INTEGER DEFAULT (strftime('%s', 'now') * 1000),
+      sourceListId TEXT,
       FOREIGN KEY (userId) REFERENCES users(userId) ON DELETE CASCADE
     )`);
+    await ensureReadingListSourceColumn();
+    await backfillReadingListSources({ dbRun });
 
     // Reading list items (comics in lists) with sort order
     await dbRun(`CREATE TABLE IF NOT EXISTS reading_list_items (
@@ -330,5 +356,6 @@ async function initializeDatabase() {
 
 module.exports = {
   initializeDatabase,
-  ensureComicOriginalPathColumn
+  ensureComicOriginalPathColumn,
+  ensureReadingListSourceColumn
 };

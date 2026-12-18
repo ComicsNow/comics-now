@@ -16,7 +16,7 @@ const FIXED_NOW = 1000;
 const SCHEMA = `
   CREATE TABLE users (userId TEXT PRIMARY KEY, email TEXT);
   CREATE TABLE reading_lists (id TEXT PRIMARY KEY, userId TEXT NOT NULL, name TEXT NOT NULL,
-    description TEXT, sortOrder INTEGER DEFAULT 0, created INTEGER, updated INTEGER,
+    description TEXT, sortOrder INTEGER DEFAULT 0, created INTEGER, updated INTEGER, sourceListId TEXT,
     FOREIGN KEY (userId) REFERENCES users(userId) ON DELETE CASCADE);
   CREATE TABLE reading_list_items (listId TEXT NOT NULL, comicId TEXT NOT NULL, addedAt INTEGER,
     sortOrder INTEGER DEFAULT 0, PRIMARY KEY (listId, comicId),
@@ -30,7 +30,7 @@ const SCHEMA = `
 `;
 
 const TABLES = {
-  reading_lists: 'id, userId, name, sortOrder, created',
+  reading_lists: 'id, userId, name, sortOrder, created, sourceListId',
   reading_list_items: 'listId, comicId, sortOrder',
   user_comic_status: 'userId, comicId, lastReadPage',
   progress: 'comicId, userId, deviceId, lastReadPage',
@@ -87,9 +87,11 @@ function listOf(db, userId, name) {
 function ensureList(db, userId, name) {
   const found = listOf(db, userId, name);
   if (found) return found.id;
-  const id = `${userId === TEMPLATE ? 'tpl' : 'own'}-${name}`;
+  const isTemplate = userId === TEMPLATE;
+  const id = `${isTemplate ? 'tpl' : 'own'}-${name}`;
+  // A user's own list is created at a different moment than the template it may share a name with.
   db.prepare('INSERT INTO reading_lists (id, userId, name, sortOrder, created) VALUES (?, ?, ?, 0, ?)')
-    .run(id, userId, name, FIXED_NOW);
+    .run(id, userId, name, isTemplate ? FIXED_NOW : FIXED_NOW + 1);
   return id;
 }
 
@@ -124,6 +126,7 @@ function buildActions({ names, comics, syncModes }) {
       }
       acts.push({ op: `${who}Reverse`, name });
     }
+    acts.push({ op: 'tplDeleteList', name });
   }
   for (const mode of syncModes) acts.push({ op: 'sync', mode });
   return () => acts;
@@ -132,7 +135,10 @@ function buildActions({ names, comics, syncModes }) {
 async function step(state, action) {
   const db = load(state);
   const who = action.op.startsWith('tpl') ? TEMPLATE : USER;
-  if (action.op.endsWith('Add')) addComic(db, who, action.name, action.comic);
+  if (action.op === 'tplDeleteList') {
+    const list = listOf(db, TEMPLATE, action.name);
+    if (list) db.prepare('DELETE FROM reading_lists WHERE id = ?').run(list.id);
+  } else if (action.op.endsWith('Add')) addComic(db, who, action.name, action.comic);
   else if (action.op.endsWith('Remove')) removeComic(db, who, action.name, action.comic);
   else if (action.op.endsWith('Reverse')) reverseOrder(db, who, action.name);
   else if (action.op === 'sync') {

@@ -25,7 +25,6 @@ async function check(mode, { names = ['A', 'B'], comics = ['c1', 'c2'], maxDepth
 }
 
 const report = result => result.counterexamples.map(formatTrace).join('\n\n');
-const violated = result => result.counterexamples.map(c => c.property).sort();
 
 describe('reading-list sync model check', () => {
   jest.setTimeout(120000);
@@ -63,9 +62,9 @@ describe('reading-list sync model check', () => {
     expect(report(result)).toBe('');
   });
 
-  test('prune mode is caught deleting user-created lists (Rule 1)', async () => {
-    const result = await check('prune', { maxDepth: 3 });
-    expect(violated(result)).toContain('rule1-no-list-deleted');
-    expect(violated(result)).not.toContain('rule2-progress-untouched');
+  test('prune sync removes only orphaned sync copies and satisfies every property', async () => {
+    const result = await check('prune');
+    expect(result.truncated).toBe(false);
+    expect(report(result)).toBe('');
   });
 });
