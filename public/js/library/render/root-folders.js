@@ -132,7 +132,11 @@ export function showRootFolderList(options = {}) {
     (typeof localStorage !== 'undefined' ? localStorage.getItem('comics-now-device-library-count') : 0)
   ) || 0;
 
-  if (visibleRootCards.length === 1 && persistedDeviceCount === 0 && !force) {
+  // Skip the Libraries screen when exactly one server library matches. Under the
+  // In Progress filter (the startup default) device libraries are ignored, so the
+  // single in-progress library opens straight into its last-read publisher view.
+  const ignoreDeviceLibraries = state.activeFilter === 'in-progress';
+  if (visibleRootCards.length === 1 && (persistedDeviceCount === 0 || ignoreDeviceLibraries) && !force) {
     const cardData = visibleRootCards[0];
     const normalizedPath = cardData.folderPath.replace(/[\\\/]+$/, '');
     const actualKey = state.library?.[cardData.folderPath] ? cardData.folderPath : (state.library?.[normalizedPath] ? normalizedPath : (state.library?.[normalizedPath + '/'] ? normalizedPath + '/' : null));
