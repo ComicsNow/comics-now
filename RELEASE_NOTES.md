@@ -1,6 +1,10 @@
-# Comics Now v5.5.1
+# Comics Now v5.5.2 (Unreleased)
 
-This release unifies library sorting into a single **Order by** dropdown with context-aware defaults across library views.
+This release fixes ambiguous reading order after syncing default reading lists.
 
-## ✨ What's New
-- **Unified Order By Dropdown**: Consolidated sorting into a single **Order by** dropdown across library views (`Last Read (Newest first)`, `Name (A-Z)`, `Published Date`). Defaults to **Last Read** on app open and when switching to **In Progress**, and defaults to **Name (A-Z)** for **Unread** and **Read** filters.
+## 🐛 Bug Fixes
+- **Reading List Sync Order**: Syncing default reading lists no longer leaves a comic you added yourself sharing the same position as a newly synced comic. Your own additions are moved after the synced issues so the reading order stays well defined; no comics are removed and reading progress is untouched.
+
+## 📦 Changelog
+- `fix(reading-lists)`: resolve duplicate sortOrder between user-added and synced comics
+- `test`: bounded model checking of reading-list sync invariants
