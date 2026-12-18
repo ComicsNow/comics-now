@@ -17,9 +17,11 @@ describe('Material Design Typography (Roboto & Non-blocking Font Loading)', () =
     server = fs.readFileSync(SERVER_PATH, 'utf8');
   });
 
-  it('imports Roboto and Roboto Mono in public/index.html', () => {
-    expect(html).toMatch(/fonts\.googleapis\.com\/css2\?[^"']*family=Roboto/);
-    expect(html).toMatch(/Roboto\+Mono/);
+  it('loads self-hosted Roboto and Roboto Mono from public/index.html', () => {
+    const fontsCss = fs.readFileSync(path.join(ROOT, 'public', 'fonts', 'fonts.css'), 'utf8');
+    expect(html).toMatch(/<link rel="stylesheet" href="fonts\/fonts\.css">/);
+    expect(fontsCss).toMatch(/font-family: 'Roboto';/);
+    expect(fontsCss).toMatch(/font-family: 'Roboto Mono';/);
   });
 
   it('configures Material Design recommended typography in public/style.css tokens with system fallbacks', () => {
