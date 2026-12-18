@@ -9,3 +9,4 @@ This release makes the app open on your In Progress publishers much faster.
 ## 📦 Changelog
 - `perf(startup)`: navigate from the cached library without waiting for the server refresh
 - `perf(startup)`: self-host fonts instead of render-blocking Google Fonts
+- `perf(startup)`: overlap independent startup steps and read the cached library earlier

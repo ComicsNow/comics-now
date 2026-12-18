@@ -7,6 +7,19 @@ import { isAppOnline, checkServerConnectivity } from '../offline/status.js';
 import { appGlobal, showOfflineLibraryUnavailableMessage } from './bootstrap.js';
 import { applyDefaultStartupFilter } from '../library/navigation.js';
 
+let libraryCacheRead = null;
+
+/**
+ * Start reading the cached library before it is needed, so the read overlaps
+ * with the rest of storage setup. loadLibraryOfflineFirst reuses the result.
+ */
+export function preloadLibraryCache() {
+  if (typeof appGlobal.loadLibraryCacheFromDB !== 'function') return;
+  libraryCacheRead = appGlobal.loadLibraryCacheFromDB();
+  // The failure is handled where the result is awaited; avoid an unhandled rejection until then.
+  libraryCacheRead.catch(() => {});
+}
+
 // Loads the library offline-first: cache first, then refresh from server
 export async function loadLibraryOfflineFirst() {
   try {
@@ -14,7 +27,9 @@ export async function loadLibraryOfflineFirst() {
 
     try {
       if (typeof appGlobal.loadLibraryCacheFromDB === 'function') {
-        const cachedRecord = await appGlobal.loadLibraryCacheFromDB();
+        const pendingRead = libraryCacheRead || appGlobal.loadLibraryCacheFromDB();
+        libraryCacheRead = null;
+        const cachedRecord = await pendingRead;
         if (cachedRecord && cachedRecord.data) {
           cachedLibrary = cachedRecord.data;
         }
