@@ -125,6 +125,12 @@ export function applyFilterAndRender(options = {}) {
     return;
   }
 
+  // During startup the router opens the first screen right after the library
+  // loads. Rendering the root view here would flash the Libraries screen first.
+  if (currentView === 'root' && state._isAppInitializing && state.router) {
+    return;
+  }
+
   const mode = state.smartListViewMode || 'folders';
   const SMART_LIST_VIEWS = ['latest', 'downloaded', 'guided', 'manga', 'non-manga'];
 
