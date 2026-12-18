@@ -7,7 +7,7 @@ import {
   rootFolderListContainer
 } from '../globals.js';
 import { isAppOnline } from '../offline/status.js';
-import { loadLibraryOfflineFirst } from './library-loader.js';
+import { loadLibraryOfflineFirst, preloadLibraryCache } from './library-loader.js';
 import { applyDefaultStartupFilter } from '../library/navigation.js';
 
 export const appGlobal = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
@@ -148,29 +148,42 @@ export async function initAppStorage() {
   if (typeof appGlobal.openOfflineDB === 'function') {
     await appGlobal.openOfflineDB();
   }
-  if (typeof appGlobal.getDeviceLibraries === 'function') {
-    try {
-      await appGlobal.getDeviceLibraries();
-    } catch (_) {}
-  }
+  preloadLibraryCache();
 
-  // Initialize download queue and resume any pending downloads
-  if (typeof appGlobal.initializeDownloadQueue === 'function') {
-    try {
-      await appGlobal.initializeDownloadQueue();
-    } catch (error) {
-      console.error('[APP] Failed to initialize download queue:', error);
-    }
-  }
+  // These steps are independent of each other, so run them together.
+  await Promise.all([
+    initDeviceLibraries(),
+    initDownloadQueue(),
+    initJWTCapture()
+  ]);
+}
 
-  // Initialize JWT token capture for Cloudflare Access authentication
-  // This enables background downloads to work with authentication enabled
-  if (typeof appGlobal.initializeJWTCapture === 'function') {
-    try {
-      await appGlobal.initializeJWTCapture(30 * 60 * 1000); // Refresh every 30 minutes
-    } catch (error) {
-      console.error('[APP] Failed to initialize JWT capture:', error);
-    }
+// The device library count decides the first screen, so startup waits for it.
+async function initDeviceLibraries() {
+  if (typeof appGlobal.getDeviceLibraries !== 'function') return;
+  try {
+    await appGlobal.getDeviceLibraries();
+  } catch (_) {}
+}
+
+// Initialize download queue and resume any pending downloads
+async function initDownloadQueue() {
+  if (typeof appGlobal.initializeDownloadQueue !== 'function') return;
+  try {
+    await appGlobal.initializeDownloadQueue();
+  } catch (error) {
+    console.error('[APP] Failed to initialize download queue:', error);
+  }
+}
+
+// Initialize JWT token capture for Cloudflare Access authentication
+// This enables background downloads to work with authentication enabled
+async function initJWTCapture() {
+  if (typeof appGlobal.initializeJWTCapture !== 'function') return;
+  try {
+    await appGlobal.initializeJWTCapture(30 * 60 * 1000); // Refresh every 30 minutes
+  } catch (error) {
+    console.error('[APP] Failed to initialize JWT capture:', error);
   }
 }
 
@@ -240,7 +253,8 @@ export async function initializeApp() {
   appGlobal._isAppInitializing = true;
   try {
     const config = initEnvironment();
-    await registerServiceWorker(config);
+    // Not awaited: the first screen does not depend on the service worker.
+    registerServiceWorker(config).catch(error => console.warn('[SW] Registration failed:', error));
     await initAppStorage();
     initUIControls();
     await loadInitialData();
