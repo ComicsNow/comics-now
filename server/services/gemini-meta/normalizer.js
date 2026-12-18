@@ -1,12 +1,14 @@
+// Import from the defining submodules, not the ../metadata barrel: the barrel
+// requires metadata/merger, which requires this file, forming a require cycle
+// that left these helpers undefined when metadata.js loaded first.
 const {
   cleanFormatAndEdition,
   splitVolumeSeriesAndTitle,
-  normalizePublisher,
   isTitleSameAsSeries,
-  cleanDescription,
-  resolveCreatorRoles,
   cleanGenreAndTags
-} = require('../metadata');
+} = require('../metadata/sanitizer');
+const { normalizePublisher, cleanDescription } = require('../metadata/heuristics');
+const { resolveCreatorRoles } = require('../metadata/enricher');
 
 /**
  * Normalizes the parsed Gemini JSON response according to library rules,
