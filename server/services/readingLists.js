@@ -70,7 +70,7 @@ async function mergeTemplateItems({ targetListId, templateListId, now, dbRun, db
  * @param {Function} options.dbAll - Database all dependency
  * @param {Function} options.log - Log function dependency
  * @param {boolean} [options.overwrite=false] - If true, also refresh list description/sortOrder (items are still merged, never deleted)
- * @param {boolean} [options.prune=false] - If true, delete lists in target user that do not exist in default-user
+ * @param {boolean} [options.prune=false] - If true, delete the target user's sync copies whose template list no longer exists (never user-created lists)
  * @returns {Promise<{ created: number, updated: number, pruned: number, skipped: number, total: number }>}
  */
 async function syncDefaultReadingLists(options = {}) {
@@ -85,7 +85,7 @@ async function syncDefaultReadingLists(options = {}) {
     ['default-user']
   );
 
-  if (!templateLists || templateLists.length === 0) {
+  if (!Array.isArray(templateLists) || (templateLists.length === 0 && !prune)) {
     return { created: 0, updated: 0, pruned: 0, skipped: 0, total: 0 };
   }
 
@@ -97,14 +97,14 @@ async function syncDefaultReadingLists(options = {}) {
   const templateNames = new Set(templateLists.map(l => l.name));
 
   if (prune) {
-    const userLists = await dbAll('SELECT id, name FROM reading_lists WHERE userId = ?', [targetUserId]);
-    const idsToDelete = [];
-
-    for (const uList of userLists) {
-      if (!templateNames.has(uList.name)) {
-        idsToDelete.push(uList.id);
-      }
-    }
+    // Only sync copies (sourceListId set) whose template list is gone are pruned.
+    // Lists the user created have no sourceListId and are never deleted (CLAUDE.md Rule 1).
+    const userLists = await dbAll(
+      'SELECT id, sourceListId FROM reading_lists WHERE userId = ? AND sourceListId IS NOT NULL',
+      [targetUserId]
+    );
+    const templateIds = new Set(templateLists.map(l => l.id));
+    const idsToDelete = userLists.filter(l => !templateIds.has(l.sourceListId)).map(l => l.id);
 
     if (idsToDelete.length > 0) {
       const chunkSize = 500;
@@ -148,8 +148,8 @@ async function syncDefaultReadingLists(options = {}) {
 
     try {
       await dbRun(
-        'INSERT INTO reading_lists (id, userId, name, description, sortOrder, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [newListId, targetUserId, list.name, list.description || '', list.sortOrder || 0, list.created || now, list.updated || now]
+        'INSERT INTO reading_lists (id, userId, name, description, sortOrder, created, updated, sourceListId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [newListId, targetUserId, list.name, list.description || '', list.sortOrder || 0, list.created || now, list.updated || now, list.id]
       );
 
       await dbRun(`
@@ -166,6 +166,30 @@ async function syncDefaultReadingLists(options = {}) {
   }
 
   return { created: createdCount, updated: updatedCount, pruned: prunedCount, skipped: skippedCount, total: templateLists.length };
+}
+
+/**
+ * Mark pre-existing sync copies with the template list they came from.
+ * A copy always inherits its template's name and `created` timestamp, while a
+ * list a user creates gets the moment they created it, so an exact name +
+ * created match identifies copies. Unmatched lists stay NULL (user-owned).
+ * Idempotent and additive: never deletes or changes anything else.
+ */
+async function backfillReadingListSources({ dbRun }) {
+  const info = await dbRun(`
+    UPDATE reading_lists
+    SET sourceListId = (
+      SELECT t.id FROM reading_lists t
+      WHERE t.userId = 'default-user' AND t.name = reading_lists.name AND t.created = reading_lists.created
+      ORDER BY t.id LIMIT 1
+    )
+    WHERE userId != 'default-user' AND sourceListId IS NULL AND created IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM reading_lists t
+        WHERE t.userId = 'default-user' AND t.name = reading_lists.name AND t.created = reading_lists.created
+      )
+  `);
+  return { marked: info?.changes || 0 };
 }
 
 /**
@@ -255,6 +279,7 @@ async function autoSeedNewUserReadingLists(options = {}) {
 }
 
 module.exports = {
+  backfillReadingListSources,
   syncDefaultReadingLists,
   syncDefaultReadingListsToAllUsers,
   deleteReadingListGlobally,

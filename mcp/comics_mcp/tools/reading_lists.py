@@ -40,7 +40,7 @@ def sync_reading_lists_to_all_users(
 
     Args:
         overwrite: If True, updates existing lists and their comic ordering to match default-user (comics a user added themselves are kept, never removed). Defaults to False.
-        prune: If True, removes obsolete reading lists that were deleted from default-user. Defaults to False (non-destructive).
+        prune: If True, removes sync copies whose default-user template list was deleted. Lists a user created themselves are never removed. Defaults to False.
     """
     return _dump(
         _srv()._request(
