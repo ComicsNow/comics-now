@@ -1,6 +1,7 @@
 /**
  * Shared database helpers for user reading list routes.
  */
+const { computeDetailVersion } = require('./detail-version');
 
 function createBatchInserter(dbRun, deps = {}) {
   const { dbGet, checkComicAccess, getComicsDirectories, isAuthEnabled } = deps || {};
@@ -74,10 +75,11 @@ async function buildAccessibleReadingListSummaries({
   const listIds = lists.map((l) => l.id);
   const placeholders = listIds.map(() => '?').join(',');
   const rows = await dbAll(
-    `SELECT rli.listId, rli.comicId, rli.sortOrder,
+    `SELECT rli.listId, rli.comicId, rli.sortOrder, rli.addedAt,
             c.path, c.publisher, c.series, c.thumbnailPath,
             COALESCE(ucs.lastReadPage, 0) AS lastReadPage,
-            COALESCE(ucs.totalPages, c.totalPages, 0) AS totalPages
+            COALESCE(ucs.totalPages, c.totalPages, 0) AS totalPages,
+            COALESCE(ucs.totalPages, 0) AS userTotalPages
      FROM reading_list_items rli
      JOIN comics c ON rli.comicId = c.id
      LEFT JOIN user_comic_status ucs ON rli.comicId = ucs.comicId AND ucs.userId = ?
@@ -139,6 +141,7 @@ async function buildAccessibleReadingListSummaries({
       readComics,
       inProgressComics,
       unreadComics,
+      detailVersion: computeDetailVersion(list, items),
       progressPercent: totalComics > 0 ? Math.round((readComics / totalComics) * 100) : 0
     };
   });

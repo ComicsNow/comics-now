@@ -152,6 +152,38 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
   });
 
   describe('Offline Caching & Retrieval', () => {
+    describe('keeping list details up to date', () => {
+      const detail = (id, detailVersion) => ({ ok: true, list: { id }, items: [], detailVersion });
+      const fetchedIds = () => env.sandbox.fetch.mock.calls.map(([url]) => url.split('/').pop());
+
+      beforeEach(() => {
+        env.sandbox.fetch = jest.fn(async url => ({ ok: true, json: async () => detail(url.split('/').pop(), 'v2') }));
+      });
+
+      test('downloads only lists that are new or changed', async () => {
+        await env.sandbox.saveReadingListDetailCacheToDB('same', detail('same', 'v2'));
+        await env.sandbox.saveReadingListDetailCacheToDB('changed', detail('changed', 'v1'));
+        await env.sandbox.precacheAllReadingListDetails([
+          { id: 'same', detailVersion: 'v2' }, { id: 'changed', detailVersion: 'v2' }, { id: 'new', detailVersion: 'v2' }
+        ]);
+        expect(fetchedIds()).toEqual(['changed', 'new']);
+        expect((await env.sandbox.loadReadingListDetailCacheFromDB('changed')).detailVersion).toBe('v2');
+        expect((await env.sandbox.loadReadingListDetailCacheFromDB('new')).detailVersion).toBe('v2');
+      });
+
+      test('downloads everything when there is no version to compare', async () => {
+        await env.sandbox.saveReadingListDetailCacheToDB('old', detail('old', undefined));
+        await env.sandbox.precacheAllReadingListDetails([{ id: 'old' }]);
+        expect(fetchedIds()).toEqual(['old']);
+      });
+
+      test('a failed saved-copy read still downloads the list', async () => {
+        env.state.db.transaction.mockImplementationOnce(() => { throw new Error('mock read failure'); });
+        await env.sandbox.precacheAllReadingListDetails([{ id: 'list-1', detailVersion: 'v2' }]);
+        expect(fetchedIds()).toEqual(['list-1']);
+      });
+    });
+
     test('saveReadingListsCacheToDB caches lists in IndexedDB and localStorage', async () => {
       const lists = [{ id: 'list-1', name: 'Batman Event', totalComics: 2 }];
       await env.sandbox.saveReadingListsCacheToDB(lists);

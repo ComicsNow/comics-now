@@ -39,7 +39,22 @@ export function getBaseUrl() {
 }
 
 /**
- * Background pre-caching of details for all reading lists
+ * Whether the copy saved on this device matches the server's version of a list
+ * @param {Object} list - Reading list summary from the server
+ * @returns {Promise<boolean>}
+ */
+async function hasCurrentDetails(list) {
+  if (!list.detailVersion) return false;
+  try {
+    const saved = await loadReadingListDetailCacheFromDB(list.id);
+    return Boolean(saved) && saved.detailVersion === list.detailVersion;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Background pre-caching of details for reading lists that are new or changed
  * @param {Array} lists - Array of reading lists
  */
 export async function precacheAllReadingListDetails(lists) {
@@ -47,6 +62,7 @@ export async function precacheAllReadingListDetails(lists) {
   const baseUrl = getBaseUrl();
   for (const list of lists) {
     if (!list || !list.id) continue;
+    if (await hasCurrentDetails(list)) continue;
     try {
       const response = await fetch(`${baseUrl}/api/v1/reading-lists/${list.id}`);
       if (response.ok) {
