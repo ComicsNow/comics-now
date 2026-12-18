@@ -253,9 +253,10 @@ describe('Reading Lists Sync Service', () => {
     const updatedList = mockDb.reading_lists.find(l => l.id === 'existing-list');
     expect(updatedList.description).toBe('All batman');
 
+    // Rule 1: overwrite merges template comics but never removes the user's own comic-999
     const updatedItems = mockDb.reading_list_items.filter(i => i.listId === 'existing-list');
-    expect(updatedItems.length).toBe(2);
-    expect(updatedItems.map(i => i.comicId)).toEqual(['comic-100', 'comic-101']);
+    expect(updatedItems.map(i => i.comicId).sort()).toEqual(['comic-100', 'comic-101', 'comic-999']);
+    expect(mockDbRun.mock.calls.some(([sql]) => /DELETE FROM reading_list_items/.test(sql))).toBe(false);
   });
 
   test('syncDefaultReadingLists prunes obsolete lists when prune=true', async () => {

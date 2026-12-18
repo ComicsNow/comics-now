@@ -39,7 +39,7 @@ def sync_reading_lists_to_all_users(
     """Sync/mirror all curated reading lists from the default/admin account to all registered users in Comics Now!.
 
     Args:
-        overwrite: If True, updates existing lists and their comic ordering to match default-user. Defaults to False.
+        overwrite: If True, updates existing lists and their comic ordering to match default-user (comics a user added themselves are kept, never removed). Defaults to False.
         prune: If True, removes obsolete reading lists that were deleted from default-user. Defaults to False (non-destructive).
     """
     return _dump(
