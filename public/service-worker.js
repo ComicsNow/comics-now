@@ -4,7 +4,7 @@
 
 const SCOPE_URL = new URL(self.registration.scope);
 const BASE_PATH = SCOPE_URL.pathname;
-const CACHE_VERSION = 'v9.4';
+const CACHE_VERSION = 'v9.5';
 const CACHE_NAME = `comics-now-${CACHE_VERSION}-${BASE_PATH}`;
 const DOWNLOADS_CACHE_NAME = 'comics-now-downloads';
 
@@ -113,10 +113,12 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // HEALTH CHECK & SSE STREAM BYPASS: Let browser handle probes and EventSource directly
+  // HEALTH CHECK, SSE STREAM & EXTERNAL SEARCH BYPASS: Let browser handle probes,
+  // EventSource, and long-running external metadata searches (up to 15s) directly
   if (
     url.pathname.includes('/api/v1/health') ||
     url.pathname.includes('/api/v1/sync/stream') ||
+    url.pathname.includes('/api/v1/search/') ||
     (req.headers.get('accept') || '').includes('text/event-stream')
   ) {
     return;

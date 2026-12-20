@@ -4,7 +4,9 @@ Supports concurrent "all" fan-out and single-provider lookups across all 14
 metadata sources (including MangaDex, Hardcover, Open Library, and Bédéthèque),
 accepting optional year, volume/issue_number, and isbn filters.
 """
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait
+
+DEFAULT_SEARCH_TIMEOUT = 15.0
 
 
 def _append_results(dest, items, src_name):
@@ -109,14 +111,36 @@ def execute_external_search(data, scheduler_config, search_fns):
                 fn_hardcover, query, api_key=hc_key, year=year, isbn=isbn
             )))
 
-        with ThreadPoolExecutor(max_workers=min(len(sources_to_run), 10)) as executor:
-            future_to_src = {executor.submit(fn): src_name for src_name, fn in sources_to_run}
-            for future in as_completed(future_to_src):
-                src_name = future_to_src[future]
+        raw_timeout = data.get("timeout") or scheduler_config.get("search_timeout")
+        try:
+            search_timeout = float(raw_timeout) if raw_timeout is not None else DEFAULT_SEARCH_TIMEOUT
+            if search_timeout <= 0:
+                search_timeout = DEFAULT_SEARCH_TIMEOUT
+        except (TypeError, ValueError):
+            search_timeout = DEFAULT_SEARCH_TIMEOUT
+
+        executor = ThreadPoolExecutor(max_workers=max(1, len(sources_to_run)))
+        future_to_src = {}
+        try:
+            for src_name, fn in sources_to_run:
                 try:
-                    _append_results(results, future.result(), src_name)
-                except Exception as exc:
-                    print(f"[-] Search source '{src_name}' error: {exc}")
+                    future_to_src[executor.submit(fn)] = src_name
+                except RuntimeError as exc:
+                    print(f"[-] Search source '{src_name}' skipped (executor unavailable): {exc}")
+            if future_to_src:
+                done, not_done = wait(future_to_src, timeout=search_timeout)
+                for future in done:
+                    src_name = future_to_src[future]
+                    try:
+                        _append_results(results, future.result(), src_name)
+                    except Exception as exc:
+                        print(f"[-] Search source '{src_name}' error: {exc}")
+                for future in not_done:
+                    future.cancel()
+                    src_name = future_to_src[future]
+                    print(f"[-] Search source '{src_name}' timed out after {search_timeout}s")
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
     elif source in ("comicvine", "src-comicvine"):
         if not cv_key:
