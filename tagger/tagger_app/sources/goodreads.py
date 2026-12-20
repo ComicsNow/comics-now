@@ -1,9 +1,11 @@
 """Goodreads metadata source.
 
-Extracted from the legacy tagger.py monolith and optimized for high performance,
-domain rate limiting, and multi-level caching.
+Searches through Goodreads' JSON autocomplete endpoint, because the HTML search page
+sits behind a JavaScript challenge. Book pages add fuller details when they load, but
+they are often challenged too, so autocomplete data alone must make a usable result.
 """
 import json
+import re
 import urllib.parse
 from bs4 import BeautifulSoup
 import requests
@@ -19,6 +21,8 @@ from tagger_app.core.query import clean_search_query
 from tagger_app.core.cache import tagger_cache
 from tagger_app.core.limiter import domain_limiter
 
+GOODREADS_URL = "https://www.goodreads.com"
+
 
 def parse_goodreads_ld_json(goodreads_url, session=None, query=None):
     """
@@ -32,16 +36,7 @@ def parse_goodreads_ld_json(goodreads_url, session=None, query=None):
     domain_limiter.wait_for_domain("goodreads.com")
 
     headers = get_browser_headers(query=query, referer="https://www.google.com/")
-    if session:
-        response = session.get(goodreads_url, headers=headers, timeout=20)
-    else:
-        try:
-            import cloudscraper
-            scraper = cloudscraper.create_scraper()
-            response = scraper.get(goodreads_url, headers=headers, timeout=20)
-        except Exception as e:
-            print(f"[!] Could not create cloudscraper: {e}. Falling back to requests.")
-            response = requests.get(goodreads_url, headers=headers, timeout=20)
+    response = (session or requests.Session()).get(goodreads_url, headers=headers, timeout=20)
 
     if response.status_code == 202:
         print("[-] Goodreads page returned AWS WAF Challenge (status 202). Cannot bypass without JS rendering.")
@@ -97,64 +92,71 @@ def parse_goodreads_ld_json(goodreads_url, session=None, query=None):
     return metadata
 
 
+def _metadata_from_autocomplete(item):
+    """Build basic metadata from one autocomplete result, or None if it is unusable."""
+    if not isinstance(item, dict) or not item.get("title") or not item.get("bookUrl"):
+        return None
+
+    author = (item.get("author") or {}).get("name")
+    description = item.get("description") or {}
+    # Cut-off descriptions are dropped so they never end up in a comic's tags.
+    html = "" if description.get("truncated") else (description.get("html") or "")
+    # Thumbnails carry a size suffix such as "._SX50_"; without it the image is full size.
+    cover = re.sub(r"\._[A-Z0-9_,]+_(?=\.\w+$)", "", item.get("imageUrl") or "")
+    pages = item.get("numPages")
+
+    return {
+        "title": item["title"],
+        "authors": clean_author_names([author]) if author else [],
+        "isbn": None,
+        "publisher": None,
+        "publish_date": None,
+        "description": clean_description(BeautifulSoup(html, "html.parser").get_text()) if html else "",
+        "genres": [],
+        "source_url": urllib.parse.urljoin(GOODREADS_URL, item["bookUrl"].split("?")[0]),
+        "cover_image_url": cover or None,
+        "pages": str(pages) if pages else None,
+    }
+
+
+def _fetch_book_page(url, session):
+    try:
+        return parse_goodreads_ld_json(url, session=session)
+    except Exception as e:
+        print(f"[-] Failed to fetch Goodreads detail {url}: {e}")
+        return None
+
+
 def search_goodreads_multi(query, limit=3):
     cached = tagger_cache.get_query("goodreads", query)
     if cached is not None:
         return cached
 
     print(f"[*] Querying Goodreads Search for query: '{query}'")
-    encoded = urllib.parse.quote(query)
-    url = f"https://www.goodreads.com/search?q={encoded}"
-    candidates = []
+    url = f"{GOODREADS_URL}/book/auto_complete?format=json&q={urllib.parse.quote(query)}"
+    session = requests.Session()
 
     try:
-        import cloudscraper
-        scraper = cloudscraper.create_scraper()
-        scraper.headers.update(get_browser_headers(query=query))
-
         domain_limiter.wait_for_domain("goodreads.com")
-        r = scraper.get(url, timeout=20)
-        if r.status_code == 202:
-            print("[-] Goodreads search returned AWS WAF Challenge (status 202). Cannot bypass without JS rendering.")
+        response = session.get(url, headers=get_browser_headers(query=query), timeout=20)
+        if response.status_code != 200:
+            print(f"[-] Goodreads search returned status: {response.status_code}")
             return []
-        elif r.status_code != 200:
-            print(f"[-] Goodreads search returned status: {r.status_code}")
-            return []
-
-        soup = BeautifulSoup(r.content, 'html.parser')
-
-        # Check if redirected directly
-        if '/book/show/' in r.url or ('/book/' in r.url and not '/search' in r.url):
-            print("[+] Goodreads search redirected directly to product page.")
-            meta = parse_goodreads_ld_json(r.url, session=scraper)
-            if meta:
-                candidates.append(meta)
-            tagger_cache.set_query("goodreads", query, candidates)
-            return candidates
-
-        links = soup.select('a.bookTitle[href*="/book/show/"]') or \
-                soup.select('a[href*="/book/show/"]')
-
-        product_paths = []
-        for l in links:
-            href = l.get('href')
-            if href and href not in product_paths:
-                product_paths.append(href)
-
-        product_paths = product_paths[:limit]
-        print(f"[*] Goodreads found {len(product_paths)} book URLs to fetch.")
-
-        for path in product_paths:
-            prod_url = f"https://www.goodreads.com{path}" if path.startswith('/') else path
-            try:
-                meta = parse_goodreads_ld_json(prod_url, session=scraper)
-                if meta:
-                    candidates.append(meta)
-            except Exception as e:
-                print(f"[-] Failed to fetch Goodreads detail {prod_url}: {e}")
-
-    except Exception as e:
+        items = response.json()
+    except (requests.RequestException, ValueError) as e:
         print(f"[-] Goodreads search failed: {e}")
+        return []
+
+    basics = [_metadata_from_autocomplete(item) for item in items]
+    candidates = [meta for meta in basics if meta][:limit]
+    print(f"[*] Goodreads found {len(candidates)} books.")
+
+    for index, basic in enumerate(candidates):
+        details = _fetch_book_page(basic["source_url"], session)
+        if not details or not details.get("title"):
+            print("[*] Goodreads book pages unavailable; using search result details.")
+            break
+        candidates[index] = details
 
     tagger_cache.set_query("goodreads", query, candidates)
     return candidates

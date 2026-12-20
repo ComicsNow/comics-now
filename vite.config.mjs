@@ -13,6 +13,22 @@ export default defineConfig({
     sourcemap: true,
     // Set a generous chunk size limit if needed
     chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-pdfjs',
+              test: /node_modules[\\/]pdfjs-dist/,
+            },
+            {
+              name: 'vendor-archives',
+              test: /node_modules[\\/](@zip\.js|node-unrar-js)/,
+            },
+          ],
+        },
+      },
+    },
   },
   server: {
     // Port for the Vite dev server

@@ -69,26 +69,29 @@ class DomainRateLimiter:
 
         min_interval = self._delays.get(matched_domain, self._default_delay)
 
+        # Reserve this request's time slot under the lock, then sleep outside it, so that
+        # waiting on one domain never holds up requests to another.
         with self._lock:
             now = time.time()
-            last = self._last_call.get(matched_domain, 0.0)
-            elapsed = now - last
-            if elapsed < min_interval:
-                sleep_time = min_interval - elapsed
+            sleep_time = self._last_call.get(matched_domain, 0.0) + min_interval - now
+            if sleep_time > 0:
                 if jitter and min_interval >= 1.0:
                     sleep_time += random.uniform(0.1, 0.3)
-                
-                cb = on_wait or getattr(self._local, "callback", None)
-                if cb and sleep_time >= 0.3:
-                    try:
-                        cb(f"Rate defense / API cooldown: waiting {round(sleep_time, 1)}s ({matched_domain})")
-                    except Exception:
-                        pass
-
-                time.sleep(sleep_time)
-                self._last_call[matched_domain] = time.time()
             else:
-                self._last_call[matched_domain] = now
+                sleep_time = 0.0
+            self._last_call[matched_domain] = now + sleep_time
+
+        if sleep_time <= 0:
+            return
+
+        cb = on_wait or getattr(self._local, "callback", None)
+        if cb and sleep_time >= 0.3:
+            try:
+                cb(f"Rate defense / API cooldown: waiting {round(sleep_time, 1)}s ({matched_domain})")
+            except Exception:
+                pass
+
+        time.sleep(sleep_time)
 
     def reset(self):
         """Reset all rate limiting timestamps (for testing/cleanup)."""

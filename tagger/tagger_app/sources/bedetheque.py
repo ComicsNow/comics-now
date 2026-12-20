@@ -33,7 +33,7 @@ def _discover_via_ddg(query, limit=5):
         from ddgs import DDGS
         domain_limiter.wait_for_domain("duckduckgo.com")
         search_q = f"site:bedetheque.com/BD- {query}"
-        for result in DDGS().text(search_q, max_results=max(limit * 2, 6)):
+        for result in DDGS(timeout=5).text(search_q, max_results=max(limit * 2, 6)):
             href = (result or {}).get("href", "")
             if "bedetheque.com" in href.lower() and re.search(r'(?:/BD-|/album-).*\.html', href, re.I):
                 clean_url = href.split("#")[0]
@@ -60,7 +60,7 @@ def _fetch_album_urls(scraper, query, limit=5, year=None, isbn=None):
     domain_limiter.wait_for_domain("bedetheque.com")
 
     try:
-        resp = scraper.get(BEDETHEQUE_SEARCH_URL, params=params, headers=headers, timeout=15)
+        resp = scraper.get(BEDETHEQUE_SEARCH_URL, params=params, headers=headers, timeout=8)
         if resp.status_code in (403, 503):
             print(f"[-] Bédéthèque search returned HTTP {resp.status_code}; using DDG fallback")
             return _discover_via_ddg(isbn or query, limit=limit)
@@ -129,7 +129,10 @@ def search_bedetheque_multi(query, limit=5, year=None, volume=None, isbn=None):
             if meta is None:
                 try:
                     domain_limiter.wait_for_domain("bedetheque.com")
-                    resp = scraper.get(album_url, headers=headers, timeout=15)
+                    resp = scraper.get(album_url, headers=headers, timeout=8)
+                    if resp.status_code in (403, 503):
+                        print(f"[-] Bédéthèque album fetch blocked (HTTP {resp.status_code}); failing fast")
+                        break
                     if resp.status_code != 200:
                         continue
                     soup = BeautifulSoup(resp.text, "html.parser")
@@ -138,7 +141,7 @@ def search_bedetheque_multi(query, limit=5, year=None, volume=None, isbn=None):
                         tagger_cache.set_entity("bedetheque_album", album_url, meta)
                 except Exception as e:
                     print(f"[-] Bédéthèque album fetch failed for {album_url}: {e}")
-                    continue
+                    break
 
             if meta and _matches_filters(meta, year=year_int, volume=vol_str):
                 results.append(meta)

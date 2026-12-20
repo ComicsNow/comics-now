@@ -134,3 +134,27 @@ def test_search_bedetheque_falls_back_to_ddg_on_403(monkeypatch):
     assert len(results) == 1
     assert results[0]["series"] == "Astérix"
     assert results[0]["publisher"] == "Dargaud"
+
+
+def test_search_bedetheque_fails_fast_on_album_403(monkeypatch):
+    """When album pages also return 403/503, stop immediately instead of fetching every URL."""
+    monkeypatch.setattr(domain_limiter, "wait_for_domain", lambda *a, **k: None)
+
+    fake_scraper = MagicMock()
+    resp_403 = MagicMock(status_code=403, text="Cloudflare challenge")
+    fake_scraper.get.return_value = resp_403
+    monkeypatch.setattr(bedetheque, "_create_scraper", lambda: fake_scraper)
+    monkeypatch.setattr(
+        bedetheque,
+        "_discover_via_ddg",
+        lambda q, limit=5: [
+            "https://www.bedetheque.com/BD-1.html",
+            "https://www.bedetheque.com/BD-2.html",
+            "https://www.bedetheque.com/BD-3.html",
+        ],
+    )
+
+    results = bedetheque.search_bedetheque_multi("Batman", limit=3)
+    assert results == []
+    # 1 call for /search/albums + 1 call for the first album URL before breaking
+    assert fake_scraper.get.call_count == 2

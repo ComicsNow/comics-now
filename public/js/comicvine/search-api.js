@@ -70,7 +70,7 @@ export async function performCvSearch() {
     }
 
     const payload  = await response.json();
-    if (!response.ok) throw new Error(payload.message || 'Search failed');
+    if (!response.ok) throw new Error(payload?.error || payload?.message || 'Search failed');
 
     const raw     = Array.isArray(payload) ? payload : payload?.results;
     let results   = Array.isArray(raw) ? raw : [];
@@ -118,7 +118,10 @@ export async function performCvSearch() {
     renderResultsList();
   } catch (err) {
     if (statusDiv) {
-      statusDiv.textContent = `Search failed: ${err.message || err}`;
+      const msg = (err && err.message) ? err.message : String(err || '');
+      statusDiv.textContent = /^Search failed\b/i.test(msg)
+        ? msg
+        : `Search failed: ${msg || 'Unknown error'}`;
     }
     if (pageInfoEl) pageInfoEl.textContent = '';
     if (prevBtn) prevBtn.disabled = true;

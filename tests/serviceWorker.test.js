@@ -171,6 +171,27 @@ describe('public/service-worker.js', () => {
     expect(respondCalled).toBe(false);
   });
 
+  test('bypasses fetch interception for external and comicvine metadata search endpoints', () => {
+    const { listeners } = loadServiceWorkerSandbox();
+    const fetchListener = listeners.get('fetch');
+
+    for (const searchUrl of [
+      'http://localhost:3000/api/v1/search/external?source=all&query=Batman',
+      'http://localhost:3000/api/v1/search/comicvine?query=Batman&resources=issue'
+    ]) {
+      let respondCalled = false;
+      fetchListener({
+        request: {
+          method: 'GET',
+          url: searchUrl,
+          headers: { get: () => '' }
+        },
+        respondWith: () => { respondCalled = true; }
+      });
+      expect(respondCalled).toBe(false);
+    }
+  });
+
   test('navigate falls back to cached index.html on 502 Bad Gateway', async () => {
     const cachedShell = { ok: true, status: 200, cachedShell: true };
     const { listeners, cacheMap } = loadServiceWorkerSandbox({

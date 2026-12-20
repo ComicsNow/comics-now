@@ -44,6 +44,7 @@ describe('ComicVine Search & Staging Submodules', () => {
       window,
       document,
       console,
+      URLSearchParams,
       state: { API_BASE_URL: 'http://localhost:3000' },
       escapeHtml: str => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])),
       fetch: jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, results: [] }) }))
@@ -84,5 +85,38 @@ describe('ComicVine Search & Staging Submodules', () => {
 
     sandbox.clearStagedSources();
     expect(sandbox.cvState.stagedSources.length).toBe(0);
+  });
+
+  test('performCvSearch surfaces payload.error on non-OK response without double-prefixing', async () => {
+    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.fetch = jest.fn(() => Promise.resolve({
+      ok: false,
+      json: () => Promise.resolve({ error: 'ComicVine API key not set' })
+    }));
+
+    await sandbox.performCvSearch();
+    expect(document.getElementById('search-status').textContent).toBe('Search failed: ComicVine API key not set');
+  });
+
+  test('performCvSearch does not double-prefix Search failed when payload has no message or error', async () => {
+    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.fetch = jest.fn(() => Promise.resolve({
+      ok: false,
+      json: () => Promise.resolve({})
+    }));
+
+    await sandbox.performCvSearch();
+    expect(document.getElementById('search-status').textContent).toBe('Search failed');
+  });
+
+  test('performCvSearch does not double-prefix when err.message already starts with Search failed', async () => {
+    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.fetch = jest.fn(() => Promise.resolve({
+      ok: false,
+      json: () => Promise.resolve({ message: 'Search failed: upstream timeout' })
+    }));
+
+    await sandbox.performCvSearch();
+    expect(document.getElementById('search-status').textContent).toBe('Search failed: upstream timeout');
   });
 });
