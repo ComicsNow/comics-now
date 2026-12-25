@@ -30,9 +30,8 @@ module.exports = defineConfig({
       use: {
         ...devices['Desktop Firefox'],
         launchOptions: {
-          executablePath:
-            process.env.PLAYWRIGHT_FIREFOX_BIN ||
-            '/opt/ms-playwright/firefox-1578/firefox/firefox',
+          // Unset: the shared /opt/playwright picks its matching build in /opt/ms-playwright
+          executablePath: process.env.PLAYWRIGHT_FIREFOX_BIN || undefined,
         },
       },
     },

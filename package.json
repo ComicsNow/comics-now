@@ -85,7 +85,6 @@
     "yauzl": "^2.10.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
     "@tailwindcss/cli": "4.3.3",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
