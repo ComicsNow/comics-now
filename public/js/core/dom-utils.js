@@ -78,6 +78,14 @@ export function createCheckmarkIcon() {
   return check;
 }
 
+// Longer clears more ghosting; shorter is gentler on the eyes.
+const EINK_BLINK_MS = 120;
+let einkBlinkTimer = null;
+
+/**
+ * Anti-ghosting refresh for e-ink screens: one white blink, never black.
+ * No fade, because e-ink draws fades as stuttering steps.
+ */
 export function triggerEinkFlash(einkMode) {
   const mode = einkMode || (typeof window !== 'undefined' && window.state ? window.state.einkMode : 'none');
   if (!mode || mode === 'none') return;
@@ -91,13 +99,11 @@ export function triggerEinkFlash(einkMode) {
   if (!flash) return;
 
   flash.style.transition = 'none';
+  flash.style.backgroundColor = 'white';
   flash.style.opacity = '1';
-  flash.style.backgroundColor = 'black';
 
-  setTimeout(() => {
-    flash.style.backgroundColor = 'white';
-    setTimeout(() => {
-      flash.style.opacity = '0';
-    }, 80);
-  }, 80);
+  clearTimeout(einkBlinkTimer);
+  einkBlinkTimer = setTimeout(() => {
+    flash.style.opacity = '0';
+  }, EINK_BLINK_MS);
 }

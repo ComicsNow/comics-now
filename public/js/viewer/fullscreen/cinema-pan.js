@@ -6,12 +6,23 @@ const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Pr
   set: (t, p, v) => { if (typeof state !== 'undefined') state[p] = v; try { t[p] = v; } catch {} return true; }
 });
 
+// E-ink cannot draw a slide without smearing, so it gets still stops instead.
+const EINK_STOP_HOLD_MS = 2000;
+const EINK_MIN_STOPS = 3;
+const EINK_MAX_JUMP = 0.75; // Share of the screen width; the rest overlaps the previous stop
+
 let isCinemaPanning = false;
 let cinemaPanRAF = null;
-let cinemaPanEndTimeout = null;
+let cinemaPanTimeout = null;
 let lastFullscreenStatusPage = null;
 let lastCinemaPanSrc = null;
 const autoViewedCinemaSpreads = new Set();
+
+function isEinkActive() {
+  const bodyClasses = typeof document !== 'undefined' && document.body ? document.body.classList : null;
+  return !!(bodyClasses && (bodyClasses.contains('eink-mode') || bodyClasses.contains('eink-color-mode')))
+    || !!(global.einkMode && global.einkMode !== 'none');
+}
 
 export function isCinemaPanningActive() {
   return isCinemaPanning;
@@ -28,9 +39,9 @@ export function stopCinemaPan() {
     cancelRaf(cinemaPanRAF);
     cinemaPanRAF = null;
   }
-  if (cinemaPanEndTimeout) {
-    clearTimeout(cinemaPanEndTimeout);
-    cinemaPanEndTimeout = null;
+  if (cinemaPanTimeout) {
+    clearTimeout(cinemaPanTimeout);
+    cinemaPanTimeout = null;
   }
   const wasCinemaPanning = isCinemaPanning;
   isCinemaPanning = false;
@@ -61,10 +72,7 @@ export function stopCinemaPan() {
   checkSpreadCinemaStatus();
 
   if (wasCinemaPanning) {
-    const isEink = (typeof document !== 'undefined' && document.body && (
-      document.body.classList.contains('eink-mode') || document.body.classList.contains('eink-color-mode')
-    )) || (global.einkMode && global.einkMode !== 'none');
-    if (isEink && typeof global.triggerEinkFlash === 'function') {
+    if (isEinkActive() && typeof global.triggerEinkFlash === 'function') {
       global.triggerEinkFlash();
     }
   }
@@ -116,6 +124,23 @@ export function maybeAutoPanCinema(isSpread) {
   }
 }
 
+/**
+ * E-ink version of the pan: hold a few overlapping still positions in turn.
+ */
+function runEinkStops(image, startX, targetX, viewWidth) {
+  const jumps = Math.max(EINK_MIN_STOPS - 1, Math.ceil(Math.abs(targetX - startX) / (viewWidth * EINK_MAX_JUMP)));
+
+  const showStop = (index) => {
+    const x = Math.round(startX + (targetX - startX) * (index / jumps));
+    image.style.transform = `translate3d(${x}px, 0, 0)`;
+    cinemaPanTimeout = setTimeout(() => {
+      if (index < jumps) showStop(index + 1);
+      else stopCinemaPan();
+    }, EINK_STOP_HOLD_MS);
+  };
+  showStop(0);
+}
+
 export function startCinemaPan() {
   const image = global.fullscreenImage;
   if (!image || isCinemaPanning) return false;
@@ -156,6 +181,11 @@ export function startCinemaPan() {
   }
 
   isCinemaPanning = true;
+  if (isEinkActive()) {
+    runEinkStops(image, startX, targetX, vw);
+    return true;
+  }
+
   const startTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const reqRaf = (typeof window !== 'undefined' && window.requestAnimationFrame) || (typeof globalThis !== 'undefined' && globalThis.requestAnimationFrame);
 
@@ -178,7 +208,7 @@ export function startCinemaPan() {
       }
     } else {
       image.style.transform = `translate3d(${targetX}px, 0, 0)`;
-      cinemaPanEndTimeout = setTimeout(() => {
+      cinemaPanTimeout = setTimeout(() => {
         stopCinemaPan();
       }, 450);
     }

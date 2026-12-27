@@ -146,4 +146,68 @@ describe('cinema-pan.js', () => {
     sandbox.stopCinemaPan();
     expect(state.triggerEinkFlash).not.toHaveBeenCalled();
   });
+
+  describe('timed stops in e-ink mode', () => {
+    const HOLD_MS = 2000;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      sandbox.setTimeout = setTimeout;
+      sandbox.clearTimeout = clearTimeout;
+      state.einkMode = 'color';
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    const positionsUntilEnd = () => {
+      const seen = [];
+      while (sandbox.isCinemaPanningActive() && seen.length < 20) {
+        seen.push(parseInt(image.style.transform.match(/translate3d\((-?\d+)px/)[1], 10));
+        jest.advanceTimersByTime(HOLD_MS);
+      }
+      return seen;
+    };
+
+    test('holds three still positions without animation frames, then refreshes once', () => {
+      sandbox.startCinemaPan();
+      jest.advanceTimersByTime(HOLD_MS - 1);
+      expect(image.style.transform).toBe('translate3d(0px, 0, 0)');
+      jest.advanceTimersByTime(1);
+      expect(image.style.transform).toBe('translate3d(-600px, 0, 0)');
+      expect(state.triggerEinkFlash).not.toHaveBeenCalled();
+      expect(positionsUntilEnd()).toEqual([-600, -1200]);
+      expect(rafQueue).toHaveLength(0);
+      expect(state.triggerEinkFlash).toHaveBeenCalledTimes(1);
+    });
+
+    test('goes right to left for manga', () => {
+      state.currentComic.mangaMode = true;
+      sandbox.startCinemaPan();
+      expect(positionsUntilEnd()).toEqual([-1200, -600, 0]);
+    });
+
+    test('adds stops on a narrow screen so neighbouring stops always overlap', () => {
+      viewer.clientWidth = 500;
+      sandbox.startCinemaPan();
+      const seen = positionsUntilEnd();
+      expect(seen.length).toBeGreaterThan(3);
+      expect(seen[seen.length - 1]).toBe(-1500);
+      for (let i = 1; i < seen.length; i++) {
+        expect(seen[i - 1] - seen[i]).toBeLessThanOrEqual(500 * 0.75);
+      }
+    });
+
+    test('stopping early cancels the remaining stops', () => {
+      sandbox.startCinemaPan();
+      sandbox.stopCinemaPan();
+      expect(jest.getTimerCount()).toBe(0);
+      expect(image.style.transform).toBe('');
+    });
+
+    test('keeps the smooth slide when e-ink mode is off', () => {
+      state.einkMode = 'none';
+      sandbox.startCinemaPan();
+      expect(rafQueue).toHaveLength(1);
+    });
+  });
 });
