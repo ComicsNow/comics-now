@@ -41,3 +41,17 @@ def test_drops_entry_containing_series_title():
     meta = {"series": "Uncanny Valley", "penciller": "Ana Perez, The Uncanny Valley Deluxe Edition"}
     out = metadata.resolve_creator_roles(meta)
     assert out["penciller"] == "Ana Perez"
+
+
+def test_phrases_in_the_description_are_not_names():
+    out = metadata.resolve_creator_roles({
+        "writer": "Jo Writer", "penciller": "Sam Artist",
+        "description": "Jo Writer, the writer of Mock For Mockery, with artist extraordinaire Sam Artist. Written by experienced educators.",
+    })
+    assert out["writer"] == "Jo Writer"
+    assert out["penciller"] == "Sam Artist"
+
+
+def test_names_in_the_description_are_still_found():
+    out = metadata.resolve_creator_roles({"description": "WRITTEN BY Jo Writer and Art by Sam Artist. Colors by Kit Colour."})
+    assert (out["writer"], out["penciller"], out["colorist"]) == ("Jo Writer", "Sam Artist", "Kit Colour")

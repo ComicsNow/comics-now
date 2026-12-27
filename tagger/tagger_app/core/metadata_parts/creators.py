@@ -70,32 +70,33 @@ def resolve_creator_roles(meta):
 
     desc = meta.get("description") or meta.get("Description") or meta.get("summary") or meta.get("Summary") or ""
     if desc:
-        w_pattern = r'\b(?:writer|written by|script(?: by)?)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & | artist | while |\bjoins\b|\btest\b|$)'
-        a_pattern = r'\b(?:artist|art by|illustrated by|drawn by|penciller|penciler)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & | writer | while |\bjoins\b|\btest\b|\bexplore\b|$)'
-        c_pattern = r'\b(?:colorist|colors by|colourist|colours by)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & |\bjoins\b|$)'
-        l_pattern = r'\b(?:letterer|letters by)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & |\bjoins\b|$)'
+        # The job title may be in any case, but a name must start with a capital
+        w_pattern = r'\b(?i:writer|written by|script(?: by)?)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & | artist | while |\bjoins\b|\btest\b|$)'
+        a_pattern = r'\b(?i:artist|art by|illustrated by|drawn by|penciller|penciler)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & | writer | while |\bjoins\b|\btest\b|\bexplore\b|$)'
+        c_pattern = r'\b(?i:colorist|colors by|colourist|colours by)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & |\bjoins\b|$)'
+        l_pattern = r'\b(?i:letterer|letters by)\s+([A-Z][a-zA-Z\.\'\-\s]+?)(?=\s*[\(\,\.\n]| and | & |\bjoins\b|$)'
 
         all_pool = writers + pencillers + inkers + colorists + letterers + cover_artists + authors
 
-        for m in re.finditer(w_pattern, desc, re.I):
+        for m in re.finditer(w_pattern, desc):
             matched = m.group(1).strip()
             cand = next((n for n in all_pool if n.lower() == matched.lower()), matched)
             if not any(cand.lower() == w.lower() for w in writers):
                 writers.append(cand)
 
-        for m in re.finditer(a_pattern, desc, re.I):
+        for m in re.finditer(a_pattern, desc):
             matched = m.group(1).strip()
             cand = next((n for n in all_pool if n.lower() == matched.lower()), matched)
             if not any(cand.lower() == p.lower() for p in pencillers):
                 pencillers.append(cand)
 
-        for m in re.finditer(c_pattern, desc, re.I):
+        for m in re.finditer(c_pattern, desc):
             matched = m.group(1).strip()
             cand = next((n for n in all_pool if n.lower() == matched.lower()), matched)
             if not any(cand.lower() == c.lower() for c in colorists):
                 colorists.append(cand)
 
-        for m in re.finditer(l_pattern, desc, re.I):
+        for m in re.finditer(l_pattern, desc):
             matched = m.group(1).strip()
             cand = next((n for n in all_pool if n.lower() == matched.lower()), matched)
             if not any(cand.lower() == l.lower() for l in letterers):

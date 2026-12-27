@@ -3,6 +3,7 @@
 Extracted from the legacy tagger.py monolith and optimized for high performance,
 domain rate limiting, and multi-level caching.
 """
+import json
 import re
 import urllib.parse
 from bs4 import BeautifulSoup
@@ -17,13 +18,47 @@ from tagger_app.core.metadata import (
 from tagger_app.core.query import clean_search_query
 from tagger_app.core.cache import tagger_cache
 from tagger_app.core.limiter import domain_limiter
+from tagger_app.core.shop_titles import tidy_shop_title
+
+
+def _json_ld_book(soup):
+    """The schema.org Book entry from the page's JSON-LD, or {}."""
+    for script in soup.find_all('script', type='application/ld+json'):
+        try:
+            data = json.loads(script.get_text(), strict=False)
+        except ValueError:
+            continue
+        entries = data.get('@graph', [data]) if isinstance(data, dict) else data
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get('@type') == 'Book':
+                return entry
+    return {}
+
+
+def _contributor_texts(soup, book):
+    """Names with their roles, such as "Jo Writer (author)", from wherever the page has them."""
+    texts = [tag.get_text(strip=True) for tag in soup.find_all(attrs={"itemprop": "author"})]
+    if texts:
+        return texts
+    contributors = soup.find(class_='contributors')
+    if contributors:
+        for link in contributors.find_all('a', class_='text-author'):
+            role = link.find_next_sibling()
+            is_role = role is not None and 'text-primary' in (role.get('class') or [])
+            texts.append(f"{link.get_text(strip=True)} {role.get_text(strip=True) if is_role else ''}".strip())
+    if texts:
+        return texts
+    people = book.get('author') or []
+    people = people if isinstance(people, list) else [people]
+    return [p['name'] for p in people if isinstance(p, dict) and p.get('name')]
 
 
 def parse_waterstones_product_soup(soup, url):
+    book = _json_ld_book(soup)
     title_tag = soup.find(attrs={"itemprop": "name"}) or soup.find('h1')
     if not title_tag:
         return None
-    title = title_tag.get_text(strip=True)
+    title = tidy_shop_title(title_tag.get_text())
 
     authors = []
     writers = []
@@ -31,8 +66,7 @@ def parse_waterstones_product_soup(soup, url):
     colorists = []
     inkers = []
 
-    for author_tag in soup.find_all(attrs={"itemprop": "author"}):
-        raw_text = author_tag.get_text(strip=True)
+    for raw_text in _contributor_texts(soup, book):
         role_m = re.search(r'\((.*?)\)', raw_text)
         a_name = re.sub(r'\(.*?\)', '', raw_text).strip()
         if role_m:
@@ -59,7 +93,7 @@ def parse_waterstones_product_soup(soup, url):
             if h4:
                 authors.append(h4.get_text(strip=True))
 
-    desc_div = soup.find(attrs={"itemprop": "description"}) or soup.find('div', class_='tab-content-synopsis')
+    desc_div = soup.find(id='scope_book_description') or soup.find(attrs={"itemprop": "description"}) or soup.find('div', class_='tab-content-synopsis')
     description = clean_description(desc_div.get_text(separator=' ', strip=True)) if desc_div else ""
 
     publisher = None
@@ -81,6 +115,10 @@ def parse_waterstones_product_soup(soup, url):
     date_tag = soup.find(attrs={"itemprop": "datePublished"})
     if date_tag:
         publish_date = date_tag.get('content') or date_tag.get_text(strip=True)
+
+    isbn = isbn or book.get('isbn')
+    pages = pages or (str(book['numberOfPages']) if book.get('numberOfPages') else None)
+    publish_date = publish_date or book.get('datePublished')
 
     spec_div = soup.find('div', class_='pdp-spec')
     if spec_div:
@@ -110,6 +148,9 @@ def parse_waterstones_product_soup(soup, url):
     og_img = soup.find('meta', property='og:image')
     if og_img:
         cover_image_url = og_img.get('content')
+
+    if not cover_image_url and isinstance(book.get('image'), str):
+        cover_image_url = book['image']
 
     if not cover_image_url and isbn:
         cover_image_url = f"https://cdn.waterstones.com/bookjackets/large/{isbn[:4]}/{isbn[4:8]}/{isbn}.jpg"

@@ -7,6 +7,7 @@ they are often challenged too, so autocomplete data alone must make a usable res
 import json
 import re
 import urllib.parse
+from datetime import datetime, timezone
 from bs4 import BeautifulSoup
 import requests
 
@@ -22,6 +23,39 @@ from tagger_app.core.cache import tagger_cache
 from tagger_app.core.limiter import domain_limiter
 
 GOODREADS_URL = "https://www.goodreads.com"
+
+
+def _page_state_details(soup, goodreads_url):
+    """Details that are in the page's own data but not in its JSON-LD: description, publisher, date, roles."""
+    tag = soup.find('script', id='__NEXT_DATA__')
+    try:
+        state = json.loads(tag.string)["props"]["pageProps"]["apolloState"]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}
+    book_id = re.search(r"/show/(\d+)", goodreads_url)
+    book = next((v for k, v in state.items() if k.startswith("Book:") and isinstance(v, dict)
+                 and book_id and str(v.get("legacyId")) == book_id.group(1) and v.get("title")), None)
+    if not book:
+        return {}
+
+    details = book.get("details") or {}
+    writers, artists = [], []
+    for edge in [book.get("primaryContributorEdge"), *(book.get("secondaryContributorEdges") or [])]:
+        person = state.get(((edge or {}).get("node") or {}).get("__ref")) or {}
+        role = str((edge or {}).get("role") or "").lower()
+        if person.get("name") and ("writer" in role or "author" in role):
+            writers.append(person["name"])
+        elif person.get("name") and any(r in role for r in ("illustrator", "artist", "penciller")):
+            artists.append(person["name"])
+    published = details.get("publicationTime")
+    return {
+        "description": book.get('description({"stripped":true})') or book.get("description"),
+        "publisher": details.get("publisher"),
+        "publish_date": datetime.fromtimestamp(published / 1000, timezone.utc).strftime("%Y-%m-%d") if published else None,
+        "pages": str(details["numPages"]) if details.get("numPages") else None,
+        "writer": ", ".join(writers) or None,
+        "penciller": ", ".join(artists) or None,
+    }
 
 
 def parse_goodreads_ld_json(goodreads_url, session=None, query=None):
@@ -81,6 +115,10 @@ def parse_goodreads_ld_json(goodreads_url, session=None, query=None):
         "pages": str(data.get("numberOfPages") or data.get("pageCount")) if (data.get("numberOfPages") or data.get("pageCount")) else None
     }
 
+    for field, value in _page_state_details(soup, goodreads_url).items():
+        if value and not metadata.get(field):
+            metadata[field] = normalize_publisher(value) if field == "publisher" else value
+
     if metadata["description"]:
         desc_soup = BeautifulSoup(metadata["description"], 'html.parser')
         metadata["description"] = clean_description(desc_soup.get_text())
@@ -127,28 +165,59 @@ def _fetch_book_page(url, session):
         return None
 
 
+_STUDY_GUIDE = re.compile(
+    r"^(?:quicklet on|study guide|conversation starters|workbook for)\b"
+    r"|\b(?:summary|analysis|study guide)\s*(?:of|and|&|:)"
+    r"|\((?:book summary|supersummary|litcharts)[^)]*\)", re.I)
+
+
+def _is_study_guide(meta):
+    return bool(_STUDY_GUIDE.search(meta["title"]))
+
+
+def _title_without_author(query, guides):
+    """Guides are named "... Title by Author". If the query ends with that author, return the rest of it."""
+    for guide in guides:
+        author = re.search(r"\bby\s+([^(,:]+)", guide["title"], re.I)
+        name = author.group(1).strip() if author else ""
+        if name and query.lower().endswith(" " + name.lower()):
+            return re.sub(r"\s+by$", "", query[:-len(name)].strip(), flags=re.I)
+    return None
+
+
+def _autocomplete(query, session):
+    """Usable results from the search box's JSON list, or None if the request failed."""
+    url = f"{GOODREADS_URL}/book/auto_complete?format=json&q={urllib.parse.quote(query)}"
+    try:
+        domain_limiter.wait_for_domain("goodreads.com")
+        response = session.get(url, headers=get_browser_headers(query=query), timeout=20)
+        if response.status_code != 200:
+            print(f"[-] Goodreads search returned status: {response.status_code}")
+            return None
+        return [meta for meta in map(_metadata_from_autocomplete, response.json()) if meta]
+    except (requests.RequestException, ValueError) as e:
+        print(f"[-] Goodreads search failed: {e}")
+        return None
+
+
 def search_goodreads_multi(query, limit=3):
     cached = tagger_cache.get_query("goodreads", query)
     if cached is not None:
         return cached
 
     print(f"[*] Querying Goodreads Search for query: '{query}'")
-    url = f"{GOODREADS_URL}/book/auto_complete?format=json&q={urllib.parse.quote(query)}"
     session = requests.Session()
-
-    try:
-        domain_limiter.wait_for_domain("goodreads.com")
-        response = session.get(url, headers=get_browser_headers(query=query), timeout=20)
-        if response.status_code != 200:
-            print(f"[-] Goodreads search returned status: {response.status_code}")
-            return []
-        items = response.json()
-    except (requests.RequestException, ValueError) as e:
-        print(f"[-] Goodreads search failed: {e}")
+    found = _autocomplete(query, session)
+    if found is None:
         return []
 
-    basics = [_metadata_from_autocomplete(item) for item in items]
-    candidates = [meta for meta in basics if meta][:limit]
+    if found and all(map(_is_study_guide, found)):
+        title = _title_without_author(query, found)
+        if title:
+            print(f"[*] Goodreads found only study guides; searching for the title alone: '{title}'")
+            found = (_autocomplete(title, session) or []) + found
+
+    candidates = sorted(found, key=_is_study_guide)[:limit]  # guides last, otherwise in the site's order
     print(f"[*] Goodreads found {len(candidates)} books.")
 
     for index, basic in enumerate(candidates):

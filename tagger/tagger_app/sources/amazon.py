@@ -42,11 +42,8 @@ def parse_amazon_product_soup(soup, url):
         return None
 
     title = None
-    authors = []
-    writers = []
-    pencillers = []
-    colorists = []
-    inkers = []
+    authors, writers = [], []
+    pencillers, colorists, inkers = [], [], []
     publisher = None
     publish_date = None
     isbn = None
@@ -87,6 +84,8 @@ def parse_amazon_product_soup(soup, url):
         )
         if title_tag:
             title = _clean_text(title_tag.get_text())
+            if title.lower() == 'follow the author':
+                return None  # a series or author page, not a book
 
     # Fallback to og:title or meta title
     if not title:
@@ -101,14 +100,14 @@ def parse_amazon_product_soup(soup, url):
     # Authors & Contributors
     byline = soup.find('div', id='bylineInfo') or soup.find('div', id='bylineInfo_feature_div')
     if byline:
-        author_spans = byline.find_all(['span', 'a'], class_=re.compile(r'author|contributorNameID|a-link-normal', re.I))
+        author_spans = byline.find_all('span', class_='author') or byline.find_all(['span', 'a'], class_=re.compile(r'author|contributorNameID|a-link-normal', re.I))
         for span in author_spans:
             raw_author = _clean_text(span.get_text())
             if not raw_author or raw_author.lower() in ["author", "visit amazon's", "follow the author", "by"]:
                 continue
-            # Check for role in parentheses e.g. "Alan Moore (Author)", "Dave Gibbons (Illustrator)"
+            # Role in parentheses e.g. "Alan Moore (Author)", "Dave Gibbons (Illustrator)"
             role_m = re.search(r'\((.*?)\)', raw_author)
-            clean_name = re.sub(r'\(.*?\)', '', raw_author).strip()
+            clean_name = re.sub(r'\(.*?\)', '', raw_author).strip(' ,')
             clean_name = re.sub(r'^by\s+', '', clean_name, flags=re.I).strip()
 
             if clean_name and len(clean_name) > 1 and clean_name not in authors:
@@ -203,7 +202,7 @@ def parse_amazon_product_soup(soup, url):
                 elif 'publication date' in label and not publish_date:
                     publish_date = val
 
-    # 3. Strategy 3: Resilient "Dumb/Fuzzy Semantic Scanner" (traverses all elements)
+    # 3. Strategy 3: Fuzzy scanner over all elements
     if not isbn or not publisher or not pages:
         for elem in soup.find_all(['li', 'div', 'p', 'span']):
             t = _clean_text(elem.get_text())

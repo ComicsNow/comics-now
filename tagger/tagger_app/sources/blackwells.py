@@ -17,13 +17,15 @@ from tagger_app.core.metadata import (
 from tagger_app.core.query import clean_search_query
 from tagger_app.core.cache import tagger_cache
 from tagger_app.core.limiter import domain_limiter
+from tagger_app.core.shop_titles import tidy_shop_title
 
 
 def parse_blackwells_product_soup(soup, url):
     title_tag = soup.find('h1', class_='product__name') or soup.find('h1')
     if not title_tag:
         return None
-    title = title_tag.get_text(strip=True)
+    # The subtitle, when there is one, is a separate piece of the heading
+    title = ': '.join(filter(None, (tidy_shop_title(piece) for piece in title_tag.stripped_strings)))
 
     authors = []
     writers = []
