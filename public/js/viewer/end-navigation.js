@@ -4,6 +4,7 @@
  */
 import { state, global as canonicalGlobal } from '../globals.js';
 import { getNextComicInStoryArc, renderStoryArcPrompt } from './end-story-arc.js';
+import { fetchReadingListChoices, pickReadingListChoice, renderReadingListChooser } from './end-reading-list.js';
 
 const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -107,50 +108,46 @@ function withTimeout(promise, ms, fallback = null) {
   }
 
   /**
-   * Get the next comic in the current reading list
-   * Dynamically tracks real-time list order.
-   * @returns {Object|null} Next comic object or null if at end of list
+   * Work out what follows the current comic across the reading lists holding it.
+   * @returns {Promise<{comic: Object|null, options: Object, alternatives: Array}>}
    */
-  async function getNextComicInReadingList() {
+  async function resolveReadingListNext() {
     const currentComic = global.currentComic;
-    if (!currentComic) {
-      return null;
+    if (!currentComic) return { comic: null, options: {}, alternatives: [] };
+
+    if (!isOfflineSession()) {
+      const baseUrl = global.API_BASE_URL || '';
+      const choices = await fetchReadingListChoices(currentComic.id, path => fetchWithTimeout(`${baseUrl}${path}`, 2000));
+      if (choices) {
+        const { choice, options, alternatives } = pickReadingListChoice(choices, global.viewerReturnContext?.readingListId || null);
+        const comic = choice ? { ...(global.getComicById?.(choice.next.id) || choice.next) } : null;
+        if (comic && options.readingListId) comic._readingListContext = options;
+        return { comic, options, alternatives };
+      }
     }
 
-    let readingListId = global.viewerReturnContext?.readingListId || null;
-    let readingListName = global.viewerReturnContext?.readingListName || null;
+    const comic = await getNextFromListDetails(currentComic);
+    return { comic, options: comic?._readingListContext || {}, alternatives: [] };
+  }
+
+  /**
+   * Get the next comic in the current reading list.
+   * @returns {Promise<Object|null>} Null at the end of the list, or when the reader has to choose a list
+   */
+  async function getNextComicInReadingList() {
+    return (await resolveReadingListNext()).comic;
+  }
+
+  /**
+   * Fallback for offline reading and failed lookups: follow the list the comic
+   * was opened from, using its (cached) details.
+   */
+  async function getNextFromListDetails(currentComic) {
+    const readingListId = global.viewerReturnContext?.readingListId || null;
+    const readingListName = global.viewerReturnContext?.readingListName || null;
+    if (!readingListId) return null;
 
     try {
-      // If no readingListId in context, search user's reading lists in parallel
-      if (!readingListId && global.ReadingLists?.getReadingLists) {
-        try {
-          const res = await global.ReadingLists.getReadingLists();
-          const lists = res?.lists || res || [];
-          const results = await Promise.all(
-            lists.map(async l => {
-              const d = await global.ReadingLists.getReadingListDetails(l.id);
-              if (d?.items && Array.isArray(d.items)) {
-                if (d.items.some(item => String(item.comicId) === String(currentComic.id))) {
-                  return { id: l.id, name: l.name };
-                }
-              }
-              return null;
-            })
-          );
-          const found = results.find(Boolean);
-          if (found) {
-            readingListId = found.id;
-            readingListName = found.name;
-          }
-        } catch (e) {
-          // ignore fallback lookup errors
-        }
-      }
-
-      if (!readingListId) {
-        return null;
-      }
-
       // Fetch fresh reading list details to always follow real-time sort order
       let details = null;
       if (global.ReadingLists?.getReadingListDetails) {
@@ -267,13 +264,19 @@ function withTimeout(promise, ms, fallback = null) {
     const renderArc = typeof renderStoryArcPrompt !== 'undefined' ? renderStoryArcPrompt : () => {};
     const offline = isOfflineSession();
 
-    const [nextInList, nextInSeries, arcContinuity] = await Promise.all([
-      offline ? Promise.resolve(null) : withTimeout(getNextComicInReadingList(), 2500, null),
+    const comicAtStart = global.currentComic;
+    const noList = { comic: null, options: {}, alternatives: [] };
+    const [listNext, nextInSeries, arcContinuity] = await Promise.all([
+      offline ? Promise.resolve(noList) : withTimeout(resolveReadingListNext(), 2500, noList),
       getNextComicInSeries(),
       offline ? Promise.resolve(null) : withTimeout(getNextArc(global.currentComic), 2500, null)
     ]);
 
-    if (!nextInList && !nextInSeries && !arcContinuity) {
+    // The reader moved on while we were looking.
+    if (global.currentComic !== comicAtStart) return;
+
+    const { comic: nextInList, options: listNavOptions, alternatives } = listNext;
+    if (!nextInList && alternatives.length === 0 && !nextInSeries && !arcContinuity) {
       nav?.classList.add('hidden');
       fsNav?.classList.add('hidden');
       return;
@@ -303,24 +306,24 @@ function withTimeout(promise, ms, fallback = null) {
     }
 
     // Next in Reading List button (lives side-by-side with Next in Series)
-    if (nextInList) {
-      const options = nextInList._readingListContext || {
-        readingListId: global.viewerReturnContext?.readingListId,
-        readingListName: global.viewerReturnContext?.readingListName
-      };
-
-      if (readingListBtn) {
-        readingListBtn.classList.remove('hidden');
-        readingListBtn.onclick = () => navigateToNextComic(nextInList, options);
-      }
-      if (fsReadingListBtn) {
-        fsReadingListBtn.classList.remove('hidden');
-        fsReadingListBtn.onclick = () => navigateToNextComic(nextInList, options);
-      }
-    } else {
-      if (readingListBtn) readingListBtn.classList.add('hidden');
-      if (fsReadingListBtn) fsReadingListBtn.classList.add('hidden');
+    const cameFromList = Boolean(global.viewerReturnContext?.readingListId);
+    const mustChoose = !nextInList && !cameFromList && alternatives.length > 0;
+    for (const [panel, button] of [[nav, readingListBtn], [fsNav, fsReadingListBtn]]) {
+      if (!panel || !button) continue;
+      const toggleChooser = renderReadingListChooser(panel, {
+        alternatives,
+        showLink: cameFromList && alternatives.length > 0,
+        getTitle: getNextComicTitle,
+        onPick: (choice, options) => navigateToNextComic(global.getComicById?.(choice.next.id) || choice.next, options)
+      });
+      button.classList.toggle('hidden', !nextInList && !mustChoose);
+      button.onclick = mustChoose ? toggleChooser : () => navigateToNextComic(nextInList, listNavOptions);
     }
+  }
+
+  function getNextComicTitle(next) {
+    const comic = global.getComicById?.(next.id) || next;
+    return global.applyDisplayInfoToComic?.(comic)?.displayTitle || comic.name;
   }
 
   if (typeof window !== 'undefined') {

@@ -159,7 +159,7 @@ export async function prefetchNextComicCover(currentIndex, pages) {
     }
 
     let nextComic = null;
-    if (global.currentComic?._readingListContext && typeof global.getNextComicInReadingList === 'function') {
+    if (global.viewerReturnContext?.readingListId && typeof global.getNextComicInReadingList === 'function') {
       nextComic = await global.getNextComicInReadingList();
     }
     if (!nextComic && typeof global.getNextComicInSeries === 'function') {

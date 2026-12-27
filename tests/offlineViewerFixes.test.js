@@ -271,6 +271,7 @@ describe('Offline Comic Viewer Fixes', () => {
       sandbox.escapeHtml = (s) => String(s ?? '');
 
       loadModuleIntoSandbox('../public/js/viewer/end-story-arc.js', sandbox);
+      loadModuleIntoSandbox('../public/js/viewer/end-reading-list.js', sandbox);
       loadModuleIntoSandbox('../public/js/viewer/end-navigation.js', sandbox);
 
       const arcRes = await sandbox.getNextComicInStoryArc(sandbox.state.currentComic);

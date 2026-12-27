@@ -1898,7 +1898,7 @@ body.eink-color-mode #viewer-pages-continuous img {
     width: 100vw;
     height: 100vh;
     z-index: 99999;
-    background-color: black;
+    background-color: white;
     opacity: 0;
     pointer-events: none;
 }

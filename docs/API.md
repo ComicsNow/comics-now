@@ -124,6 +124,9 @@ Updates the global ordering of all reading lists.
 ### `GET /reading-lists/:id`
 Returns detailed information and all comic items for a specific list.
 
+### `GET /reading-lists/next/:comicId`
+Returns `{ choices }`: for each of your lists that continues after this comic, your place in it and the next comic. Comics missing from the library are skipped.
+
 ### `PUT /reading-lists/:id`
 Updates the name and description of a reading list.
 

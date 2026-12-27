@@ -1,6 +1,7 @@
 const attachCrudRoutes = require('./reading-lists/crud');
 const attachItemsRoutes = require('./reading-lists/items');
 const attachOrderRoutes = require('./reading-lists/order');
+const attachNextRoute = require('./reading-lists/next');
 
 /**
  * Attaches user reading lists API routes.
@@ -12,4 +13,5 @@ module.exports = function attach(router, deps) {
   attachCrudRoutes(router, deps);
   attachItemsRoutes(router, deps);
   attachOrderRoutes(router, deps);
+  attachNextRoute(router, deps);
 };
