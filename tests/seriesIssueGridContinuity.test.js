@@ -16,7 +16,7 @@ describe('Series Issue Grid Continuity & Gap Cards', () => {
     const state = {
       API_BASE_URL: 'http://localhost:3000',
       currentPublisher: 'DC Comics',
-      currentSeries: 'Batman',
+      currentSeries: 'Nightward',
       downloadedComicIds: new Set()
     };
 
@@ -59,9 +59,9 @@ describe('Series Issue Grid Continuity & Gap Cards', () => {
   test('createComicCard renders Story Arc badge when StoryArc metadata is present', () => {
     const comic = {
       id: 101,
-      name: 'Batman #1',
+      name: 'Nightward #1',
       metadata: {
-        StoryArc: 'The Court of Owls',
+        StoryArc: 'The Council of Crows',
         StoryArcNumber: '1'
       }
     };
@@ -71,7 +71,7 @@ describe('Series Issue Grid Continuity & Gap Cards', () => {
 
     const badge = card.querySelector('.comic-arc-badge');
     expect(badge).not.toBeNull();
-    expect(badge.textContent).toContain('The Court of Owls');
+    expect(badge.textContent).toContain('The Council of Crows');
     expect(badge.textContent).toContain('#1');
   });
 

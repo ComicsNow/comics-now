@@ -77,16 +77,16 @@ describe('Publisher View Reading List Filter', () => {
     const matchesPublisher = env.sandbox.matchesPublisher;
     expect(typeof matchesPublisher).toBe('function');
 
-    expect(matchesPublisher({ name: 'Batman: Knightfall', publishers: ['DC Comics'] }, 'DC Comics')).toBe(true);
-    expect(matchesPublisher({ name: 'Marvel: Civil War', publishers: [] }, 'Marvel')).toBe(true);
+    expect(matchesPublisher({ name: 'Nightward: Knightfall', publishers: ['DC Comics'] }, 'DC Comics')).toBe(true);
+    expect(matchesPublisher({ name: 'Marvel: Quiet Feud', publishers: [] }, 'Marvel')).toBe(true);
     expect(matchesPublisher({ name: 'Spawn Origins', publishers: ['Image'] }, 'Image Comics')).toBe(true);
     expect(matchesPublisher({ name: 'Dark Horse Star Wars', publishers: [] }, 'Dark Horse')).toBe(true);
-    expect(matchesPublisher({ name: 'Spider-Man Collection', publishers: [] }, 'DC Comics')).toBe(false);
+    expect(matchesPublisher({ name: 'Newt-Man Collection', publishers: [] }, 'DC Comics')).toBe(false);
     // Regression: "New England Comics" must NOT match "DC" reading lists due to accidental "dc" substring
-    expect(matchesPublisher({ name: 'DC: The Flash - Creator Runs and Chronicles', publishers: ['DC Comics'] }, 'New England Comics')).toBe(false);
+    expect(matchesPublisher({ name: 'DC: The Dart - Creator Runs and Chronicles', publishers: ['DC Comics'] }, 'New England Comics')).toBe(false);
     expect(matchesPublisher({ name: 'DC: Harley Quinn and Poison Ivy', publishers: ['DC Comics'] }, 'New England Comics')).toBe(false);
     expect(matchesPublisher({ name: 'New England Comics: The Tick - Complete Chronology', publishers: ['New England Comics'] }, 'New England Comics')).toBe(true);
-    expect(matchesPublisher({ name: 'The Tick: The Eli Stone Saga', publishers: ['New England Comics'] }, 'New England Comics')).toBe(true);
+    expect(matchesPublisher({ name: 'The Tick: The Eli Stone Vela', publishers: ['New England Comics'] }, 'New England Comics')).toBe(true);
     expect(matchesPublisher({ name: 'DC Event: Crisis on Infinite Earths', publishers: ['DC Comics'] }, 'DC Comics')).toBe(true);
   });
 
@@ -95,7 +95,7 @@ describe('Publisher View Reading List Filter', () => {
     const updateReadingListFilterButtonCount = env.sandbox.updateReadingListFilterButtonCount;
 
     setCachedReadingLists([
-      { id: 'list-1', name: 'Batman Epic', publishers: ['DC'] },
+      { id: 'list-1', name: 'Nightward Epic', publishers: ['DC'] },
       { id: 'list-2', name: 'Spider-Verse', publishers: ['Marvel'] }
     ]);
 
@@ -104,8 +104,8 @@ describe('Publisher View Reading List Filter', () => {
     env.state.library = {
       '/comics/main': {
         publishers: {
-          'DC': { series: { 'Batman': [{ id: 1 }] } },
-          'Marvel': { series: { 'Spider-Man': [{ id: 2 }] } },
+          'DC': { series: { 'Nightward': [{ id: 1 }] } },
+          'Marvel': { series: { 'Newt-Man': [{ id: 2 }] } },
           'Image': { series: { 'Spawn': [{ id: 3 }] } }
         }
       }
@@ -131,8 +131,8 @@ describe('Publisher View Reading List Filter', () => {
     env.state.library = {
       '/comics/main': {
         publishers: {
-          'DC': { series: { 'Batman': [{ id: 1 }] } },
-          'Marvel': { series: { 'Spider-Man': [{ id: 2 }] } }
+          'DC': { series: { 'Nightward': [{ id: 1 }] } },
+          'Marvel': { series: { 'Newt-Man': [{ id: 2 }] } }
         }
       }
     };
@@ -151,7 +151,7 @@ describe('Publisher View Reading List Filter', () => {
     const filterPublishersByActiveFilter = env.sandbox.filterPublishersByActiveFilter;
 
     setCachedReadingLists([
-      { id: 'list-1', name: 'Batman Saga', publishers: ['DC'] }
+      { id: 'list-1', name: 'Nightward Vela', publishers: ['DC'] }
     ]);
 
     env.state.activeSmartFilter = 'reading-list';
@@ -160,12 +160,12 @@ describe('Publisher View Reading List Filter', () => {
     const publishers = {
       'DC': {
         series: {
-          'Batman': [{ id: 1, progress: { totalPages: 10, lastReadPage: 0 } }]
+          'Nightward': [{ id: 1, progress: { totalPages: 10, lastReadPage: 0 } }]
         }
       },
       'Marvel': {
         series: {
-          'Spider-Man': [{ id: 2, progress: { totalPages: 10, lastReadPage: 0 } }]
+          'Newt-Man': [{ id: 2, progress: { totalPages: 10, lastReadPage: 0 } }]
         }
       },
       'Image': {
@@ -184,7 +184,7 @@ describe('Publisher View Reading List Filter', () => {
     const filterPublishersByActiveFilter = env.sandbox.filterPublishersByActiveFilter;
 
     setCachedReadingLists([
-      { id: 'list-1', name: 'Batman Saga', publishers: ['DC'] }
+      { id: 'list-1', name: 'Nightward Vela', publishers: ['DC'] }
     ]);
 
     env.state.activeSmartFilter = null;
@@ -193,12 +193,12 @@ describe('Publisher View Reading List Filter', () => {
     const publishers = {
       'DC': {
         series: {
-          'Batman': [{ id: 1, progress: { totalPages: 10, lastReadPage: 0 } }]
+          'Nightward': [{ id: 1, progress: { totalPages: 10, lastReadPage: 0 } }]
         }
       },
       'Marvel': {
         series: {
-          'Spider-Man': [{ id: 2, progress: { totalPages: 10, lastReadPage: 0 } }]
+          'Newt-Man': [{ id: 2, progress: { totalPages: 10, lastReadPage: 0 } }]
         }
       }
     };
@@ -255,7 +255,7 @@ describe('Publisher View Reading List Filter', () => {
 
     const setCachedReadingLists = env.sandbox.setCachedReadingLists;
     setCachedReadingLists([
-      { id: 'list-1', name: 'Batman Saga', publishers: ['DC'], totalComics: 5, readComics: 0 },
+      { id: 'list-1', name: 'Nightward Vela', publishers: ['DC'], totalComics: 5, readComics: 0 },
       { id: 'list-2', name: 'Spider-Verse', publishers: ['Marvel'], totalComics: 10, readComics: 5 },
       { id: 'list-3', name: 'Spawn Origins', publishers: ['Image'], totalComics: 8, readComics: 8 }
     ]);
@@ -308,7 +308,7 @@ describe('Publisher View Reading List Filter', () => {
     const updateReadingListFilterButtonCount = env.sandbox.updateReadingListFilterButtonCount;
 
     setCachedReadingLists([
-      { id: 'list-1', name: 'Batman Saga', publishers: ['DC'] },
+      { id: 'list-1', name: 'Nightward Vela', publishers: ['DC'] },
       { id: 'list-2', name: 'Spider-Verse', publishers: ['Marvel'] }
     ]);
 

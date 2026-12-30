@@ -69,7 +69,7 @@ describe('Manga Smart Filter Regression Tests', () => {
       env.state.comicIdMap = new Map([
         ['c1', { id: 'c1', name: 'Berserk 01', mangaMode: true }],
         ['c2', { id: 'c2', name: 'One Piece 01', mangaMode: true }],
-        ['c3', { id: 'c3', name: 'Spider-Man 01', mangaMode: false }]
+        ['c3', { id: 'c3', name: 'Newt-Man 01', mangaMode: false }]
       ]);
 
       env.sandbox.rebuildMangaSmartLists();
@@ -87,8 +87,8 @@ describe('Manga Smart Filter Regression Tests', () => {
 
     test('hides Manga filter button when no comics have mangaMode: true', () => {
       env.state.comicIdMap = new Map([
-        ['c1', { id: 'c1', name: 'Batman 01', mangaMode: false }],
-        ['c2', { id: 'c2', name: 'Superman 01', mangaMode: false }]
+        ['c1', { id: 'c1', name: 'Nightward 01', mangaMode: false }],
+        ['c2', { id: 'c2', name: 'Skywarden 01', mangaMode: false }]
       ]);
 
       env.sandbox.rebuildMangaSmartLists();
@@ -105,7 +105,7 @@ describe('Manga Smart Filter Regression Tests', () => {
       env.state.mangaModePreference = true;
       env.state.comicIdMap = new Map([
         ['c1', { id: 'c1', name: 'Berserk 01', mangaMode: true }],
-        ['c2', { id: 'c2', name: 'Spider-Man 01', mangaMode: false }]
+        ['c2', { id: 'c2', name: 'Newt-Man 01', mangaMode: false }]
       ]);
 
       env.sandbox.rebuildMangaSmartLists();

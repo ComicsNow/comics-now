@@ -63,10 +63,10 @@ describe('Reading Lists Status Filter', () => {
   });
 
   const mockLists = [
-    { id: '1', name: 'Batman: Knightfall', totalComics: 10, readComics: 3 }, // in-progress
-    { id: '2', name: 'Superman: Death of Superman', totalComics: 8, readComics: 0 }, // unread
+    { id: '1', name: 'Nightward: Knightfall', totalComics: 10, readComics: 3 }, // in-progress
+    { id: '2', name: 'Skywarden: Death of Skywarden', totalComics: 8, readComics: 0 }, // unread
     { id: '3', name: 'Crisis on Infinite Earths', totalComics: 12, readComics: 12 }, // completed
-    { id: '4', name: 'Flashpoint', totalComics: 5, readComics: 0 }, // unread
+    { id: '4', name: 'Sparkpoint', totalComics: 5, readComics: 0 }, // unread
   ];
 
   test('filterReadingListsByStatus correctly segments in-progress, unread, completed, and all', () => {
@@ -74,10 +74,10 @@ describe('Reading Lists Status Filter', () => {
     expect(typeof filterReadingListsByStatus).toBe('function');
 
     const inProgress = filterReadingListsByStatus(mockLists, 'in-progress');
-    expect(inProgress.map(l => l.name)).toEqual(['Batman: Knightfall']);
+    expect(inProgress.map(l => l.name)).toEqual(['Nightward: Knightfall']);
 
     const unread = filterReadingListsByStatus(mockLists, 'unread');
-    expect(unread.map(l => l.name)).toEqual(['Superman: Death of Superman', 'Flashpoint']);
+    expect(unread.map(l => l.name)).toEqual(['Skywarden: Death of Skywarden', 'Sparkpoint']);
 
     const completed = filterReadingListsByStatus(mockLists, 'completed');
     expect(completed.map(l => l.name)).toEqual(['Crisis on Infinite Earths']);

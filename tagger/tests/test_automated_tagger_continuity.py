@@ -15,14 +15,14 @@ def _create_dummy_cbz(path):
 
 
 def test_process_single_cbz_file_auto_enriches_story_arc(tmp_path):
-    cbz_file = tmp_path / "Absolute Martian Manhunter - Vol. 1 (2025).cbz"
+    cbz_file = tmp_path / "Absolute Lunar Pathfinder - Vol. 1 (2025).cbz"
     _create_dummy_cbz(cbz_file)
 
     mock_sources = [
         (
             {
-                "title": "Martian Vision",
-                "series": "Absolute Martian Manhunter",
+                "title": "Lunar Sight",
+                "series": "Absolute Lunar Pathfinder",
                 "publisher": "DC Comics",
                 "volume": "1",
                 "number": "1",

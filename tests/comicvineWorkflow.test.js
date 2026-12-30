@@ -75,7 +75,7 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
         <div id="metadata-subtabs"></div>
         <section id="metadata-sub-cv">
           <form id="search-form">
-            <input id="cv-query" value="Batman" />
+            <input id="cv-query" value="Nightward" />
             <select id="cv-resources">
               <option value="issue">Issue</option>
               <option value="volume">Volume</option>
@@ -102,8 +102,8 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
         </section>
         <section id="metadata-sub-form">
           <form id="metadata-form">
-            <input name="Title" value="Detective Comics" />
-            <input name="Series" value="Batman" />
+            <input name="Title" value="Inspector Comics" />
+            <input name="Series" value="Nightward" />
             <button type="submit">Save</button>
           </form>
           <div id="save-status"></div>
@@ -286,7 +286,7 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
             results: [
               {
                 id: 12345,
-                name: 'Batman',
+                name: 'Nightward',
                 type: 'issue',
                 issueNumber: '1',
                 image: {
@@ -302,7 +302,7 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
           ok: true,
           json: () => Promise.resolve({
             id: 12345,
-            name: 'Batman #1 Detailed'
+            name: 'Nightward #1 Detailed'
           })
         });
       }
@@ -310,7 +310,7 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
     });
 
     // Trigger search
-    sandbox.window.cvState.lastQuery = 'Batman';
+    sandbox.window.cvState.lastQuery = 'Nightward';
     await sandbox.window.performCvSearch();
 
     // Verify search result was rendered
@@ -336,7 +336,7 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
     expect(previewImg.src).toContain('medium.jpg');
 
     // Verify backdrop title caption
-    expect(backdrop.textContent).toContain('Batman #1');
+    expect(backdrop.textContent).toContain('Nightward #1');
 
     // Confirm that event propagation was stopped and metadata autofill was NOT triggered
     expect(sandbox.state.renderMetadataDisplay).not.toHaveBeenCalled();
@@ -370,12 +370,12 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
     // Test sanitizeMetadata directly in sandbox
     expect(typeof sandbox.sanitizeMetadata).toBe('function');
     const meta = {
-      Series: 'Do a Powerbomb [HC]',
-      Title: 'Do a Powerbomb #1',
+      Series: 'Do a Moonleap [HC]',
+      Title: 'Do a Moonleap #1',
       Number: ''
     };
     sandbox.sanitizeMetadata(meta);
-    expect(meta.Series).toBe('Do a Powerbomb');
+    expect(meta.Series).toBe('Do a Moonleap');
     expect(meta.Title).toBe('');
     expect(meta.Number).toBe('1');
 
@@ -383,12 +383,12 @@ describe('ComicVine Rework & Unsaved Changes Warning Integration', () => {
     sandbox.state.metadataForm = document.getElementById('metadata-form');
     sandbox.window.metadataForm = document.getElementById('metadata-form');
     const rawMeta = {
-      Series: 'Batman #01 - TPB',
-      Title: 'Batman #01',
+      Series: 'Nightward #01 - TPB',
+      Title: 'Nightward #01',
       Number: ''
     };
     sandbox.renderMetadataDisplay(rawMeta, true);
-    expect(rawMeta.Series).toBe('Batman');
+    expect(rawMeta.Series).toBe('Nightward');
     expect(rawMeta.Title).toBe('');
     expect(rawMeta.Number).toBe('1');
   });
@@ -473,24 +473,24 @@ describe('Backend ComicVine Search Rework & Sorting API', () => {
     // 1. Mock structured search calls
     // First call is volumes lookup:
     mockDeps.cvFetchJson.mockResolvedValueOnce({
-      results: [{ id: 101, name: 'Batman (1940)', publisher: { name: 'DC Comics' }, start_year: '1940' }]
+      results: [{ id: 101, name: 'Nightward (1940)', publisher: { name: 'DC Comics' }, start_year: '1940' }]
     });
     // Second call is issues lookup for volume 101, issue 12:
     mockDeps.cvFetchJson.mockResolvedValueOnce({
       number_of_total_results: 1,
       results: [{
         id: 9999,
-        name: 'Batman #12',
+        name: 'Nightward #12',
         issue_number: '12',
         cover_date: '1942-08-01',
         image: { thumb_url: 'cover.jpg' },
-        volume: { id: 101, name: 'Batman (1940)' }
+        volume: { id: 101, name: 'Nightward (1940)' }
       }]
     });
 
     const handler = routes['/api/v1/search/comicvine'];
     const req = {
-      query: { query: 'Batman', resources: 'issue', issueNumber: '12', year: '1940' }
+      query: { query: 'Nightward', resources: 'issue', issueNumber: '12', year: '1940' }
     };
     const res = {
       json: jest.fn()
@@ -500,14 +500,14 @@ describe('Backend ComicVine Search Rework & Sorting API', () => {
 
     expect(mockDeps.cvFetchJson).toHaveBeenCalledTimes(2);
     expect(mockDeps.cvFetchJson.mock.calls[0][0]).toContain('/volumes/');
-    expect(mockDeps.cvFetchJson.mock.calls[0][0]).toContain('filter=name%3ABatman%2Cstart_year%3A1940');
+    expect(mockDeps.cvFetchJson.mock.calls[0][0]).toContain('filter=name%3ANightward%2Cstart_year%3A1940');
     expect(mockDeps.cvFetchJson.mock.calls[1][0]).toContain('/issues/');
     expect(mockDeps.cvFetchJson.mock.calls[1][0]).toContain('volume%3A4050-101');
 
     expect(res.json).toHaveBeenCalled();
     const result = res.json.mock.calls[0][0].results[0];
     expect(result.id).toBe(9999);
-    expect(result.name).toBe('Batman #12');
+    expect(result.name).toBe('Nightward #12');
     expect(result.issueNumber).toBe('12');
     expect(result.publisher).toBe('DC Comics');
   });
@@ -515,7 +515,7 @@ describe('Backend ComicVine Search Rework & Sorting API', () => {
   test('Lazy Loading: Fetches volume issues accurately', async () => {
     // Mock volume details lookup
     mockDeps.cvFetchJson.mockResolvedValueOnce({
-      results: { name: 'Spider-Man', publisher: { name: 'Marvel' } }
+      results: { name: 'Newt-Man', publisher: { name: 'Marvel' } }
     });
     // Mock issues list lookup
     mockDeps.cvFetchJson.mockResolvedValueOnce({
@@ -524,7 +524,7 @@ describe('Backend ComicVine Search Rework & Sorting API', () => {
           id: 501,
           name: 'Issue #1',
           issue_number: '1',
-          volume: { id: 202, name: 'Spider-Man' },
+          volume: { id: 202, name: 'Newt-Man' },
           cover_date: '1963-03-01'
         }
       ]

@@ -37,7 +37,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
   test('skips book if already scanned and tagged successfully with unmodified file mtime', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'Batman 01.cbz', isFile: () => true }
+      { name: 'Nightward 01.cbz', isFile: () => true }
     ]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 10000 });
 
@@ -46,7 +46,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
       id: 'mock-id',
       updatedAt: 10000,
       tagStatus: 'successful',
-      series: 'Batman',
+      series: 'Nightward',
       publisher: 'DC'
     });
 
@@ -64,7 +64,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
   test('processes book if file was modified on disk even if previously tagged', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'Batman 01.cbz', isFile: () => true }
+      { name: 'Nightward 01.cbz', isFile: () => true }
     ]);
     // Disk has newer mtimeMs
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 20000 });
@@ -79,9 +79,9 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
           ok: true,
           json: async () => ({
             status: 'tagged',
-            matched_title: 'Batman (2016) #1',
+            matched_title: 'Nightward (2016) #1',
             confidence: 95,
-            metadata: { series: 'Batman', publisher: 'DC Comics', number: '1', year: '2016' }
+            metadata: { series: 'Nightward', publisher: 'DC Comics', number: '1', year: '2016' }
           })
         };
       }
@@ -93,15 +93,15 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
       id: 'mock-id',
       updatedAt: 10000,
       tagStatus: 'successful',
-      series: 'Batman',
+      series: 'Nightward',
       publisher: 'DC'
     });
 
     // Archive check for checkFileSuccess
     metaSpy
       .mockResolvedValueOnce({}) // Before tagging / checkFileSuccess check
-      .mockResolvedValueOnce({ Series: 'Batman', Publisher: 'DC Comics', Number: '1', Year: '2016' }) // checkFileSuccess after tag
-      .mockResolvedValueOnce({ Series: 'Batman', Publisher: 'DC Comics', Number: '1', Year: '2016' }); // get db meta
+      .mockResolvedValueOnce({ Series: 'Nightward', Publisher: 'DC Comics', Number: '1', Year: '2016' }) // checkFileSuccess after tag
+      .mockResolvedValueOnce({ Series: 'Nightward', Publisher: 'DC Comics', Number: '1', Year: '2016' }); // get db meta
 
     await runComicTagger();
 
@@ -116,7 +116,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
   test('skips calling external APIs if archive file on disk already contains complete metadata', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'Superman 01.cbz', isFile: () => true }
+      { name: 'Skywarden 01.cbz', isFile: () => true }
     ]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 15000 });
 
@@ -125,7 +125,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     // Archive already has complete metadata
     metaSpy.mockResolvedValue({
-      Series: 'Superman',
+      Series: 'Skywarden',
       Publisher: 'DC Comics',
       Number: '1',
       Year: '2018'
@@ -140,7 +140,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
     );
     expect(dbRunSpy).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO comics'),
-      expect.arrayContaining(['Superman', 'DC Comics', 'successful'])
+      expect.arrayContaining(['Skywarden', 'DC Comics', 'successful'])
     );
     const logs = getCtLogs().map(l => l.message);
     expect(logs.some(m => m.includes('Already contains complete metadata'))).toBe(true);
@@ -149,7 +149,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
   test('force scan re-evaluates and calls external APIs even if archive file on disk already contains complete metadata', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'Superman 01.cbz', isFile: () => true }
+      { name: 'Skywarden 01.cbz', isFile: () => true }
     ]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 15000 });
 
@@ -162,9 +162,9 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
           ok: true,
           json: async () => ({
             status: 'tagged',
-            matched_title: 'Superman (2018) #1',
+            matched_title: 'Skywarden (2018) #1',
             confidence: 98,
-            metadata: { series: 'Superman', publisher: 'DC Comics', number: '1', year: '2018' }
+            metadata: { series: 'Skywarden', publisher: 'DC Comics', number: '1', year: '2018' }
           })
         };
       }
@@ -175,7 +175,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     // Archive already has complete metadata
     metaSpy.mockResolvedValue({
-      Series: 'Superman',
+      Series: 'Skywarden',
       Publisher: 'DC Comics',
       Number: '1',
       Year: '2018'
@@ -267,115 +267,115 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
   test('buildComicInfoXml correctly serializes list fields into comma-separated strings', () => {
     const xml = metadataService.buildComicInfoXml({
-      Series: 'Green Lantern',
+      Series: 'Amber Beacon',
       Number: '1',
       Publisher: 'DC Comics',
       Characters: ['Hal Jordan', 'Sinestro', 'Carol Ferris'],
-      Teams: ['Green Lantern Corps', 'Justice League'],
+      Teams: ['Amber Beacon Corps', 'Harbour Guild'],
       Genre: ['Superhero', 'Sci-Fi'],
       Writer: 'Geoff Johns'
     });
 
-    expect(xml).toContain('<Series>Green Lantern</Series>');
+    expect(xml).toContain('<Series>Amber Beacon</Series>');
     expect(xml).toContain('<Characters>Hal Jordan, Sinestro, Carol Ferris</Characters>');
-    expect(xml).toContain('<Teams>Green Lantern Corps, Justice League</Teams>');
+    expect(xml).toContain('<Teams>Amber Beacon Corps, Harbour Guild</Teams>');
     expect(xml).toContain('<Genre>Superhero, Sci-Fi</Genre>');
   });
 
   test('buildComicInfoXml retains Series and strips Title when Title and Series match', () => {
     const xml = metadataService.buildComicInfoXml({
-      Title: 'Batman: Year One',
-      Series: 'Batman: Year One',
+      Title: 'Nightward: Day Zero',
+      Series: 'Nightward: Day Zero',
       Number: '1',
       Publisher: 'DC Comics'
     });
 
-    expect(xml).toContain('<Series>Batman: Year One</Series>');
+    expect(xml).toContain('<Series>Nightward: Day Zero</Series>');
     expect(xml).not.toContain('<Title>');
   });
 
   test('buildComicInfoXml retains Series and strips Title when Title is Series with issue number or suffix', () => {
-    // Exactly like the user scenario: "Do a Powerbomb Black and White #3" vs "Do a Powerbomb Black and White"
+    // Exactly like the user scenario: "Do a Moonleap Black and White #3" vs "Do a Moonleap Black and White"
     const xmlWithHash = metadataService.buildComicInfoXml({
-      Title: 'Do a Powerbomb Black and White #3',
-      Series: 'Do a Powerbomb Black and White',
+      Title: 'Do a Moonleap Black and White #3',
+      Series: 'Do a Moonleap Black and White',
       Number: '3',
       Publisher: 'Image'
     });
-    expect(xmlWithHash).toContain('<Series>Do a Powerbomb Black and White</Series>');
+    expect(xmlWithHash).toContain('<Series>Do a Moonleap Black and White</Series>');
     expect(xmlWithHash).toContain('<Number>3</Number>');
     expect(xmlWithHash).not.toContain('<Title>');
 
-    // With bare digit at the end: "Do a Powerbomb Black and White 3"
+    // With bare digit at the end: "Do a Moonleap Black and White 3"
     const xmlWithDigit = metadataService.buildComicInfoXml({
-      Title: 'Do a Powerbomb Black and White 3',
-      Series: 'Do a Powerbomb Black and White',
+      Title: 'Do a Moonleap Black and White 3',
+      Series: 'Do a Moonleap Black and White',
       Number: '3',
       Publisher: 'Image'
     });
-    expect(xmlWithDigit).toContain('<Series>Do a Powerbomb Black and White</Series>');
+    expect(xmlWithDigit).toContain('<Series>Do a Moonleap Black and White</Series>');
     expect(xmlWithDigit).not.toContain('<Title>');
 
-    // Distinct story title: "The Death of Gwen Stacy"
+    // Distinct story title: "The Loss of Greta Stone"
     const xmlDistinct = metadataService.buildComicInfoXml({
-      Title: 'The Death of Gwen Stacy',
-      Series: 'The Amazing Spider-Man',
+      Title: 'The Loss of Greta Stone',
+      Series: 'The Leaping Newt-Man',
       Number: '121',
       Publisher: 'Marvel Comics'
     });
-    expect(xmlDistinct).toContain('<Series>The Amazing Spider-Man</Series>');
-    expect(xmlDistinct).toContain('<Title>The Death of Gwen Stacy</Title>');
+    expect(xmlDistinct).toContain('<Series>The Leaping Newt-Man</Series>');
+    expect(xmlDistinct).toContain('<Title>The Loss of Greta Stone</Title>');
     expect(xmlDistinct).toContain('<Number>121</Number>');
   });
 
   test('isTitleSameAsSeries accurately detects redundant titles', () => {
-    expect(metadataService.isTitleSameAsSeries('Do a Powerbomb Black and White #3', 'Do a Powerbomb Black and White')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Do a Powerbomb Black and White 3', 'Do a Powerbomb Black and White')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Do a Powerbomb Black and White #03 (of 3)', 'Do a Powerbomb Black and White')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Do a Powerbomb Black and White', 'Do a Powerbomb Black and White')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Do a Powerbomb TP', 'Do A Powerbomb')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Do a Moonleap Black and White #3', 'Do a Moonleap Black and White')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Do a Moonleap Black and White 3', 'Do a Moonleap Black and White')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Do a Moonleap Black and White #03 (of 3)', 'Do a Moonleap Black and White')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Do a Moonleap Black and White', 'Do a Moonleap Black and White')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Do a Moonleap TP', 'Do A Moonleap')).toBe(true);
     expect(metadataService.isTitleSameAsSeries('HC', 'GoSt')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Batman #45', 'Batman')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Batman 45', 'Batman')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Nightward #45', 'Nightward')).toBe(true);
+    expect(metadataService.isTitleSameAsSeries('Nightward 45', 'Nightward')).toBe(true);
     expect(metadataService.isTitleSameAsSeries('100 Bullets #5', '100 Bullets')).toBe(true);
     expect(metadataService.isTitleSameAsSeries('100 Bullets 5', '100 Bullets')).toBe(true);
-    expect(metadataService.isTitleSameAsSeries('Batman: Year One', 'Batman')).toBe(false);
-    expect(metadataService.isTitleSameAsSeries('The Death of Gwen Stacy', 'The Amazing Spider-Man')).toBe(false);
-    expect(metadataService.isTitleSameAsSeries('Volume 1: The Court of Owls', 'Batman')).toBe(false);
+    expect(metadataService.isTitleSameAsSeries('Nightward: Day Zero', 'Nightward')).toBe(false);
+    expect(metadataService.isTitleSameAsSeries('The Loss of Greta Stone', 'The Leaping Newt-Man')).toBe(false);
+    expect(metadataService.isTitleSameAsSeries('Volume 1: The Council of Crows', 'Nightward')).toBe(false);
   });
 
   test('buildComicInfoXml strips format tags (TPB, HC, HB, Paperback, Digital) from Title and Series', () => {
     const xml = metadataService.buildComicInfoXml({
-      Title: 'DC Finest: War – The Big Five (digital)',
-      Series: 'DC Finest: War – The Big Five TPB',
+      Title: 'QX Finest: War – The Tall Six (digital)',
+      Series: 'QX Finest: War – The Tall Six TPB',
       Number: '1',
       Publisher: 'DC Comics'
     });
 
-    // Since Title and Series both resolve to 'DC Finest: War – The Big Five', Title is stripped and Series is retained
-    expect(xml).toContain('<Series>DC Finest: War – The Big Five</Series>');
+    // Since Title and Series both resolve to 'QX Finest: War – The Tall Six', Title is stripped and Series is retained
+    expect(xml).toContain('<Series>QX Finest: War – The Tall Six</Series>');
     expect(xml).not.toContain('<Title>');
     expect(xml).not.toContain('TPB');
     expect(xml).not.toContain('digital');
   });
 
   test('cleanFormatAndEdition correctly strips format terms', () => {
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One (TPB)')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One [HC]')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One {HB}')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One (Paperback)')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One - Hardcover')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One - Trade Paperback')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One SC')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('Batman: Year One GN')).toBe('Batman: Year One');
-    expect(metadataService.cleanFormatAndEdition('DC Finest - War - TPB')).toBe('DC Finest - War');
-    expect(metadataService.cleanFormatAndEdition('Batman: Digital Justice')).toBe('Batman: Digital Justice');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero (TPB)')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero [HC]')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero {HB}')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero (Paperback)')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero - Hardcover')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero - Trade Paperback')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero SC')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Day Zero GN')).toBe('Nightward: Day Zero');
+    expect(metadataService.cleanFormatAndEdition('QX Finest - War - TPB')).toBe('QX Finest - War');
+    expect(metadataService.cleanFormatAndEdition('Nightward: Silicon Verdict')).toBe('Nightward: Silicon Verdict');
   });
 
   test('review and candidate selection applies tag and cleanly resolves user selection', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'DC Finest Green Lantern.cbz', isFile: () => true }
+      { name: 'QX Finest Amber Beacon.cbz', isFile: () => true }
     ]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 10000 });
     dbGetSpy.mockResolvedValueOnce(null);
@@ -396,7 +396,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
                 score: 65,
                 source: 'comicvine',
                 metadata: {
-                  title: 'DC Finest: Green Lantern - The Silver Age Vol 1',
+                  title: 'QX Finest: Amber Beacon - The Copper Age Vol 1',
                   publisher: 'DC Comics',
                   number: '1',
                   characters: ['Hal Jordan', 'Guy Gardner']
@@ -414,8 +414,8 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     metaSpy
       .mockResolvedValueOnce({}) // Check 2 before tagging (not already complete)
-      .mockResolvedValueOnce({ Series: 'DC Finest: Green Lantern - The Silver Age Vol 1', Publisher: 'DC Comics', Number: '1', Year: '2024' }) // checkFileSuccess in applyUserSelection
-      .mockResolvedValueOnce({ Series: 'DC Finest: Green Lantern - The Silver Age Vol 1', Publisher: 'DC Comics', Number: '1', Year: '2024' }); // getComicInfoFromArchive in applyUserSelection
+      .mockResolvedValueOnce({ Series: 'QX Finest: Amber Beacon - The Copper Age Vol 1', Publisher: 'DC Comics', Number: '1', Year: '2024' }) // checkFileSuccess in applyUserSelection
+      .mockResolvedValueOnce({ Series: 'QX Finest: Amber Beacon - The Copper Age Vol 1', Publisher: 'DC Comics', Number: '1', Year: '2024' }); // getComicInfoFromArchive in applyUserSelection
 
     const runPromise = runComicTagger();
 
@@ -427,7 +427,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
     const pending = getPendingMatch();
     expect(pending).toBeTruthy();
     expect(pending.matches.length).toBe(1);
-    expect(pending.matches[0].title).toBe('DC Finest: Green Lantern - The Silver Age Vol 1');
+    expect(pending.matches[0].title).toBe('QX Finest: Amber Beacon - The Copper Age Vol 1');
 
     // Apply selection
     await applyUserSelection(['1']);
@@ -436,7 +436,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     expect(dbRunSpy).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO comics'),
-      expect.arrayContaining(['DC Finest: Green Lantern - The Silver Age Vol 1', 'DC Comics', 'successful'])
+      expect.arrayContaining(['QX Finest: Amber Beacon - The Copper Age Vol 1', 'DC Comics', 'successful'])
     );
     expect(getPendingMatch()).toBeNull();
   });
@@ -444,8 +444,8 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
   test('cancelling scan during low-confidence review preserves match state and allows user to apply selection after cancellation', async () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([
-      { name: 'Spider-Man 01.cbz', isFile: () => true },
-      { name: 'Spider-Man 02.cbz', isFile: () => true }
+      { name: 'Newt-Man 01.cbz', isFile: () => true },
+      { name: 'Newt-Man 02.cbz', isFile: () => true }
     ]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 10000 });
     dbGetSpy.mockResolvedValue(null);
@@ -465,7 +465,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
                 score: 72,
                 source: 'comicvine',
                 metadata: {
-                  title: 'The Amazing Spider-Man #1',
+                  title: 'The Leaping Newt-Man #1',
                   publisher: 'Marvel Comics',
                   number: '1',
                   year: '1963'
@@ -483,8 +483,8 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     metaSpy
       .mockResolvedValueOnce({}) // Check 2 before tagging (not already complete)
-      .mockResolvedValueOnce({ Series: 'The Amazing Spider-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' }) // checkFileSuccess in applyUserSelection
-      .mockResolvedValueOnce({ Series: 'The Amazing Spider-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' }); // getComicInfoFromArchive in applyUserSelection
+      .mockResolvedValueOnce({ Series: 'The Leaping Newt-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' }) // checkFileSuccess in applyUserSelection
+      .mockResolvedValueOnce({ Series: 'The Leaping Newt-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' }); // getComicInfoFromArchive in applyUserSelection
 
     const runPromise = runComicTagger();
 
@@ -495,7 +495,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     expect(isTaggerRunning()).toBe(true);
     expect(getPendingMatch()).toBeTruthy();
-    expect(getPendingMatch().fileName).toBe('Spider-Man 01.cbz');
+    expect(getPendingMatch().fileName).toBe('Newt-Man 01.cbz');
 
     // User cancels the scan while review is pending
     const cancelled = cancelComicTagger();
@@ -508,7 +508,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
     // CRITICAL: Pending match must STILL be available for review in the Matches tab
     const pendingAfterCancel = getPendingMatch();
     expect(pendingAfterCancel).toBeTruthy();
-    expect(pendingAfterCancel.fileName).toBe('Spider-Man 01.cbz');
+    expect(pendingAfterCancel.fileName).toBe('Newt-Man 01.cbz');
     expect(pendingAfterCancel.waitingForResponse).toBe(true);
     expect(pendingAfterCancel.matches.length).toBe(1);
 
@@ -517,7 +517,7 @@ describe('runComicTagger - Skip & Tagging Logic', () => {
 
     expect(dbRunSpy).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO comics'),
-      expect.arrayContaining(['The Amazing Spider-Man', 'Marvel', 'successful'])
+      expect.arrayContaining(['The Leaping Newt-Man', 'Marvel', 'successful'])
     );
 
     // Once applied, pending match state should be cleared

@@ -19,13 +19,13 @@ def test_gemini_arbiter_mock_positive_match(tmp_path):
     arbiter = GeminiArbiter(api_key="mock-api-key-test-001")
     
     mock_resp = MagicMock()
-    mock_resp.text = '{"match": true, "confidence": 0.95, "reason": "Same Martian Manhunter art by Javier Rodriguez"}'
+    mock_resp.text = '{"match": true, "confidence": 0.95, "reason": "Same Lunar Pathfinder art by Javier Rodriguez"}'
 
     with patch.object(arbiter, "_call_gemini_vision", return_value=mock_resp):
         res = arbiter.verify_cover_pair(str(img_a), str(img_b))
         assert res["match"] is True
         assert res["confidence"] == 0.95
-        assert "Martian Manhunter" in res["reason"]
+        assert "Lunar Pathfinder" in res["reason"]
 
 
 def test_gemini_arbiter_mock_negative_match(tmp_path):
@@ -64,7 +64,7 @@ def test_three_gate_matcher_with_gemini_arbiter_borderline(tmp_path):
         """
         INSERT INTO reading_order_collections (
             id, reading_order_id, position, title, subtitle, release_year, cover_hash, cover_image_url
-        ) VALUES ('col_mm', 'absolute-universe', 6, 'Absolute Martian Manhunter: Volume 1', 'Martian Vision', 2025, ?, 'https://readingorders.com/images/collections/1350.png')
+        ) VALUES ('col_mm', 'absolute-universe', 6, 'Absolute Lunar Pathfinder: Volume 1', 'Lunar Sight', 2025, ?, 'https://readingorders.com/images/collections/1350.png')
         """,
         (hash_coll,),
     )
@@ -89,8 +89,8 @@ def test_three_gate_matcher_with_gemini_arbiter_borderline(tmp_path):
 
     comic = {
         "id": "c_mm_vol1",
-        "name": "01 Absolute Martian Manhunter - Vol. 1: Martian Vision [DC Comics] (2025).cbz",
-        "series": "Absolute Martian Manhunter",
+        "name": "01 Absolute Lunar Pathfinder - Vol. 1: Lunar Sight [DC Comics] (2025).cbz",
+        "series": "Absolute Lunar Pathfinder",
         "publisher": "DC Comics",
         "metadata": '{"Volume": "1", "Number": "1", "Year": 2025}',
         "thumb_path": str(thumb_path),

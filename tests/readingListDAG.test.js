@@ -105,59 +105,59 @@ describe('Reading List DAG Tests', () => {
     deps.dbGet.mockResolvedValue({
       id: 'list-crossover',
       name: 'Absolute Universe Crossover',
-      description: 'The Absolute Saga',
+      description: 'The Absolute Vela',
       userId: 'user-1'
     });
 
-    // 4 issues bridging across Absolute Batman and Absolute Superman
+    // 4 issues bridging across Absolute Nightward and Absolute Skywarden
     deps.dbAll.mockResolvedValue([
       {
-        comicId: 'c-batman-1',
+        comicId: 'c-nightward-1',
         addedAt: 1000,
         sortOrder: 0,
-        name: 'Absolute Batman #1',
-        series: 'Absolute Batman',
+        name: 'Absolute Nightward #1',
+        series: 'Absolute Nightward',
         publisher: 'DC Comics',
-        path: '/comics/Absolute Batman #1.cbz',
+        path: '/comics/Absolute Nightward #1.cbz',
         thumbnailPath: 'thumb-bat-1.jpg',
         metadata: JSON.stringify({ Number: '1', Year: '2024' }),
         totalPages: 32,
         lastReadPage: 32 // Completed read
       },
       {
-        comicId: 'c-superman-1',
+        comicId: 'c-skywarden-1',
         addedAt: 1001,
         sortOrder: 1,
-        name: 'Absolute Superman #1',
-        series: 'Absolute Superman',
+        name: 'Absolute Skywarden #1',
+        series: 'Absolute Skywarden',
         publisher: 'DC Comics',
-        path: '/comics/Absolute Superman #1.cbz',
+        path: '/comics/Absolute Skywarden #1.cbz',
         thumbnailPath: 'thumb-sup-1.jpg',
         metadata: JSON.stringify({ Number: '1', Year: '2024' }),
         totalPages: 30,
         lastReadPage: 15 // In progress
       },
       {
-        comicId: 'c-batman-2',
+        comicId: 'c-nightward-2',
         addedAt: 1002,
         sortOrder: 2,
-        name: 'Absolute Batman #2',
-        series: 'Absolute Batman',
+        name: 'Absolute Nightward #2',
+        series: 'Absolute Nightward',
         publisher: 'DC Comics',
-        path: '/comics/Absolute Batman #2.cbz',
+        path: '/comics/Absolute Nightward #2.cbz',
         thumbnailPath: 'thumb-bat-2.jpg',
         metadata: JSON.stringify({ Number: '2', Year: '2024' }),
         totalPages: 28,
         lastReadPage: 0 // Unread
       },
       {
-        comicId: 'c-superman-2',
+        comicId: 'c-skywarden-2',
         addedAt: 1003,
         sortOrder: 3,
-        name: 'Absolute Superman #2',
-        series: 'Absolute Superman',
+        name: 'Absolute Skywarden #2',
+        series: 'Absolute Skywarden',
         publisher: 'DC Comics',
-        path: '/comics/Absolute Superman #2.cbz',
+        path: '/comics/Absolute Skywarden #2.cbz',
         thumbnailPath: 'thumb-sup-2.jpg',
         metadata: JSON.stringify({ Number: '2', Year: '2024' }),
         totalPages: 30,
@@ -187,18 +187,18 @@ describe('Reading List DAG Tests', () => {
     // Verify nodes structure
     expect(data.nodes).toHaveLength(4);
     expect(data.nodes[0]).toMatchObject({
-      id: 'c-batman-1',
+      id: 'c-nightward-1',
       step: 1,
-      series: 'Absolute Batman',
+      series: 'Absolute Nightward',
       number: '1',
       readStatus: 'read',
       progressPercent: 100,
       isCore: true // Primary spine lane 0
     });
     expect(data.nodes[1]).toMatchObject({
-      id: 'c-superman-1',
+      id: 'c-skywarden-1',
       step: 2,
-      series: 'Absolute Superman',
+      series: 'Absolute Skywarden',
       number: '1',
       readStatus: 'in-progress',
       progressPercent: 50,
@@ -210,41 +210,41 @@ describe('Reading List DAG Tests', () => {
     expect(readingOrderEdges).toHaveLength(3);
     expect(readingOrderEdges[0]).toEqual({
       id: 'edge-step-0',
-      from: 'c-batman-1',
-      to: 'c-superman-1',
+      from: 'c-nightward-1',
+      to: 'c-skywarden-1',
       type: 'reading-order'
     });
     expect(readingOrderEdges[1]).toEqual({
       id: 'edge-step-1',
-      from: 'c-superman-1',
-      to: 'c-batman-2',
+      from: 'c-skywarden-1',
+      to: 'c-nightward-2',
       type: 'reading-order'
     });
     expect(readingOrderEdges[2]).toEqual({
       id: 'edge-step-2',
-      from: 'c-batman-2',
-      to: 'c-superman-2',
+      from: 'c-nightward-2',
+      to: 'c-skywarden-2',
       type: 'reading-order'
     });
 
     // Verify Series Continuity Track edges
-    // Batman 1 -> Batman 2 (skipped Superman 1)
-    // Superman 1 -> Superman 2 (skipped Batman 2)
+    // Nightward 1 -> Nightward 2 (skipped Skywarden 1)
+    // Skywarden 1 -> Skywarden 2 (skipped Nightward 2)
     const seriesEdges = data.edges.filter(e => e.type === 'series-track');
     expect(seriesEdges).toHaveLength(2);
     expect(seriesEdges).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          from: 'c-batman-1',
-          to: 'c-batman-2',
+          from: 'c-nightward-1',
+          to: 'c-nightward-2',
           type: 'series-track',
-          series: 'Absolute Batman'
+          series: 'Absolute Nightward'
         }),
         expect.objectContaining({
-          from: 'c-superman-1',
-          to: 'c-superman-2',
+          from: 'c-skywarden-1',
+          to: 'c-skywarden-2',
           type: 'series-track',
-          series: 'Absolute Superman'
+          series: 'Absolute Skywarden'
         })
       ])
     );

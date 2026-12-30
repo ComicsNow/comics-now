@@ -60,7 +60,7 @@ def test_is_safe_cbz_path_accepts_pdf_and_epub(tmp_path, monkeypatch):
 def test_clean_search_query_strips_epub():
     from tagger_app.core.query import clean_search_query
 
-    assert clean_search_query("Absolute Batman 001 (2024).epub") == "Absolute Batman"
+    assert clean_search_query("Absolute Nightward 001 (2024).epub") == "Absolute Nightward"
 
 
 def test_extract_cover_from_epub_uses_opf_cover(tmp_path):

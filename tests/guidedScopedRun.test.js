@@ -41,13 +41,13 @@ describe('guided-reader: scoped run status selection', () => {
   });
 
   test('startRunForScope without force queries incrementally (no completed)', async () => {
-    await guided.startRunForScope('series', 'Batman');
+    await guided.startRunForScope('series', 'Nightward');
     const params = dbAll.mock.calls[0][1];
     expect(params).not.toContain('completed');
   });
 
   test('startRunForScope with force re-runs completed too', async () => {
-    await guided.startRunForScope('series', 'Batman', { force: true });
+    await guided.startRunForScope('series', 'Nightward', { force: true });
     const params = dbAll.mock.calls[0][1];
     expect(params).toContain('completed');
   });

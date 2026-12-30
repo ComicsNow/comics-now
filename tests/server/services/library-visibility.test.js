@@ -37,17 +37,17 @@ const ROWS = [
     {
         id: 'mock-cbz-1',
         name: 'mock-comic-001.cbz',
-        path: `${INBOX_ROOT}/DC/Batman/mock-comic-001.cbz`,
+        path: `${INBOX_ROOT}/DC/Nightward/mock-comic-001.cbz`,
         publisher: 'DC',
-        series: 'Batman',
+        series: 'Nightward',
         metadata: '{}'
     },
     {
         id: 'mock-cbr-1',
         name: 'mock-comic-002.cbr',
-        path: `${INBOX_ROOT}/DC/Batman/mock-comic-002.cbr`,
+        path: `${INBOX_ROOT}/DC/Nightward/mock-comic-002.cbr`,
         publisher: 'DC',
-        series: 'Batman',
+        series: 'Nightward',
         metadata: '{}'
     }
 ];

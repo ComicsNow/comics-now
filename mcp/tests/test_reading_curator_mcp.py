@@ -7,7 +7,7 @@ from comics_mcp import server
 
 def test_mcp_curate_reading_order_event_tool():
     fake_result = {
-        "title": "Batman: Knightfall",
+        "title": "Nightward: Knightfall",
         "is_valid": True,
         "matched_count": 5,
         "total_steps": 20,
@@ -18,7 +18,7 @@ def test_mcp_curate_reading_order_event_tool():
         out = server.curate_reading_order_event("Knightfall", apply_changes=False)
         mock_curate.assert_called_once_with("Knightfall", apply_changes=False)
         data = json.loads(out)
-        assert data["title"] == "Batman: Knightfall"
+        assert data["title"] == "Nightward: Knightfall"
         assert data["is_valid"] is True
         assert data["matched_count"] == 5
 

@@ -2,7 +2,7 @@
 
 An automated, multi-source comic metadata tagger and `ComicInfo.xml` engine built for digital comic libraries (`.cbz`, `.cbr`). 
 
-Tag Comics Now operates both as an independent web application/REST microservice and as the dedicated tagging engine embedded within [Comics Now](file:///opt/comics-now).
+Tag Comics Now operates both as an independent web application/REST microservice and as the dedicated tagging engine embedded within [Comics Now](../README.md).
 
 ---
 

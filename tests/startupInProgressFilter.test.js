@@ -122,9 +122,9 @@ describe('Startup In-Progress Filter', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [
-                { id: 1, name: 'Batman #1', progress: { totalPages: 24, lastReadPage: 10 } },
-                { id: 2, name: 'Batman #2', progress: { totalPages: 24, lastReadPage: 0 } }
+              Nightward: [
+                { id: 1, name: 'Nightward #1', progress: { totalPages: 24, lastReadPage: 10 } },
+                { id: 2, name: 'Nightward #2', progress: { totalPages: 24, lastReadPage: 0 } }
               ]
             }
           }
@@ -172,9 +172,9 @@ describe('Startup In-Progress Filter', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [
-                { id: 1, name: 'Batman #1', progress: { totalPages: 24, lastReadPage: 0 } },
-                { id: 2, name: 'Batman #2', progress: { totalPages: 24, lastReadPage: 23 } }
+              Nightward: [
+                { id: 1, name: 'Nightward #1', progress: { totalPages: 24, lastReadPage: 0 } },
+                { id: 2, name: 'Nightward #2', progress: { totalPages: 24, lastReadPage: 23 } }
               ]
             }
           }
@@ -195,8 +195,8 @@ describe('Startup In-Progress Filter', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [
-                { id: 1, name: 'Batman #1', progress: { totalPages: 24, lastReadPage: 5 } }
+              Nightward: [
+                { id: 1, name: 'Nightward #1', progress: { totalPages: 24, lastReadPage: 5 } }
               ]
             }
           }
@@ -244,8 +244,8 @@ describe('Startup In-Progress Filter', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [
-                { id: 1, name: 'Batman #1', progress: { totalPages: 24, lastReadPage: 5 } }
+              Nightward: [
+                { id: 1, name: 'Nightward #1', progress: { totalPages: 24, lastReadPage: 5 } }
               ]
             }
           }
@@ -253,11 +253,11 @@ describe('Startup In-Progress Filter', () => {
       }
     };
 
-    window.history.replaceState({}, '', '/series/Batman');
+    window.history.replaceState({}, '', '/series/Nightward');
     expect(sandbox.applyDefaultStartupFilter()).toBe(false);
     expect(sandbox.store.get('activeFilter')).toBe('all');
 
-    window.history.replaceState({}, '', '/?q=batman');
+    window.history.replaceState({}, '', '/?q=nightward');
     expect(sandbox.applyDefaultStartupFilter()).toBe(false);
     expect(sandbox.store.get('activeFilter')).toBe('all');
   });
@@ -268,8 +268,8 @@ describe('Startup In-Progress Filter', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [
-                { id: 1, name: 'Batman #1', progress: { totalPages: 24, lastReadPage: 5 } }
+              Nightward: [
+                { id: 1, name: 'Nightward #1', progress: { totalPages: 24, lastReadPage: 5 } }
               ]
             }
           }
@@ -317,8 +317,8 @@ describe('Startup In-Progress Filter', () => {
           publishers: {
             DC: {
               series: {
-                Batman: [
-                  { id: 1, name: 'Batman #1', progress: { totalPages: 20, lastReadPage: 4 } }
+                Nightward: [
+                  { id: 1, name: 'Nightward #1', progress: { totalPages: 20, lastReadPage: 4 } }
                 ]
               }
             }
@@ -334,7 +334,7 @@ describe('Startup In-Progress Filter', () => {
     expect(sandbox.state._isAppInitializing).toBe(false);
   });
 
-  test('initializeApp preserves "all" filter on deep-link "/series/Batman" even when in-progress comics exist', async () => {
+  test('initializeApp preserves "all" filter on deep-link "/series/Nightward" even when in-progress comics exist', async () => {
     const loadEsm = (relPath) => {
       const fullPath = path.resolve(__dirname, relPath);
       return fs.readFileSync(fullPath, 'utf8')
@@ -348,7 +348,7 @@ describe('Startup In-Progress Filter', () => {
         .replace(/export\s+default\s+[\s\S]*?;?/g, '');
     };
 
-    window.history.replaceState({}, '', '/series/Batman');
+    window.history.replaceState({}, '', '/series/Nightward');
     sandbox.isAppOnline = () => true;
     sandbox.checkServerConnectivity = jest.fn(async () => true);
     sandbox.applyDisplayInfoToLibrary = jest.fn();
@@ -370,8 +370,8 @@ describe('Startup In-Progress Filter', () => {
           publishers: {
             DC: {
               series: {
-                Batman: [
-                  { id: 1, name: 'Batman #1', progress: { totalPages: 20, lastReadPage: 4 } }
+                Nightward: [
+                  { id: 1, name: 'Nightward #1', progress: { totalPages: 20, lastReadPage: 4 } }
                 ]
               }
             }

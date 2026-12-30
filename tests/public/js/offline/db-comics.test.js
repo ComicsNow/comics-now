@@ -131,9 +131,9 @@ describe('Offline DB Comics Module', () => {
           publishers: {
             'DC': {
               series: {
-                'Batman': [
-                  { id: 'batman-1', name: 'Batman #1' },
-                  { id: 'batman-2', name: 'Batman #2' }
+                'Nightward': [
+                  { id: 'nightward-1', name: 'Nightward #1' },
+                  { id: 'nightward-2', name: 'Nightward #2' }
                 ]
               }
             }
@@ -203,8 +203,8 @@ describe('Offline DB Comics Module', () => {
 
   test('isIdInLibrary correctly finds comic id in library tree', () => {
     const fn = sandbox.isIdInLibrary || sandbox.state.isIdInLibrary;
-    expect(fn('batman-1')).toBe(true);
-    expect(fn('superman-1')).toBe(false);
+    expect(fn('nightward-1')).toBe(true);
+    expect(fn('skywarden-1')).toBe(false);
   });
 
   test('saveComicToDB saves comic blob and info into store', async () => {
@@ -246,7 +246,7 @@ describe('Offline DB Comics Module', () => {
   test('saveComicToDB and updateDownloadedComicInfo keep comicMeta synced without blobs', async () => {
     const saveFn = sandbox.saveComicToDB || sandbox.state.saveComicToDB;
     const updateFn = sandbox.updateDownloadedComicInfo || sandbox.state.updateDownloadedComicInfo;
-    const comic = { id: 'comic-meta-1', name: 'Batman #10' };
+    const comic = { id: 'comic-meta-1', name: 'Nightward #10' };
     const blob = new Blob(['binary-payload']);
 
     await saveFn(comic, blob);
@@ -256,7 +256,7 @@ describe('Offline DB Comics Module', () => {
     expect(meta.fileSize).toBe(blob.size);
     expect(meta.userId).toBe('default-user');
 
-    await updateFn('comic-meta-1', { series: 'Batman', read: true });
+    await updateFn('comic-meta-1', { series: 'Nightward', read: true });
     expect(mockStores.comicMeta.get('comic-meta-1').comicInfo.read).toBe(true);
   });
 

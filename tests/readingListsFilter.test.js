@@ -8,19 +8,19 @@ const { filterReadingLists } = require('../server/utils/readingListsFilter');
 const LISTS = [
   {
     id: 'list-1',
-    name: 'Batman: Year One',
+    name: 'Nightward: Day Zero',
     publishers: ['DC Comics'],
     totalComics: 4
   },
   {
     id: 'list-2',
-    name: 'Spider-Man Essentials',
+    name: 'Newt-Man Essentials',
     publishers: ['Marvel'],
     totalComics: 12
   },
   {
     id: 'list-3',
-    name: 'Batman: The Long Halloween',
+    name: 'Nightward: The Slow Harvest',
     publishers: ['DC Comics'],
     totalComics: 13
   },
@@ -32,7 +32,7 @@ const LISTS = [
   },
   {
     id: 'list-5',
-    name: 'Saga Vol. 1',
+    name: 'Vela Vol. 1',
     publishers: ['Image'],
     totalComics: 6
   },
@@ -67,13 +67,13 @@ describe('filterReadingLists', () => {
 
   describe('search by name', () => {
     it('matches case-insensitively', () => {
-      const result = filterReadingLists(LISTS, { search: 'batman' });
+      const result = filterReadingLists(LISTS, { search: 'nightward' });
       expect(result).toHaveLength(2);
       expect(result.map(l => l.id)).toEqual(expect.arrayContaining(['list-1', 'list-3']));
     });
 
     it('matches partial name', () => {
-      const result = filterReadingLists(LISTS, { search: 'spider' });
+      const result = filterReadingLists(LISTS, { search: 'newt' });
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('list-2');
     });
@@ -84,15 +84,15 @@ describe('filterReadingLists', () => {
     });
 
     it('trims whitespace from search term', () => {
-      const result = filterReadingLists(LISTS, { search: '  saga  ' });
+      const result = filterReadingLists(LISTS, { search: '  vela  ' });
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('list-5');
     });
 
     it('matches mid-word substring', () => {
-      const result = filterReadingLists(LISTS, { search: 'ong' });
+      const result = filterReadingLists(LISTS, { search: 'arves' });
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('list-3'); // "The Long Halloween"
+      expect(result[0].id).toBe('list-3'); // "The Slow Harvest"
     });
   });
 
@@ -133,13 +133,13 @@ describe('filterReadingLists', () => {
 
   describe('combined search + publisher filter', () => {
     it('applies both filters with AND logic', () => {
-      const result = filterReadingLists(LISTS, { search: 'batman', publisher: 'DC Comics' });
+      const result = filterReadingLists(LISTS, { search: 'nightward', publisher: 'DC Comics' });
       expect(result).toHaveLength(2);
       expect(result.map(l => l.id)).toEqual(expect.arrayContaining(['list-1', 'list-3']));
     });
 
     it('returns empty when search matches but publisher does not', () => {
-      const result = filterReadingLists(LISTS, { search: 'batman', publisher: 'Marvel' });
+      const result = filterReadingLists(LISTS, { search: 'nightward', publisher: 'Marvel' });
       expect(result).toHaveLength(0);
     });
 
@@ -171,7 +171,7 @@ describe('filterReadingLists', () => {
   describe('edge cases', () => {
     it('handles null/undefined list items gracefully', () => {
       const listsWithNulls = [...LISTS, null, undefined];
-      expect(() => filterReadingLists(listsWithNulls, { search: 'batman' })).not.toThrow();
+      expect(() => filterReadingLists(listsWithNulls, { search: 'nightward' })).not.toThrow();
     });
 
     it('handles missing publishers field', () => {
@@ -181,7 +181,7 @@ describe('filterReadingLists', () => {
     });
 
     it('returns empty array for empty input', () => {
-      expect(filterReadingLists([], { search: 'batman' })).toHaveLength(0);
+      expect(filterReadingLists([], { search: 'nightward' })).toHaveLength(0);
     });
   });
 });

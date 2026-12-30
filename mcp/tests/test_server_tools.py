@@ -53,15 +53,15 @@ class TestMcpTools(unittest.TestCase):
         mock_req.return_value = {
             "status": 200,
             "ok": True,
-            "data": [{"title": "Batman #1", "source": "metron"}],
+            "data": [{"title": "Nightward #1", "source": "metron"}],
         }
-        res_str = server.external_metadata_search("Batman", source="all")
+        res_str = server.external_metadata_search("Nightward", source="all")
         res = json.loads(res_str)
         mock_req.assert_called_once_with(
-            "GET", "/api/v1/search/external", params={"query": "Batman", "source": "all"}
+            "GET", "/api/v1/search/external", params={"query": "Nightward", "source": "all"}
         )
         self.assertTrue(res["ok"])
-        self.assertEqual(res["data"][0]["title"], "Batman #1")
+        self.assertEqual(res["data"][0]["title"], "Nightward #1")
 
     @patch.object(server, "_request")
     def test_external_metadata_search_new_sources_and_filters(self, mock_req):
@@ -125,16 +125,16 @@ class TestMcpTools(unittest.TestCase):
     def test_preview_comic_organization(self, mock_req):
         def side_effect(method, path, **kwargs):
             if path == "/api/v1/tag-comics-now/naming-preview":
-                return {"status": 200, "ok": True, "data": {"filename": "Batman #001 (2016).cbz"}}
+                return {"status": 200, "ok": True, "data": {"filename": "Nightward #001 (2016).cbz"}}
             if path == "/api/v1/tag-comics-now/folder-preview":
-                return {"status": 200, "ok": True, "data": {"folderPath": "DC Comics/Batman"}}
+                return {"status": 200, "ok": True, "data": {"folderPath": "DC Comics/Nightward"}}
             return {"status": 404, "ok": False}
 
         mock_req.side_effect = side_effect
-        res_str = server.preview_comic_organization({"series": "Batman", "issue": "1"})
+        res_str = server.preview_comic_organization({"series": "Nightward", "issue": "1"})
         res = json.loads(res_str)
-        self.assertEqual(res["filename"], "Batman #001 (2016).cbz")
-        self.assertEqual(res["folderPath"], "DC Comics/Batman")
+        self.assertEqual(res["filename"], "Nightward #001 (2016).cbz")
+        self.assertEqual(res["folderPath"], "DC Comics/Nightward")
 
     @patch.object(server, "_request")
     def test_preview_comic_organization_direct(self, mock_req):
@@ -142,16 +142,16 @@ class TestMcpTools(unittest.TestCase):
             self.assertIn("Series", body["metadata"])
             self.assertIn("Number", body["metadata"])
             if path == "/api/v1/tag-comics-now/naming-preview":
-                return {"ok": True, "filename": "Superman #001 (2018).cbz"}
+                return {"ok": True, "filename": "Skywarden #001 (2018).cbz"}
             if path == "/api/v1/tag-comics-now/folder-preview":
-                return {"ok": True, "folderPath": "DC Comics/Superman"}
+                return {"ok": True, "folderPath": "DC Comics/Skywarden"}
             return {"ok": False}
 
         mock_req.side_effect = side_effect
-        res_str = server.preview_comic_organization({"series": "Superman", "issue": "1"})
+        res_str = server.preview_comic_organization({"series": "Skywarden", "issue": "1"})
         res = json.loads(res_str)
-        self.assertEqual(res["filename"], "Superman #001 (2018).cbz")
-        self.assertEqual(res["folderPath"], "DC Comics/Superman")
+        self.assertEqual(res["filename"], "Skywarden #001 (2018).cbz")
+        self.assertEqual(res["folderPath"], "DC Comics/Skywarden")
 
 
     @patch.object(server, "_request")
@@ -238,7 +238,7 @@ class TestMcpTools(unittest.TestCase):
             "data": {
                 "success": True,
                 "metadata": {
-                    "Series": "Batman",
+                    "Series": "Nightward",
                     "Number": "1",
                     "Publisher": "DC Comics",
                     "Writer": "Tom King",
@@ -246,14 +246,14 @@ class TestMcpTools(unittest.TestCase):
                 "dailyUsed": 8,
             },
         }
-        res_str = server.extract_metadata_from_url("https://leagueofcomicgeeks.com/comic/123/batman-1", filename="Batman 001.cbz")
+        res_str = server.extract_metadata_from_url("https://leagueofcomicgeeks.com/comic/123/nightward-1", filename="Nightward 001.cbz")
         res = json.loads(res_str)
         mock_req.assert_called_once_with(
             "POST",
             "/api/v1/metadata/extract-from-url",
-            body={"url": "https://leagueofcomicgeeks.com/comic/123/batman-1", "filename": "Batman 001.cbz"},
+            body={"url": "https://leagueofcomicgeeks.com/comic/123/nightward-1", "filename": "Nightward 001.cbz"},
         )
-        self.assertEqual(res["data"]["metadata"]["Series"], "Batman")
+        self.assertEqual(res["data"]["metadata"]["Series"], "Nightward")
         self.assertEqual(res["data"]["dailyUsed"], 8)
 
     @patch.object(server, "_request")
@@ -265,8 +265,8 @@ class TestMcpTools(unittest.TestCase):
                 "ok": True,
                 "data": {
                     "comicId": "c_123",
-                    "name": "Batman 001.cbz",
-                    "dbMetadata": {"Series": "Batman"},
+                    "name": "Nightward 001.cbz",
+                    "dbMetadata": {"Series": "Nightward"},
                 },
             },
             # 2. POST /api/v1/metadata/extract-from-url
@@ -276,7 +276,7 @@ class TestMcpTools(unittest.TestCase):
                 "data": {
                     "success": True,
                     "metadata": {
-                        "Series": "Batman",
+                        "Series": "Nightward",
                         "Number": "1",
                         "Publisher": "DC Comics",
                         "Writer": "Tom King",
@@ -288,14 +288,14 @@ class TestMcpTools(unittest.TestCase):
             {
                 "status": 200,
                 "ok": True,
-                "data": {"storage": "sidecar", "fields": {"Series": "Batman", "Number": "1"}},
+                "data": {"storage": "sidecar", "fields": {"Series": "Nightward", "Number": "1"}},
             },
         ]
-        res_str = server.tag_comic_from_url("c_123", "https://leagueofcomicgeeks.com/comic/123/batman-1", storage="sidecar")
+        res_str = server.tag_comic_from_url("c_123", "https://leagueofcomicgeeks.com/comic/123/nightward-1", storage="sidecar")
         res = json.loads(res_str)
         self.assertTrue(res["ok"])
         self.assertEqual(res["data"]["comicId"], "c_123")
-        self.assertEqual(res["data"]["fields"]["Series"], "Batman")
+        self.assertEqual(res["data"]["fields"]["Series"], "Nightward")
         self.assertEqual(res["data"]["dailyUsed"], 9)
         self.assertEqual(mock_req.call_count, 3)
 

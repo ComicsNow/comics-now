@@ -31,18 +31,18 @@ class TestReadingOrdersSource(unittest.TestCase):
     def test_resolve_readingorders_for_source(self, mock_candidate, mock_exists):
         """Resolver must extract series & issue and return candidate metadata."""
         mock_candidate.return_value = {
-            "story_arc": "Civil War",
+            "story_arc": "Quiet Feud",
             "story_arc_number": "1",
             "series_group": "Marvel Comics",
         }
-        ctx = SourceContext(existing_meta={"series": "Civil War", "number": "1"})
+        ctx = SourceContext(existing_meta={"series": "Quiet Feud", "number": "1"})
         progress = MagicMock()
-        res = readingorders.resolve_readingorders_for_source("Civil War 01.cbz", ctx=ctx, on_progress=progress)
+        res = readingorders.resolve_readingorders_for_source("Quiet Feud 01.cbz", ctx=ctx, on_progress=progress)
 
         self.assertIsInstance(res, list)
         self.assertEqual(len(res), 1)
         meta, score, src = res[0]
-        self.assertEqual(meta["story_arc"], "Civil War")
+        self.assertEqual(meta["story_arc"], "Quiet Feud")
         self.assertEqual(meta["story_arc_number"], "1")
         self.assertEqual(meta["series_group"], "Marvel Comics")
         self.assertEqual(score, 1.0)

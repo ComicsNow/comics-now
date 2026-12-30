@@ -41,10 +41,10 @@ def test_tagger_cache_queries_and_entities():
     cache = TaggerCache(ttl_seconds=1, max_entries=5)
 
     # 1. Query caching
-    cache.set_query("gcd", "Batman", [{"title": "Batman #1"}])
-    assert cache.get_query("gcd", "Batman") == [{"title": "Batman #1"}]
-    assert cache.get_query("gcd", "batman") == [{"title": "Batman #1"}]  # Case insensitive
-    assert cache.get_query("gcd", "Superman") is None
+    cache.set_query("gcd", "Nightward", [{"title": "Nightward #1"}])
+    assert cache.get_query("gcd", "Nightward") == [{"title": "Nightward #1"}]
+    assert cache.get_query("gcd", "nightward") == [{"title": "Nightward #1"}]  # Case insensitive
+    assert cache.get_query("gcd", "Skywarden") is None
 
     # 2. Entity caching
     cache.set_entity("comicvine_volume", "12345", "DC Comics")
@@ -59,7 +59,7 @@ def test_tagger_cache_queries_and_entities():
 
     # 4. TTL expiration
     time.sleep(1.1)
-    assert cache.get_query("gcd", "Batman") is None
+    assert cache.get_query("gcd", "Nightward") is None
     assert cache.get_entity("comicvine_volume", "12345") is None
     assert cache.get_cover_phash("https://img.example.com/cover.jpg") is None
 
@@ -84,10 +84,10 @@ def test_comicvine_query_and_volume_cache():
     mock_search_resp.json.return_value = {
         "results": [{
             "id": 1001,
-            "name": "The Dark Knight",
+            "name": "The Dim Rider",
             "issue_number": "1",
             "cover_date": "2020-01-01",
-            "volume": {"id": 5001, "name": "Batman", "api_detail_url": "https://comicvine.gamespot.com/api/volume/4050-5001/"},
+            "volume": {"id": 5001, "name": "Nightward", "api_detail_url": "https://comicvine.gamespot.com/api/volume/4050-5001/"},
             "image": {"medium_url": "https://comicvine.gamespot.com/cover.jpg"},
             "site_detail_url": "https://comicvine.gamespot.com/issue/4000-1001/"
         }]
@@ -97,10 +97,10 @@ def test_comicvine_query_and_volume_cache():
     mock_issue_resp.status_code = 200
     mock_issue_resp.json.return_value = {
         "results": {
-            "name": "The Dark Knight",
+            "name": "The Dim Rider",
             "issue_number": "1",
-            "volume": {"id": 5001, "name": "Batman", "api_detail_url": "https://comicvine.gamespot.com/api/volume/4050-5001/"},
-            "person_credits": [{"name": "Scott Snyder", "role": "writer"}]
+            "volume": {"id": 5001, "name": "Nightward", "api_detail_url": "https://comicvine.gamespot.com/api/volume/4050-5001/"},
+            "person_credits": [{"name": "Sven Snell", "role": "writer"}]
         }
     }
 
@@ -111,14 +111,14 @@ def test_comicvine_query_and_volume_cache():
 
     with patch("requests.get", side_effect=fake_cv_get) as mock_get:
         # First call fetches from network
-        res1 = comicvine.search_comicvine_multi("Batman", "test_key", limit=5)
+        res1 = comicvine.search_comicvine_multi("Nightward", "test_key", limit=5)
         assert len(res1) == 1
-        assert "Batman" in res1[0]["title"]
+        assert "Nightward" in res1[0]["title"]
         assert mock_get.call_count >= 1
 
         # Second call hits cache (0 network requests)
         call_count_before = mock_get.call_count
-        res2 = comicvine.search_comicvine_multi("Batman", "test_key", limit=5)
+        res2 = comicvine.search_comicvine_multi("Nightward", "test_key", limit=5)
         assert res2 == res1
         assert mock_get.call_count == call_count_before
 
@@ -138,7 +138,7 @@ def test_gcd_query_cache():
     mock_issue_resp = MagicMock()
     mock_issue_resp.status_code = 200
     mock_issue_resp.json.return_value = {
-        "series_name": "Saga",
+        "series_name": "Vela",
         "number": "1",
         "publication_date": "2012-03-14",
         "publisher_name": "Image Comics",
@@ -151,13 +151,13 @@ def test_gcd_query_cache():
         return mock_issue_resp
 
     with patch("requests.get", side_effect=side_effect) as mock_get:
-        res1 = gcd.search_gcd_multi("Saga")
+        res1 = gcd.search_gcd_multi("Vela")
         assert len(res1) == 1
         assert res1[0]["publisher"] == "Image Comics"
         count_first = mock_get.call_count
 
         # Second call should hit query cache
-        res2 = gcd.search_gcd_multi("Saga")
+        res2 = gcd.search_gcd_multi("Vela")
         assert res2 == res1
         assert mock_get.call_count == count_first
 
@@ -206,14 +206,14 @@ def test_all_enabled_sources_queried_regardless_of_score():
     """Verify that all enabled sources are queried regardless of high-confidence Tier 1 score."""
     # Mock Tier 1 (ComicVine) returning high confidence complete match
     mock_tier1_candidate = {
-        "title": "Watchmen #1",
-        "series": "Watchmen",
+        "title": "Clockkeepers #1",
+        "series": "Clockkeepers",
         "number": "1",
         "publisher": "DC Comics",
         "publish_date": "1986-09-01",
         "year": "1986",
-        "writer": "Alan Moore",
-        "source_url": "https://comicvine.gamespot.com/watchmen-1"
+        "writer": "Aldo Marsh",
+        "source_url": "https://comicvine.gamespot.com/clockkeepers-1"
     }
 
     tier2_called = {"called": False}
@@ -232,7 +232,7 @@ def test_all_enabled_sources_queried_regardless_of_score():
          patch("tagger_app.sources.googlebooks.resolve_googlebooks", return_value=[]), \
          patch("tagger_app.sources.amazon.resolve_amazon", return_value=[]):
 
-        results = query_all_sources_sequentially("Watchmen #01 (1986).cbz", comicvine_api_key="mock_key")
+        results = query_all_sources_sequentially("Clockkeepers #01 (1986).cbz", comicvine_api_key="mock_key")
         assert len(results) >= 1
         best_meta, best_score, best_src = results[0]
         assert best_score >= 0.92

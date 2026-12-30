@@ -85,7 +85,7 @@ describe('Item 5 & 6 (Node): Tagger token propagation and Story Arcs access cont
         readCollectionsCount: 1,
         collectionsCompletenessPercent: 100,
         issues: [
-          { id: 1, position: 1, seriesName: 'Batman', issueNumber: '1', owned: true, comicId: 'c-allowed', readStatus: 'read', lastReadPage: 19, pageCount: 20 },
+          { id: 1, position: 1, seriesName: 'Nightward', issueNumber: '1', owned: true, comicId: 'c-allowed', readStatus: 'read', lastReadPage: 19, pageCount: 20 },
           { id: 2, position: 2, seriesName: 'Secret', issueNumber: '1', owned: true, comicId: 'c-secret', readStatus: 'read', lastReadPage: 19, pageCount: 20 }
         ],
         collections: [
@@ -97,7 +97,7 @@ describe('Item 5 & 6 (Node): Tagger token propagation and Story Arcs access cont
     const mockTagger = await startTestServer(mockTaggerApp);
 
     const comicsById = {
-      'c-allowed': { id: 'c-allowed', path: '/mock/DC/Batman/1.cbz', publisher: 'DC', series: 'Batman' },
+      'c-allowed': { id: 'c-allowed', path: '/mock/DC/Nightward/1.cbz', publisher: 'DC', series: 'Nightward' },
       'c-secret': { id: 'c-secret', path: '/mock/Secret/Secret/1.cbz', publisher: 'Secret', series: 'Secret' }
     };
 

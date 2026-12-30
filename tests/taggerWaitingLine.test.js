@@ -17,7 +17,7 @@ describe('WAITING FOR USER SELECTION log line lifecycle', () => {
   let dbRunSpy;
   let metaSpy;
 
-  const completeMeta = { Series: 'The Amazing Spider-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' };
+  const completeMeta = { Series: 'The Leaping Newt-Man', Publisher: 'Marvel Comics', Number: '1', Year: '1963' };
 
   function reviewFetchMock() {
     return jest.fn().mockImplementation(async (url) => {
@@ -34,7 +34,7 @@ describe('WAITING FOR USER SELECTION log line lifecycle', () => {
               {
                 score: 72,
                 source: 'comicvine',
-                metadata: { title: 'The Amazing Spider-Man #1', publisher: 'Marvel Comics', number: '1', year: '1963' }
+                metadata: { title: 'The Leaping Newt-Man #1', publisher: 'Marvel Comics', number: '1', year: '1963' }
               }
             ]
           })
@@ -74,7 +74,7 @@ describe('WAITING FOR USER SELECTION log line lifecycle', () => {
     jest.restoreAllMocks();
   });
 
-  function mockSingleComic(name = 'Spider-Man 01.cbz') {
+  function mockSingleComic(name = 'Newt-Man 01.cbz') {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([{ name, isFile: () => true }]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 10000 });
@@ -186,13 +186,13 @@ describe('WAITING FOR USER SELECTION log line lifecycle', () => {
     attachComicTaggerRoutes(router, {
       log: jest.fn(),
       getPendingMatch: jest.fn(() => ({
-        fileName: 'Spider-Man #1.cbz',
-        filePath: '/comics/Spider-Man #1.cbz',
+        fileName: 'Newt-Man #1.cbz',
+        filePath: '/comics/Newt-Man #1.cbz',
         waitingForResponse: true,
         waitingLogId: 'ct-wait-9',
         previewBuffer: Buffer.from([1, 2, 3]),
         previewMime: 'image/jpeg',
-        matches: [{ choice: '1', title: 'Spider-Man #1', score: 85, publisher: 'Marvel' }]
+        matches: [{ choice: '1', title: 'Newt-Man #1', score: 85, publisher: 'Marvel' }]
       })),
       formatErrorMessage: jest.fn((err, req, msg) => msg || err.message)
     });
@@ -203,6 +203,6 @@ describe('WAITING FOR USER SELECTION log line lifecycle', () => {
     const payload = res.json.mock.calls[0][0];
     expect(payload.waitingLogId).toBeUndefined();
     expect(payload.previewBuffer).toBeUndefined();
-    expect(payload.fileName).toBe('Spider-Man #1.cbz');
+    expect(payload.fileName).toBe('Newt-Man #1.cbz');
   });
 });

@@ -93,8 +93,8 @@ describe('Comic Page Previews & Thumbnail Grid Navigator', () => {
     const state = {
       currentPageIndex: 2,
       currentComic: {
-        id: 'comic-123', series: 'Batman',
-        path: '/comics/Batman/Batman_001.cbz',
+        id: 'comic-123', series: 'Nightward',
+        path: '/comics/Nightward/Nightward_001.cbz',
         progress: { totalPages: 5, lastReadPage: 2 }
       },
       API_BASE_URL: 'http://localhost:3000',

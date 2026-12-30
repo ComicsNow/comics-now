@@ -32,9 +32,9 @@ def test_search_openlibrary_fields_cover_i_and_work_hydration(monkeypatch):
                 "docs": [
                     {
                         "key": "/works/OL12345W",
-                        "title": "Maus",
-                        "subtitle": "A Survivor's Tale",
-                        "author_name": ["Art Spiegelman"],
+                        "title": "Vole",
+                        "subtitle": "A Traveller's Tale",
+                        "author_name": ["Abe Spindler"],
                         "first_publish_year": 1986,
                         "publish_year": [1986, 1991],
                         "publish_date": ["1986"],
@@ -54,11 +54,11 @@ def test_search_openlibrary_fields_cover_i_and_work_hydration(monkeypatch):
 
     monkeypatch.setattr(openlibrary.requests, "get", fake_get)
 
-    results = openlibrary.search_openlibrary_multi("Maus", limit=5, year=1986, author="Art Spiegelman")
+    results = openlibrary.search_openlibrary_multi("Vole", limit=5, year=1986, author="Abe Spindler")
     assert len(results) == 1
     item = results[0]
-    assert item["title"] == "Maus: A Survivor's Tale"
-    assert item["writer"] == "Art Spiegelman"
+    assert item["title"] == "Vole: A Traveller's Tale"
+    assert item["writer"] == "Abe Spindler"
     assert item["isbn"] == "9780394747231"
     assert item["pages"] == "159"
     assert item["cover_image_url"] == "https://covers.openlibrary.org/b/id/8225261-L.jpg"
@@ -68,8 +68,8 @@ def test_search_openlibrary_fields_cover_i_and_work_hydration(monkeypatch):
 
     search_params = calls[0][1]
     assert search_params["fields"] == openlibrary.OPENLIBRARY_FIELDS
-    assert search_params["q"] == "Maus"
-    assert search_params["author"] == "Art Spiegelman"
+    assert search_params["q"] == "Vole"
+    assert search_params["author"] == "Abe Spindler"
 
 
 def test_search_openlibrary_isbn_query_and_isbn_cover_fallback(monkeypatch):
@@ -83,8 +83,8 @@ def test_search_openlibrary_isbn_query_and_isbn_cover_fallback(monkeypatch):
                 "docs": [
                     {
                         "key": "/works/OL99999W",
-                        "title": "Persepolis",
-                        "author_name": ["Marjane Satrapi"],
+                        "title": "Mockopolis",
+                        "author_name": ["Mina Sattari"],
                         "first_publish_year": 2003,
                         "isbn": ["9780375714573"],
                         "publisher": ["Pantheon"],

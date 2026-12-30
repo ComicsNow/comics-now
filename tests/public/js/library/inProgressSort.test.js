@@ -238,8 +238,8 @@ describe('In Progress Sorting', () => {
           publishers: {
             DC: {
               series: {
-                Batman: [
-                  { id: 'c1', name: 'Batman #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
+                Nightward: [
+                  { id: 'c1', name: 'Nightward #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
                 ]
               }
             }
@@ -254,7 +254,7 @@ describe('In Progress Sorting', () => {
 
     const before = Date.now();
     sandbox.updateLocalProgressAndCounts('c1', 5);
-    const comic = sandbox.state.library['/comics'].publishers.DC.series.Batman[0];
+    const comic = sandbox.state.library['/comics'].publishers.DC.series.Nightward[0];
     expect(comic.progress.lastReadPage).toBe(5);
     expect(typeof comic.lastReadAt).toBe('number');
     expect(comic.lastReadAt).toBeGreaterThanOrEqual(before);
@@ -270,10 +270,10 @@ describe('Server buildLibrary lastReadAt integration', () => {
         .mockResolvedValueOnce([
           {
             id: 'c1',
-            name: 'Batman #1.cbz',
-            path: '/comics/DC/Batman/Batman #1.cbz',
+            name: 'Nightward #1.cbz',
+            path: '/comics/DC/Nightward/Nightward #1.cbz',
             publisher: 'DC',
-            series: 'Batman',
+            series: 'Nightward',
             metadata: '{}',
             userLastReadPage: 4,
             userTotalPages: 20,
@@ -299,7 +299,7 @@ describe('Server buildLibrary lastReadAt integration', () => {
 
     const { buildLibrary } = require('../../../../server/services/library');
     const lib = await buildLibrary('user-1');
-    const comic = lib.lib1.publishers.DC.series.Batman[0];
+    const comic = lib.lib1.publishers.DC.series.Nightward[0];
     expect(comic.lastReadAt).toBe(1700000123456);
   });
 
@@ -308,7 +308,7 @@ describe('Server buildLibrary lastReadAt integration', () => {
     const fs = require('fs');
     const os = require('os');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-folders-'));
-    const cbzPath = path.join(tmpDir, 'Batman #1.cbz');
+    const cbzPath = path.join(tmpDir, 'Nightward #1.cbz');
     fs.writeFileSync(cbzPath, 'mock');
 
     try {
@@ -322,11 +322,11 @@ describe('Server buildLibrary lastReadAt integration', () => {
       const dbAll = jest.fn().mockResolvedValueOnce([
         {
           id: 'c1',
-          name: 'Batman #1.cbz',
+          name: 'Nightward #1.cbz',
           path: cbzPath,
           thumbnailPath: null,
           publisher: 'DC',
-          series: 'Batman',
+          series: 'Nightward',
           dbTotalPages: 20,
           lastReadPage: 5,
           userTotalPages: 20,
@@ -462,8 +462,8 @@ describe('In Progress Sorting - Timestamp String & Folder/Progress Fallback Fixe
           publishers: {
             DC: {
               series: {
-                Batman: [
-                  { id: 'c1', name: 'Batman #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
+                Nightward: [
+                  { id: 'c1', name: 'Nightward #1', progress: { lastReadPage: 0, totalPages: 20 }, lastReadAt: null }
                 ]
               }
             }
@@ -479,7 +479,7 @@ describe('In Progress Sorting - Timestamp String & Folder/Progress Fallback Fixe
 
     const before = Date.now();
     sandbox.updateLibraryProgress('c1', 6, 20);
-    const comic = sandbox.state.library['/comics'].publishers.DC.series.Batman[0];
+    const comic = sandbox.state.library['/comics'].publishers.DC.series.Nightward[0];
     expect(comic.progress.lastReadPage).toBe(6);
     expect(typeof comic.lastReadAt).toBe('number');
     expect(comic.lastReadAt).toBeGreaterThanOrEqual(before);

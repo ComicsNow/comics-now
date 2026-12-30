@@ -30,7 +30,7 @@ describe('Reading List DAG - Layout & State', () => {
       console,
       state: { API_BASE_URL: 'http://localhost:3000' },
       escapeHtml: str => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])),
-      getComicById: jest.fn(id => ({ id, name: `Comic ${id}`, series: id === 'c2' ? 'Detective Comics' : 'Batman' })),
+      getComicById: jest.fn(id => ({ id, name: `Comic ${id}`, series: id === 'c2' ? 'Inspector Comics' : 'Nightward' })),
       fetch: jest.fn()
     };
     vm.createContext(sandbox);
@@ -54,11 +54,11 @@ describe('Reading List DAG - Layout & State', () => {
 
   test('buildDAGFromDetails constructs nodes, lanes, and edges correctly', () => {
     const details = {
-      list: { id: 'list-1', name: 'Batman Epic', description: 'Test List' },
+      list: { id: 'list-1', name: 'Nightward Epic', description: 'Test List' },
       items: [
-        { comicId: 'c1', series: 'Batman', totalPages: 20, lastReadPage: 19 },
-        { comicId: 'c2', series: 'Detective Comics', totalPages: 22, lastReadPage: 5 },
-        { comicId: 'c3', series: 'Batman', totalPages: 20, lastReadPage: 0 }
+        { comicId: 'c1', series: 'Nightward', totalPages: 20, lastReadPage: 19 },
+        { comicId: 'c2', series: 'Inspector Comics', totalPages: 22, lastReadPage: 5 },
+        { comicId: 'c3', series: 'Nightward', totalPages: 20, lastReadPage: 0 }
       ]
     };
 
@@ -73,7 +73,7 @@ describe('Reading List DAG - Layout & State', () => {
     const readingOrderEdges = dag.edges.filter(e => e.type === 'reading-order');
     expect(readingOrderEdges.length).toBe(2);
 
-    // Series track edge (c1 -> c3 because both are Batman and c2 is between them)
+    // Series track edge (c1 -> c3 because both are Nightward and c2 is between them)
     const seriesEdges = dag.edges.filter(e => e.type === 'series-track');
     expect(seriesEdges.length).toBe(1);
     expect(seriesEdges[0].from).toBe('c1');
@@ -83,12 +83,12 @@ describe('Reading List DAG - Layout & State', () => {
   test('calculateReadingListDAGPositions assigns x and y coordinates', () => {
     const dagData = {
       nodes: [
-        { id: 'c1', series: 'Batman' },
-        { id: 'c2', series: 'Detective Comics' }
+        { id: 'c1', series: 'Nightward' },
+        { id: 'c2', series: 'Inspector Comics' }
       ],
       seriesLanes: [
-        { series: 'Batman', lane: 0, color: '#f59e0b' },
-        { series: 'Detective Comics', lane: 1, color: '#3b82f6' }
+        { series: 'Nightward', lane: 0, color: '#f59e0b' },
+        { series: 'Inspector Comics', lane: 1, color: '#3b82f6' }
       ]
     };
 

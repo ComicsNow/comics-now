@@ -172,13 +172,13 @@ describe('Viewer Navigation Module', () => {
       view: 'comics',
       rootFolder: '/comics',
       publisher: 'DC',
-      series: 'Batman'
+      series: 'Nightward'
     };
 
     fn();
     expect(sandbox.state.viewerReturnContext).toBeNull();
-    expect(sandbox.state.currentSeries).toBe('Batman');
-    expect(sandbox.state.showComicList).toHaveBeenCalledWith('Batman');
+    expect(sandbox.state.currentSeries).toBe('Nightward');
+    expect(sandbox.state.showComicList).toHaveBeenCalledWith('Nightward');
   });
 
   test('rebindViewerEvents attaches listeners without throwing', () => {

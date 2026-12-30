@@ -26,7 +26,7 @@ describe('Guided View Preference Persistence', () => {
 
     mockComic = {
       id: 'comic-123',
-      name: 'Spider-Man #1',
+      name: 'Newt-Man #1',
       guidedViewStatus: 'completed',
       mangaMode: false,
       guidedMode: false,

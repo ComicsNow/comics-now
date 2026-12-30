@@ -23,16 +23,16 @@ def _mock_response(payload, status=200):
 
 def test_pick_titles_prefers_english_and_keeps_romaji_ja():
     attrs = {
-        "title": {"ja-ro": "Sousou no Frieren"},
+        "title": {"ja-ro": "Tabi no Elowen"},
         "altTitles": [
-            {"en": "Frieren: Beyond Journey's End"},
+            {"en": "Elowen: After the Long Road"},
             {"ja": "葬送のフリーレン"},
-            {"en": "Frieren: Beyond Journey's End"},
+            {"en": "Elowen: After the Long Road"},
         ],
     }
     primary, alts = mangadex._pick_titles(attrs)
-    assert primary == "Frieren: Beyond Journey's End"
-    assert "Sousou no Frieren" in alts
+    assert primary == "Elowen: After the Long Road"
+    assert "Tabi no Elowen" in alts
     assert "葬送のフリーレン" in alts
     assert primary not in alts
 
@@ -49,19 +49,19 @@ def test_search_mangadex_multi_volume_covers_and_year_param(monkeypatch):
                     {
                         "id": "manga-uuid-001",
                         "attributes": {
-                            "title": {"en": "Frieren: Beyond Journey's End"},
-                            "altTitles": [{"ja-ro": "Sousou no Frieren"}],
+                            "title": {"en": "Elowen: After the Long Road"},
+                            "altTitles": [{"ja-ro": "Tabi no Elowen"}],
                             "year": 2020,
                             "publicationDemographic": "shounen",
-                            "description": {"en": "An elf mage journeys across the land after defeating the Demon King."},
+                            "description": {"en": "An elf mage journeys across the land after defeating the Goblin King."},
                             "tags": [
                                 {"attributes": {"name": {"en": "Adventure"}}},
                                 {"attributes": {"name": {"en": "Fantasy"}}},
                             ],
                         },
                         "relationships": [
-                            {"type": "author", "attributes": {"name": "Kanehito Yamada"}},
-                            {"type": "artist", "attributes": {"name": "Tsukasa Abe"}},
+                            {"type": "author", "attributes": {"name": "Kenta Yamane"}},
+                            {"type": "artist", "attributes": {"name": "Tomo Aoki"}},
                             {"type": "cover_art", "attributes": {"fileName": "series_default.jpg"}},
                         ],
                     }
@@ -84,12 +84,12 @@ def test_search_mangadex_multi_volume_covers_and_year_param(monkeypatch):
 
     monkeypatch.setattr(mangadex.requests, "get", fake_get)
 
-    results = mangadex.search_mangadex_multi("Frieren", limit=5, year=2020, volume="3")
+    results = mangadex.search_mangadex_multi("Elowen", limit=5, year=2020, volume="3")
     assert len(results) == 1
     item = results[0]
-    assert item["series"] == "Frieren: Beyond Journey's End"
-    assert item["writer"] == "Kanehito Yamada"
-    assert item["penciller"] == "Tsukasa Abe"
+    assert item["series"] == "Elowen: After the Long Road"
+    assert item["writer"] == "Kenta Yamane"
+    assert item["penciller"] == "Tomo Aoki"
     assert item["year"] == "2020"
     assert item["volume"] == "3"
     assert "Shounen" in item["genres"]
@@ -110,13 +110,13 @@ def test_resolve_mangadex_scores_romaji_filename_via_alt_titles(monkeypatch):
         "search_mangadex_multi",
         lambda q, limit=5, year=None, volume=None: [
             {
-                "series": "Frieren: Beyond Journey's End",
-                "title": "Frieren: Beyond Journey's End Vol. 1",
-                "alt_titles": ["Sousou no Frieren"],
+                "series": "Elowen: After the Long Road",
+                "title": "Elowen: After the Long Road Vol. 1",
+                "alt_titles": ["Tabi no Elowen"],
                 "volume": "1",
                 "number": "1",
-                "writer": "Kanehito Yamada",
-                "penciller": "Tsukasa Abe",
+                "writer": "Kenta Yamane",
+                "penciller": "Tomo Aoki",
                 "year": "2020",
                 "source": "MangaDex",
                 "source_url": "https://mangadex.org/title/manga-uuid-001",
@@ -125,11 +125,11 @@ def test_resolve_mangadex_scores_romaji_filename_via_alt_titles(monkeypatch):
         ],
     )
 
-    cands = mangadex.resolve_mangadex("Sousou no Frieren v01 (2020).cbz")
+    cands = mangadex.resolve_mangadex("Tabi no Elowen v01 (2020).cbz")
     assert len(cands) == 1
     norm, score, src = cands[0]
     assert score >= 0.90
-    assert norm["series"] == "Frieren: Beyond Journey's End"
+    assert norm["series"] == "Elowen: After the Long Road"
     assert src == "https://mangadex.org/title/manga-uuid-001"
 
 

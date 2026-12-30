@@ -45,8 +45,8 @@ describe('User Metadata Routes - External Search', () => {
       ok: true,
       json: jest.fn().mockResolvedValue([
         {
-          title: 'Watchmen',
-          series: 'Watchmen',
+          title: 'Clockkeepers',
+          series: 'Clockkeepers',
           number: '1',
           publisher: 'DC Comics',
           cover_image_url: 'http://image.jpg',
@@ -59,7 +59,7 @@ describe('User Metadata Routes - External Search', () => {
     const req = {
       query: {
         source: 'blackwells',
-        query: 'Watchmen'
+        query: 'Clockkeepers'
       }
     };
     const res = {
@@ -77,7 +77,7 @@ describe('User Metadata Routes - External Search', () => {
           'Content-Type': 'application/json',
           'X-Tagger-Token': expect.any(String)
         }),
-        body: JSON.stringify({ source: 'blackwells', query: 'Watchmen' })
+        body: JSON.stringify({ source: 'blackwells', query: 'Clockkeepers' })
       })
     );
     expect(res.json).toHaveBeenCalled();
@@ -97,8 +97,8 @@ describe('User Metadata Routes - External Search', () => {
       if (sql.includes('SELECT metadata FROM comics')) {
         return {
           metadata: JSON.stringify({
-            Title: 'Batman #45',
-            Series: 'Batman',
+            Title: 'Nightward #45',
+            Series: 'Nightward',
             Number: '45'
           })
         };
@@ -106,7 +106,7 @@ describe('User Metadata Routes - External Search', () => {
       return null;
     });
 
-    const b64Path = Buffer.from('/comics/Batman 45.cbz').toString('base64');
+    const b64Path = Buffer.from('/comics/Nightward 45.cbz').toString('base64');
     const req = {
       query: { path: b64Path },
       user: { userId: 'admin', role: 'admin' }
@@ -120,8 +120,8 @@ describe('User Metadata Routes - External Search', () => {
 
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        Title: 'Batman #45',
-        Series: 'Batman',
+        Title: 'Nightward #45',
+        Series: 'Nightward',
         Number: '45'
       })
     );
@@ -226,8 +226,8 @@ describe('User Metadata Routes - External Search', () => {
       ok: true,
       json: jest.fn().mockResolvedValue([
         {
-          title: 'Batman #1',
-          series: 'Batman #1 - TPB',
+          title: 'Nightward #1',
+          series: 'Nightward #1 - TPB',
           number: '',
           publisher: 'DC Comics',
           cover_image_url: 'http://image.jpg'
@@ -237,7 +237,7 @@ describe('User Metadata Routes - External Search', () => {
     global.fetch = mockFetch;
 
     const req = {
-      query: { source: 'all', query: 'Batman' }
+      query: { source: 'all', query: 'Nightward' }
     };
     const res = {
       json: jest.fn(),
@@ -249,10 +249,10 @@ describe('User Metadata Routes - External Search', () => {
     expect(res.json).toHaveBeenCalled();
     const body = res.json.mock.calls[0][0];
     const results = body.results;
-    expect(results[0].fullMetadata.Series).toBe('Batman');
+    expect(results[0].fullMetadata.Series).toBe('Nightward');
     expect(results[0].fullMetadata.Title).toBe('');
     expect(results[0].fullMetadata.Number).toBe('1');
-    expect(results[0].volumeName).toBe('Batman');
+    expect(results[0].volumeName).toBe('Nightward');
     expect(results[0].issueNumber).toBe('1');
   });
 
@@ -268,10 +268,10 @@ describe('User Metadata Routes - External Search', () => {
 
     deps.cvFetchJson.mockResolvedValueOnce({
       results: {
-        name: 'Batman #1',
+        name: 'Nightward #1',
         issue_number: '1',
         description: 'First issue',
-        volume: { name: 'Batman (TPB)' },
+        volume: { name: 'Nightward (TPB)' },
         publisher: { name: 'DC Comics' }
       }
     });
@@ -286,7 +286,7 @@ describe('User Metadata Routes - External Search', () => {
 
     expect(res.json).toHaveBeenCalled();
     const data = res.json.mock.calls[0][0];
-    expect(data.Series).toBe('Batman');
+    expect(data.Series).toBe('Nightward');
     expect(data.Title).toBe('');
     expect(data.Number).toBe('1');
   });
@@ -303,7 +303,7 @@ describe('User Metadata Routes - External Search', () => {
 
     deps.cvFetchJson.mockResolvedValueOnce({
       results: {
-        name: 'Batman: The Court of Owls - TPB',
+        name: 'Nightward: The Council of Crows - TPB',
         description: 'A great collection',
         publisher: { name: 'DC Comics' },
         start_year: '2012',
@@ -321,7 +321,7 @@ describe('User Metadata Routes - External Search', () => {
 
     expect(res.json).toHaveBeenCalled();
     const data = res.json.mock.calls[0][0];
-    expect(data.Series).toBe('Batman: The Court of Owls');
+    expect(data.Series).toBe('Nightward: The Council of Crows');
     expect(data.Title).toBe('');
   });
 
@@ -333,27 +333,27 @@ describe('User Metadata Routes - External Search', () => {
       json: jest.fn().mockResolvedValue([
         {
           source: 'gcd',
-          title: '3-D Batman (1953 series) #[nn]',
-          series: '3-D Batman (1953 series)',
+          title: '3-D Nightward (1953 series) #[nn]',
+          series: '3-D Nightward (1953 series)',
           number: '[nn]'
         },
         {
           source: 'gcd',
-          title: '3-D Batman (1966 series) #[nn]',
-          series: '3-D Batman (1966 series)',
+          title: '3-D Nightward (1966 series) #[nn]',
+          series: '3-D Nightward (1966 series)',
           number: '#[nn] #[nn]'
         },
         {
           source: 'gcd',
-          title: 'Batman #1',
-          series: 'Batman',
+          title: 'Nightward #1',
+          series: 'Nightward',
           number: '1'
         }
       ])
     });
     global.fetch = mockFetch;
 
-    const req = { query: { source: 'gcd', query: 'Batman' } };
+    const req = { query: { source: 'gcd', query: 'Nightward' } };
     const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
 
     await externalSearchHandler(req, res);

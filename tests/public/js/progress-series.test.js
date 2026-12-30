@@ -21,7 +21,7 @@ describe('Progress Tracking System', () => {
       </div>
       <div class="series-card">
         <div class="relative">
-          <button data-series-name="Batman" data-root-folder="/manga" data-publisher="DC" data-current-status="unread" class="text-gray-400"></button>
+          <button data-series-name="Nightward" data-root-folder="/manga" data-publisher="DC" data-current-status="unread" class="text-gray-400"></button>
         </div>
       </div>
     `;
@@ -35,7 +35,7 @@ describe('Progress Tracking System', () => {
             'DC': {
               _counts: { unread: 5, read: 0 },
               series: {
-                'Batman': [
+                'Nightward': [
                   { id: 1, progress: { lastReadPage: 0, totalPages: 22 } },
                   { id: 2, progress: { lastReadPage: 21, totalPages: 22 } }
                 ]
@@ -60,7 +60,7 @@ describe('Progress Tracking System', () => {
       applyFilterAndRender: jest.fn()
     };
 
-    mockState.library['/manga'].publishers['DC'].series['Batman']._counts = { unread: 5, read: 0 };
+    mockState.library['/manga'].publishers['DC'].series['Nightward']._counts = { unread: 5, read: 0 };
     mockState.library._isLazyLoaded = true;
 
     mockedFetch = jest.fn().mockResolvedValue({
@@ -181,7 +181,7 @@ describe('Progress Tracking System', () => {
 
       jest.useFakeTimers();
 
-      const promise = window.saveProgressToDB(1, 10, 22, '/manga/DC/Batman/01.cbz');
+      const promise = window.saveProgressToDB(1, 10, 22, '/manga/DC/Nightward/01.cbz');
       jest.advanceTimersByTime(20);
       await promise;
 
@@ -204,7 +204,7 @@ describe('Progress Tracking System', () => {
       // Update comic 1 progress
       window.updateLibraryProgress(1, { lastReadPage: 15, totalPages: 22 });
 
-      const comic = mockState.library['/manga'].publishers['DC'].series['Batman'][0];
+      const comic = mockState.library['/manga'].publishers['DC'].series['Nightward'][0];
       expect(comic.progress.lastReadPage).toBe(15);
       expect(comic.progress.totalPages).toBe(22);
       expect(mockState.invalidateFolderCache).toHaveBeenCalled();
@@ -212,7 +212,7 @@ describe('Progress Tracking System', () => {
 
     it('handles numeric direct input instead of progress object', () => {
       window.updateLibraryProgress(1, 12, 24);
-      const comic = mockState.library['/manga'].publishers['DC'].series['Batman'][0];
+      const comic = mockState.library['/manga'].publishers['DC'].series['Nightward'][0];
       expect(comic.progress.lastReadPage).toBe(12);
       expect(comic.progress.totalPages).toBe(24);
     });
@@ -286,7 +286,7 @@ describe('Progress Tracking System', () => {
     });
 
     it('toggles series successfully', async () => {
-      const button = document.querySelector('button[data-series-name="Batman"]');
+      const button = document.querySelector('button[data-series-name="Nightward"]');
 
       // Simulate IDB success for offline fallback updateOfflineProgressForSeries
       mockState.db.transaction.mockImplementation(() => {
@@ -307,15 +307,15 @@ describe('Progress Tracking System', () => {
 
       expect(mockedFetch).toHaveBeenCalledWith('http://localhost:3000/api/v1/series/status', expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ rootFolder: "/manga", publisher: "DC", series: "Batman", status: "read" })
+        body: JSON.stringify({ rootFolder: "/manga", publisher: "DC", series: "Nightward", status: "read" })
       }));
     });
   });
 
   describe('updateLazyLoadingCounts', () => {
     it('updates counts correctly', () => {
-      window.updateLazyLoadingCounts('/manga', 'DC', 'Batman', 'unread', 'read');
-      const seriesCounts = mockState.library['/manga'].publishers['DC'].series['Batman']._counts;
+      window.updateLazyLoadingCounts('/manga', 'DC', 'Nightward', 'unread', 'read');
+      const seriesCounts = mockState.library['/manga'].publishers['DC'].series['Nightward']._counts;
       const pubCounts = mockState.library['/manga'].publishers['DC']._counts;
 
       expect(seriesCounts.unread).toBe(4);

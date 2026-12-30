@@ -43,16 +43,16 @@ describe('Comic Cards & Viewer Display Titles Rule', () => {
   test('Series with issue number goes on Line 1 (displayTitle), and filename is NEVER on Line 2 (subtitle)', () => {
     const comic = {
       id: 'comic-1',
-      name: 'Batman 001 (2024) (Digital) (Zone-Empire).cbz',
-      series: 'Batman',
+      name: 'Nightward 001 (2024) (Digital) (Zone-Empire).cbz',
+      series: 'Nightward',
       metadata: {
-        Series: 'Batman',
+        Series: 'Nightward',
         Number: '1'
       }
     };
 
     const info = buildComicDisplayInfo(comic);
-    expect(info.displayTitle).toBe('Batman #1');
+    expect(info.displayTitle).toBe('Nightward #1');
     // Filename must NOT appear as subtitle!
     expect(info.subtitle).toBe('');
   });
@@ -60,47 +60,47 @@ describe('Comic Cards & Viewer Display Titles Rule', () => {
   test('If a distinct story title exists, it goes on Line 2 (subtitle)', () => {
     const comic = {
       id: 'comic-2',
-      name: 'Batman 001.cbz',
-      series: 'Batman',
+      name: 'Nightward 001.cbz',
+      series: 'Nightward',
       metadata: {
-        Series: 'Batman',
+        Series: 'Nightward',
         Number: '1',
-        Title: 'The Court of Owls'
+        Title: 'The Council of Crows'
       }
     };
 
     const info = buildComicDisplayInfo(comic);
-    expect(info.displayTitle).toBe('Batman #1');
-    expect(info.subtitle).toBe('The Court of Owls');
+    expect(info.displayTitle).toBe('Nightward #1');
+    expect(info.subtitle).toBe('The Council of Crows');
   });
 
   test('If title matches series or issue, subtitle is blanked (no redundant line 2 or filename fallback)', () => {
     const comic = {
       id: 'comic-3',
-      name: 'Action Comics 1050 (2022).cbz',
-      series: 'Action Comics',
+      name: 'Motion Comics 1050 (2022).cbz',
+      series: 'Motion Comics',
       metadata: {
-        Series: 'Action Comics',
+        Series: 'Motion Comics',
         Number: '1050',
-        Title: 'Action Comics #1050'
+        Title: 'Motion Comics #1050'
       }
     };
 
     const info = buildComicDisplayInfo(comic);
-    expect(info.displayTitle).toBe('Action Comics #1050');
+    expect(info.displayTitle).toBe('Motion Comics #1050');
     expect(info.subtitle).toBe('');
   });
 
   test('Untagged comic falls back to clean name on Line 1, but Line 2 is empty', () => {
     const comic = {
       id: 'comic-4',
-      name: 'Detective Comics #27 [Scanner].cbz',
+      name: 'Inspector Comics #27 [Scanner].cbz',
       series: 'Unknown Series',
       metadata: {}
     };
 
     const info = buildComicDisplayInfo(comic);
-    expect(info.displayTitle).toBe('Detective Comics #27');
+    expect(info.displayTitle).toBe('Inspector Comics #27');
     expect(info.subtitle).toBe('');
   });
 
@@ -124,44 +124,44 @@ describe('Comic Cards & Viewer Display Titles Rule', () => {
   test('Shows volume and part titles on Line 2 (subtitle) without suppressing them as redundant', () => {
     const comicVol1 = {
       id: 'comic-vol-1',
-      name: '01 Animal Castle [Ablaze] (2022) #142.cbz',
-      series: 'Animal Castle',
+      name: '01 Mammal Tower [Ablaze] (2022) #142.cbz',
+      series: 'Mammal Tower',
       metadata: {
-        Series: 'Animal Castle',
+        Series: 'Mammal Tower',
         Number: '1',
         Title: 'Vol 1'
       }
     };
     const info1 = buildComicDisplayInfo(comicVol1);
-    expect(info1.displayTitle).toBe('Animal Castle #1');
+    expect(info1.displayTitle).toBe('Mammal Tower #1');
     expect(info1.subtitle).toBe('Vol 1');
 
     const comicVol2 = {
       id: 'comic-vol-2',
-      name: '01 Animal Castle - Vol. 2 [Ablaze] (2023).cbz',
-      series: 'Animal Castle',
+      name: '01 Mammal Tower - Vol. 2 [Ablaze] (2023).cbz',
+      series: 'Mammal Tower',
       metadata: {
-        Series: 'Animal Castle',
+        Series: 'Mammal Tower',
         Number: '2',
         Title: 'Vol 2'
       }
     };
     const info2 = buildComicDisplayInfo(comicVol2);
-    expect(info2.displayTitle).toBe('Animal Castle #2');
+    expect(info2.displayTitle).toBe('Mammal Tower #2');
     expect(info2.subtitle).toBe('Vol 2');
 
     const comicPart = {
       id: 'comic-part-1',
-      name: '01 Animal - Part 1 [Europe Comics] (2020) #53.cbz',
-      series: 'Animal',
+      name: '01 Mammal - Part 1 [Europe Comics] (2020) #53.cbz',
+      series: 'Mammal',
       metadata: {
-        Series: 'Animal',
+        Series: 'Mammal',
         Number: '1',
         Title: 'Part 1'
       }
     };
     const infoPart = buildComicDisplayInfo(comicPart);
-    expect(infoPart.displayTitle).toBe('Animal #1');
+    expect(infoPart.displayTitle).toBe('Mammal #1');
     expect(infoPart.subtitle).toBe('Part 1');
   });
 });

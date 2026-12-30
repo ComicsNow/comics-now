@@ -69,8 +69,8 @@ describe('ComicVine Search & Staging Submodules', () => {
   });
 
   test('staging sources management adds, checks, and clears staged sources', () => {
-    const item1 = { id: 101, source: 'comicvine', name: 'Batman', number: '1' };
-    const item2 = { id: 102, source: 'gcd', name: 'Batman', number: '1' };
+    const item1 = { id: 101, source: 'comicvine', name: 'Nightward', number: '1' };
+    const item2 = { id: 102, source: 'gcd', name: 'Nightward', number: '1' };
 
     expect(sandbox.isSourceStaged(item1)).toBe(false);
     sandbox.toggleStageSource(item1);
@@ -88,7 +88,7 @@ describe('ComicVine Search & Staging Submodules', () => {
   });
 
   test('performCvSearch surfaces payload.error on non-OK response without double-prefixing', async () => {
-    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.cvState.lastQuery = 'Nightward';
     sandbox.fetch = jest.fn(() => Promise.resolve({
       ok: false,
       json: () => Promise.resolve({ error: 'ComicVine API key not set' })
@@ -99,7 +99,7 @@ describe('ComicVine Search & Staging Submodules', () => {
   });
 
   test('performCvSearch does not double-prefix Search failed when payload has no message or error', async () => {
-    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.cvState.lastQuery = 'Nightward';
     sandbox.fetch = jest.fn(() => Promise.resolve({
       ok: false,
       json: () => Promise.resolve({})
@@ -110,7 +110,7 @@ describe('ComicVine Search & Staging Submodules', () => {
   });
 
   test('performCvSearch does not double-prefix when err.message already starts with Search failed', async () => {
-    sandbox.cvState.lastQuery = 'Batman';
+    sandbox.cvState.lastQuery = 'Nightward';
     sandbox.fetch = jest.fn(() => Promise.resolve({
       ok: false,
       json: () => Promise.resolve({ message: 'Search failed: upstream timeout' })

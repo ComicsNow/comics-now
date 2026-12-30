@@ -44,7 +44,7 @@ class TestStoryArcsMcp(unittest.TestCase):
             "data": {
                 "id": "blackest-night",
                 "title": "Blackest Night",
-                "issues": [{"position": 1, "title": "Green Lantern #43"}],
+                "issues": [{"position": 1, "title": "Amber Beacon #43"}],
             },
         }
         res_str = server.get_story_arc("blackest-night")

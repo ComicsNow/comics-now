@@ -73,12 +73,12 @@ describe('Declarative Tagged Template Engine (Phase 1)', () => {
 
     it('interpolates safe strings and numbers without escaping normal text', () => {
       const { html } = sandbox;
-      const title = 'Batman Year One';
+      const title = 'Nightward Day Zero';
       const issue = 1;
       const res = html`<div class="comic-card"><h3>${title}</h3><span>#${issue}</span></div>`;
 
       expect(res.toHTML()).toBe(
-        '<div class="comic-card"><h3>Batman Year One</h3><span>#1</span></div>'
+        '<div class="comic-card"><h3>Nightward Day Zero</h3><span>#1</span></div>'
       );
     });
 
@@ -109,11 +109,11 @@ describe('Declarative Tagged Template Engine (Phase 1)', () => {
 
     it('flattens arrays of TemplateResults and values', () => {
       const { html } = sandbox;
-      const items = ['Spider-Man', 'X-Men', 'Iron Man'];
+      const items = ['Newt-Man', 'X-Men', 'Iron Man'];
       const res = html`<ul>${items.map(name => html`<li>${name}</li>`)}</ul>`;
 
       expect(res.toHTML()).toBe(
-        '<ul><li>Spider-Man</li><li>X-Men</li><li>Iron Man</li></ul>'
+        '<ul><li>Newt-Man</li><li>X-Men</li><li>Iron Man</li></ul>'
       );
     });
   });

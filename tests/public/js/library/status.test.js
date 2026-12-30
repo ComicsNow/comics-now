@@ -124,7 +124,7 @@ describe('Library Status Module', () => {
         publishers: {
           DC: {
             series: {
-              Batman: [comic1]
+              Nightward: [comic1]
             }
           }
         }

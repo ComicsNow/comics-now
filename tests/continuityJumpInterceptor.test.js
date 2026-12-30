@@ -34,10 +34,10 @@ describe('Continuity Jump Interceptor', () => {
             json: () => Promise.resolve({
               ok: true,
               hasArc: true,
-              arcTitle: 'Civil War',
+              arcTitle: 'Quiet Feud',
               position: 4,
               earlierUnread: [
-                { id: 101, name: 'Civil War #1', position: 1 },
+                { id: 101, name: 'Quiet Feud #1', position: 1 },
                 { id: 102, name: 'Front Line #1', position: 2 }
               ]
             })
@@ -49,7 +49,7 @@ describe('Continuity Jump Interceptor', () => {
             json: () => Promise.resolve({
               ok: true,
               hasArc: true,
-              arcTitle: 'Civil War',
+              arcTitle: 'Quiet Feud',
               position: 1,
               earlierUnread: []
             })
@@ -76,7 +76,7 @@ describe('Continuity Jump Interceptor', () => {
     const onProceed = jest.fn();
     const onReadOldest = jest.fn();
 
-    const comic = { id: 101, name: 'Civil War #1' };
+    const comic = { id: 101, name: 'Quiet Feud #1' };
     await sandbox.checkContinuityBeforeRead(comic, onProceed, onReadOldest);
 
     expect(onProceed).toHaveBeenCalled();
@@ -88,14 +88,14 @@ describe('Continuity Jump Interceptor', () => {
     const onProceed = jest.fn();
     const onReadOldest = jest.fn();
 
-    const comic = { id: 104, name: 'Civil War #4' };
+    const comic = { id: 104, name: 'Quiet Feud #4' };
     await sandbox.checkContinuityBeforeRead(comic, onProceed, onReadOldest);
 
     const modal = document.getElementById('continuity-check-modal');
     expect(modal).not.toBeNull();
     expect(modal.classList.contains('hidden')).toBe(false);
     expect(modal.textContent).toContain('Continuity Check');
-    expect(modal.textContent).toContain('Civil War');
+    expect(modal.textContent).toContain('Quiet Feud');
     expect(modal.textContent).toContain('2 earlier issues');
 
     // Clicking read oldest button calls onReadOldest with the oldest unread comic
@@ -103,14 +103,14 @@ describe('Continuity Jump Interceptor', () => {
     expect(oldestBtn).not.toBeNull();
     oldestBtn.click();
 
-    expect(onReadOldest).toHaveBeenCalledWith(expect.objectContaining({ id: 101, name: 'Civil War #1' }));
+    expect(onReadOldest).toHaveBeenCalledWith(expect.objectContaining({ id: 101, name: 'Quiet Feud #1' }));
   });
 
   test('clicking proceed button calls onProceed', async () => {
     const onProceed = jest.fn();
     const onReadOldest = jest.fn();
 
-    const comic = { id: 104, name: 'Civil War #4' };
+    const comic = { id: 104, name: 'Quiet Feud #4' };
     await sandbox.checkContinuityBeforeRead(comic, onProceed, onReadOldest);
 
     const modal = document.getElementById('continuity-check-modal');
@@ -122,12 +122,12 @@ describe('Continuity Jump Interceptor', () => {
   });
 
   test('bypasses continuity check if bypass preference is stored in localStorage', async () => {
-    sandbox.localStorage.setItem('continuity-bypass:Civil War', 'true');
+    sandbox.localStorage.setItem('continuity-bypass:Quiet Feud', 'true');
 
     const onProceed = jest.fn();
     const onReadOldest = jest.fn();
 
-    const comic = { id: 104, name: 'Civil War #4' };
+    const comic = { id: 104, name: 'Quiet Feud #4' };
     await sandbox.checkContinuityBeforeRead(comic, onProceed, onReadOldest);
 
     expect(onProceed).toHaveBeenCalled();
@@ -142,7 +142,7 @@ describe('Continuity Jump Interceptor', () => {
     const onProceed = jest.fn();
     const onReadOldest = jest.fn();
 
-    await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed, onReadOldest);
+    await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Quiet Feud #4' }, onProceed, onReadOldest);
 
     expect(sandbox.fetch).not.toHaveBeenCalled();
     expect(onProceed).toHaveBeenCalledTimes(1);
@@ -153,12 +153,12 @@ describe('Continuity Jump Interceptor', () => {
     const onProceed = jest.fn();
     window.ComicsNow = { isOffline: true };
     try {
-      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Quiet Feud #4' }, onProceed);
       expect(sandbox.fetch).not.toHaveBeenCalled();
       expect(onProceed).toHaveBeenCalledTimes(1);
 
       window.ComicsNow = { isOnline: () => false };
-      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+      await sandbox.checkContinuityBeforeRead({ id: 104, name: 'Quiet Feud #4' }, onProceed);
       expect(sandbox.fetch).not.toHaveBeenCalled();
       expect(onProceed).toHaveBeenCalledTimes(2);
     } finally {
@@ -184,7 +184,7 @@ describe('Continuity Jump Interceptor', () => {
       }));
 
       const onProceed = jest.fn();
-      const promise = sandbox.checkContinuityBeforeRead({ id: 104, name: 'Civil War #4' }, onProceed);
+      const promise = sandbox.checkContinuityBeforeRead({ id: 104, name: 'Quiet Feud #4' }, onProceed);
 
       jest.advanceTimersByTime(2000);
       await promise;

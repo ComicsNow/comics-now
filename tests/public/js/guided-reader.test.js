@@ -165,14 +165,14 @@ describe('Guided Reader Admin UI Submodules', () => {
       env.sandbox.applyStatusToUI({
         isRunning: true,
         counts: { pending: 5, processing: 1, completed: 10, failed: 0, total: 16 },
-        current: { index: 1, total: 16, name: 'Batman 001.cbz' }
+        current: { index: 1, total: 16, name: 'Nightward 001.cbz' }
       });
 
       expect(document.getElementById('guided-count-pending').textContent).toBe('5');
       expect(document.getElementById('guided-count-processing').textContent).toBe('1');
       expect(document.getElementById('guided-count-completed').textContent).toBe('10');
       expect(document.getElementById('guided-count-total').textContent).toBe('16');
-      expect(document.getElementById('guided-current').textContent).toContain('Batman 001.cbz');
+      expect(document.getElementById('guided-current').textContent).toContain('Nightward 001.cbz');
 
       expect(document.getElementById('guided-run-btn').disabled).toBe(true);
       expect(document.getElementById('guided-cancel-btn').disabled).toBe(false);

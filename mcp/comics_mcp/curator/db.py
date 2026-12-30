@@ -1,4 +1,5 @@
 import os
+import pathlib
 import time
 import json
 import uuid
@@ -6,7 +7,7 @@ import sqlite3
 from typing import Optional, Dict, Any, List
 import httpx
 
-DEFAULT_DB_PATH = "/opt/comics-now/comics-now.db"
+DEFAULT_DB_PATH = str(pathlib.Path(__file__).resolve().parents[3] / "comics-now.db")
 
 
 def get_db_path() -> str:

@@ -26,16 +26,16 @@ describe('Story Arcs Detail & Banner UI View', () => {
       launchComicReader: jest.fn(),
       escapeHtml: str => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])),
       fetch: jest.fn().mockImplementation((url) => {
-        if (url.includes('/api/v1/story-arcs/court-of-owls')) {
+        if (url.includes('/api/v1/story-arcs/council-of-crows')) {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve({
               ok: true,
               storyArc: {
-                id: 'court-of-owls',
-                title: 'Batman: The Court of Owls',
+                id: 'council-of-crows',
+                title: 'Nightward: The Council of Crows',
                 publisher: 'DC Comics',
-                description: 'A secret society has controlled Gotham from the shadows for centuries.',
+                description: 'A secret society has controlled Mockford from the shadows for centuries.',
                 totalIssues: 3,
                 ownedCount: 2,
                 missingCount: 1,
@@ -44,14 +44,14 @@ describe('Story Arcs Detail & Banner UI View', () => {
                   {
                     id: 'iss-1',
                     position: 1,
-                    seriesName: 'Batman',
+                    seriesName: 'Nightward',
                     issueNumber: '1',
                     publicationDate: 'Nov 2011',
                     importance: 'Essential',
-                    storyParts: 'Court of Owls: Part 1',
+                    storyParts: 'Council of Crows: Part 1',
                     isOwned: true,
                     comicId: 101,
-                    coverImageUrl: '/covers/batman-1.jpg'
+                    coverImageUrl: '/covers/nightward-1.jpg'
                   },
                   {
                     id: 'iss-2',
@@ -60,7 +60,7 @@ describe('Story Arcs Detail & Banner UI View', () => {
                     issueNumber: '1',
                     publicationDate: 'Nov 2011',
                     importance: 'Tie-In',
-                    storyParts: 'Court of Owls Tie-In: Part 1',
+                    storyParts: 'Council of Crows Tie-In: Part 1',
                     isOwned: false,
                     comicId: null,
                     coverImageUrl: null
@@ -68,22 +68,22 @@ describe('Story Arcs Detail & Banner UI View', () => {
                   {
                     id: 'iss-3',
                     position: 3,
-                    seriesName: 'Batman',
+                    seriesName: 'Nightward',
                     issueNumber: '2',
                     publicationDate: 'Dec 2011',
                     importance: 'Essential',
-                    storyParts: 'Court of Owls: Part 2',
+                    storyParts: 'Council of Crows: Part 2',
                     isOwned: true,
                     comicId: 102,
-                    coverImageUrl: '/covers/batman-2.jpg'
+                    coverImageUrl: '/covers/nightward-2.jpg'
                   }
                 ],
                 collections: [
                   {
                     id: 'col-1',
                     position: 1,
-                    title: 'Batman Vol. 1: The Court of Owls',
-                    subtitle: 'Collects Batman #1-7',
+                    title: 'Nightward Vol. 1: The Council of Crows',
+                    subtitle: 'Collects Nightward #1-7',
                     releaseYear: 2012,
                     pageCount: 176
                   }
@@ -119,14 +119,14 @@ describe('Story Arcs Detail & Banner UI View', () => {
   });
 
   test('showStoryArcDetail mounts modal with Gold/Amber trade dress and title', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls', 'grid');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows', 'grid');
 
     const modal = document.getElementById('story-arc-detail-modal');
     expect(modal).not.toBeNull();
     expect(modal.classList.contains('hidden')).toBe(false);
 
     const title = document.getElementById('story-arc-modal-title');
-    expect(title.textContent).toContain('Batman: The Court of Owls');
+    expect(title.textContent).toContain('Nightward: The Council of Crows');
 
     const publisherBadge = document.getElementById('story-arc-publisher-badge');
     expect(publisherBadge.textContent).toBe('DC Comics');
@@ -136,7 +136,7 @@ describe('Story Arcs Detail & Banner UI View', () => {
   });
 
   test('view mode switcher switches between grid and checklist', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls', 'grid');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows', 'grid');
 
     const gridContainer = document.getElementById('story-arc-grid-view');
     const checklistContainer = document.getElementById('story-arc-checklist-view');
@@ -156,7 +156,7 @@ describe('Story Arcs Detail & Banner UI View', () => {
   });
 
   test('view mode switcher supports metro timeline view mode', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls', 'grid');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows', 'grid');
 
     const gridContainer = document.getElementById('story-arc-grid-view');
     const metroContainer = document.getElementById('story-arc-metro-view');
@@ -176,13 +176,13 @@ describe('Story Arcs Detail & Banner UI View', () => {
   });
 
   test('grid view renders owned issue cards and missing gap cards', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls', 'grid');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows', 'grid');
 
     const cards = document.querySelectorAll('#story-arc-grid-view .story-arc-issue-card');
     expect(cards.length).toBe(3);
 
     // First card: owned
-    expect(cards[0].textContent).toContain('Batman');
+    expect(cards[0].textContent).toContain('Nightward');
     expect(cards[0].textContent).toContain('#1');
     expect(cards[0].textContent).toContain('In Library');
 
@@ -193,16 +193,16 @@ describe('Story Arcs Detail & Banner UI View', () => {
   });
 
   test('checklist view renders chronological table of issues', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls', 'checklist');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows', 'checklist');
 
     const rows = document.querySelectorAll('#story-arc-checklist-view tbody tr');
     expect(rows.length).toBe(3);
-    expect(rows[0].textContent).toContain('Batman');
+    expect(rows[0].textContent).toContain('Nightward');
     expect(rows[1].textContent).toContain('Nightwing');
   });
 
   test('closeStoryArcDetail closes and hides the modal', async () => {
-    await sandbox.showStoryArcDetail('court-of-owls', 'Batman: The Court of Owls');
+    await sandbox.showStoryArcDetail('council-of-crows', 'Nightward: The Council of Crows');
     const modal = document.getElementById('story-arc-detail-modal');
     expect(modal.classList.contains('hidden')).toBe(false);
 

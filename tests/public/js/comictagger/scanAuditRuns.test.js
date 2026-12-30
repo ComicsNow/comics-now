@@ -69,7 +69,7 @@ describe('Recent Scan Audits per-run inspection & status filtering', () => {
     const runDetail = {
       id: '20261114_025804_abc12345',
       results: [
-        { filename: 'Batman 001.cbz', status: 'tagged', matched_title: 'Batman #1', confidence: 0.95, source: 'ComicVine' },
+        { filename: 'Nightward 001.cbz', status: 'tagged', matched_title: 'Nightward #1', confidence: 0.95, source: 'ComicVine' },
         { filename: 'Broken 002.cbz', status: 'failed', error: 'Corrupt archive' },
         { filename: 'Review 003.cbz', status: 'review', reason: 'Low confidence <script>alert(1)</script>' }
       ]
@@ -113,7 +113,7 @@ describe('Recent Scan Audits per-run inspection & status filtering', () => {
 
     const panel = document.querySelector('[data-run-detail-panel="20261114_025804_abc12345"]');
     expect(panel.classList.contains('hidden')).toBe(false);
-    expect(panel.textContent).toContain('Batman 001.cbz');
+    expect(panel.textContent).toContain('Nightward 001.cbz');
     expect(panel.textContent).toContain('Broken 002.cbz');
     expect(panel.textContent).toContain('Review 003.cbz');
     // Ensure XSS payload was escaped, not injected
@@ -121,19 +121,19 @@ describe('Recent Scan Audits per-run inspection & status filtering', () => {
 
     // Filter: Successful
     panel.querySelector('[data-audit-filter="successful"]').click();
-    expect(panel.textContent).toContain('Batman 001.cbz');
+    expect(panel.textContent).toContain('Nightward 001.cbz');
     expect(panel.textContent).not.toContain('Broken 002.cbz');
     expect(panel.textContent).not.toContain('Review 003.cbz');
 
     // Filter: Failed
     panel.querySelector('[data-audit-filter="failed"]').click();
-    expect(panel.textContent).not.toContain('Batman 001.cbz');
+    expect(panel.textContent).not.toContain('Nightward 001.cbz');
     expect(panel.textContent).toContain('Broken 002.cbz');
     expect(panel.textContent).not.toContain('Review 003.cbz');
 
     // Filter: Skipped
     panel.querySelector('[data-audit-filter="skipped"]').click();
-    expect(panel.textContent).not.toContain('Batman 001.cbz');
+    expect(panel.textContent).not.toContain('Nightward 001.cbz');
     expect(panel.textContent).not.toContain('Broken 002.cbz');
     expect(panel.textContent).toContain('Review 003.cbz');
   });

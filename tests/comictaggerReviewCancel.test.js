@@ -39,13 +39,13 @@ describe('Tag Comics Now! Review & Cancellation Integration Tests', () => {
         applyUserSelection: jest.fn().mockResolvedValue(),
         skipCurrentMatch: jest.fn(),
         getPendingMatch: jest.fn(() => ({
-          fileName: 'Spider-Man #1.cbz',
-          filePath: '/comics/Spider-Man #1.cbz',
+          fileName: 'Newt-Man #1.cbz',
+          filePath: '/comics/Newt-Man #1.cbz',
           waitingForResponse: true,
           previewBuffer: Buffer.from([1, 2, 3, 4]),
           previewMime: 'image/jpeg',
           matches: [
-            { choice: '1', title: 'Spider-Man #1', score: 85, publisher: 'Marvel' }
+            { choice: '1', title: 'Newt-Man #1', score: 85, publisher: 'Marvel' }
           ]
         })),
         formatErrorMessage: jest.fn((err, req, msg) => msg || err.message)
@@ -62,7 +62,7 @@ describe('Tag Comics Now! Review & Cancellation Integration Tests', () => {
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          fileName: 'Spider-Man #1.cbz',
+          fileName: 'Newt-Man #1.cbz',
           waitingForResponse: true,
           isRunning: false
         })
@@ -82,7 +82,7 @@ describe('Tag Comics Now! Review & Cancellation Integration Tests', () => {
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          fileName: 'Spider-Man #1.cbz',
+          fileName: 'Newt-Man #1.cbz',
           waitingForResponse: true,
           matches: expect.any(Array)
         })
@@ -216,7 +216,7 @@ describe('Tag Comics Now! Review & Cancellation Integration Tests', () => {
         ok: true,
         json: async () => ({
           waitingForResponse: true,
-          fileName: 'Batman 01.cbz',
+          fileName: 'Nightward 01.cbz',
           timestamp: new Date().toISOString()
         })
       });
@@ -229,7 +229,7 @@ describe('Tag Comics Now! Review & Cancellation Integration Tests', () => {
       const skipBtn = document.getElementById('ct-skip-btn');
 
       expect(indicator).toBeTruthy();
-      expect(indicator.textContent).toContain('Batman 01.cbz');
+      expect(indicator.textContent).toContain('Nightward 01.cbz');
       expect(badge.classList.contains('hidden')).toBe(false);
       expect(applyBtn.disabled).toBe(false);
       expect(skipBtn.disabled).toBe(false);

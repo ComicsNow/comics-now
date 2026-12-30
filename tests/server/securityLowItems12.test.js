@@ -181,7 +181,7 @@ describe('Item 12: Low-severity hardening and bug fixes', () => {
     attachTreeLogs(router, {
       log: jest.fn(),
       dbAll: jest.fn(async () => [
-        { id: 'c1', path: '/comics/DC/Batman/1.cbz', name: '1.cbz', publisher: 'DC', series: 'Batman' },
+        { id: 'c1', path: '/comics/DC/Nightward/1.cbz', name: '1.cbz', publisher: 'DC', series: 'Nightward' },
         { id: 'c2', path: '/comics-other/Secret/1.cbz', name: '1.cbz', publisher: 'Secret', series: 'Secret' }
       ]),
       getComicsDirectories: () => ['/comics'],

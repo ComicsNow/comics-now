@@ -83,7 +83,7 @@ describe('Item 9: Synchronous SQLite transactions (connection, progress, cleanup
 describe('Item 10: Stream/spawn error handlers, RFC 5987 Content-Disposition, SSE end, caps & timeouts', () => {
   test('pages.js uses RFC 5987 Content-Disposition for Unicode/quote filenames and handles stream errors', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-pages-dl-'));
-    const unicodeFile = path.join(tmpDir, 'Café "Batman" #1.cbz');
+    const unicodeFile = path.join(tmpDir, 'Café "Nightward" #1.cbz');
     fs.writeFileSync(unicodeFile, Buffer.from('PK\x03\x04mockdata'));
 
     const attachPages = require('../../server/routes/user/pages');
@@ -113,7 +113,7 @@ describe('Item 10: Stream/spawn error handlers, RFC 5987 Content-Disposition, SS
       expect(res.status).toBe(200);
       const disp = res.headers.get('content-disposition') || '';
       expect(disp).toContain("filename*=UTF-8''");
-      expect(disp).toContain(encodeURIComponent('Café "Batman" #1.cbz').replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`));
+      expect(disp).toContain(encodeURIComponent('Café "Nightward" #1.cbz').replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`));
       // Verify pages.js attaches error listeners to createReadStream
       const pagesSrc = fs.readFileSync(path.resolve(__dirname, '../../server/routes/user/pages.js'), 'utf8');
       expect(pagesSrc).toMatch(/\.on\(\s*['"]error['"]/);

@@ -16,7 +16,7 @@ describe('Offline Route Recovery & Downloaded-First Fallback', () => {
       comicInfo: {
         id: 'off-42',
         name: 'Offline Issue #42',
-        path: '/comics/DC/Batman/42.cbz',
+        path: '/comics/DC/Nightward/42.cbz',
         progress: { lastReadPage: 2, totalPages: 24 }
       }
     });

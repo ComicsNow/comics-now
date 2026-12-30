@@ -16,8 +16,8 @@ def test_setup(tmp_path):
     init_continuity_db(ro_conn)
 
     upsert_reading_order(ro_conn, {
-        "id": "batman-fear-state",
-        "title": "Batman: Fear State",
+        "id": "nightward-fear-state",
+        "title": "Nightward: Fear State",
         "publisher": "DC Comics",
         "issue_count": 1,
     })
@@ -50,7 +50,7 @@ def test_setup(tmp_path):
         """
         INSERT INTO reading_order_collections (
             id, reading_order_id, position, title, subtitle, volume_number, release_year, cover_hash
-        ) VALUES ('col_1', 'batman-fear-state', 5, 'Batman: Urban Legends', 'Volume 2', '2', 2022, ?)
+        ) VALUES ('col_1', 'nightward-fear-state', 5, 'Nightward: Rural Rumours', 'Volume 2', '2', 2022, ?)
         """,
         (hash_a,),
     )
@@ -59,7 +59,7 @@ def test_setup(tmp_path):
         """
         INSERT INTO reading_order_issues (
             reading_order_id, position, series_name, issue_number, publication_date, cover_hash
-        ) VALUES ('batman-fear-state', 4, 'Harley Quinn', '7', '2021-11-01', ?)
+        ) VALUES ('nightward-fear-state', 4, 'Harley Quinn', '7', '2021-11-01', ?)
         """,
         (hash_b,),
     )
@@ -81,19 +81,19 @@ def test_gate1_cover_distance_rejection(test_setup, tmp_path):
     matcher = ThreeGateMatcher(ro_db_path=test_setup["ro_db"])
     matcher.load_indices()
 
-    # Comic with matching cover A (Urban Legends Vol 2)
+    # Comic with matching cover A (Rural Rumours Vol 2)
     comic_thumb_matching = tmp_path / "thumb_match.jpg"
     test_setup["img_a"].save(comic_thumb_matching)
 
-    # Comic with non-matching green cover (e.g. Urban Legends Vol 3)
+    # Comic with non-matching green cover (e.g. Rural Rumours Vol 3)
     img_c = Image.new("RGB", (100, 150), color=(10, 200, 30))
     comic_thumb_mismatched = tmp_path / "thumb_mismatch.jpg"
     img_c.save(comic_thumb_mismatched)
 
     comic_match = {
         "id": "c1",
-        "name": "01 Batman - Urban Legends - Vol. 2 [DC Comics] (2022).cbz",
-        "series": "Batman - Urban Legends",
+        "name": "01 Nightward - Rural Rumours - Vol. 2 [DC Comics] (2022).cbz",
+        "series": "Nightward - Rural Rumours",
         "publisher": "DC Comics",
         "metadata": '{"Volume": "2", "Year": 2022}',
         "thumb_path": str(comic_thumb_matching),
@@ -101,13 +101,13 @@ def test_gate1_cover_distance_rejection(test_setup, tmp_path):
 
     res_match = matcher.match_comic(comic_match)
     assert res_match is not None
-    assert res_match["matchedArc"] == "Batman: Fear State"
+    assert res_match["matchedArc"] == "Nightward: Fear State"
     assert res_match["storyArcNumber"] == "5"
 
     comic_mismatch = {
         "id": "c2",
-        "name": "01 Batman - Urban Legends - Vol. 3 [DC Comics] (2022).cbz",
-        "series": "Batman - Urban Legends",
+        "name": "01 Nightward - Rural Rumours - Vol. 3 [DC Comics] (2022).cbz",
+        "series": "Nightward - Rural Rumours",
         "publisher": "DC Comics",
         "metadata": '{"Volume": "3", "Year": 2022}',
         "thumb_path": str(comic_thumb_mismatched),
@@ -128,8 +128,8 @@ def test_gate2_publisher_guard(test_setup, tmp_path):
 
     comic_marvel = {
         "id": "c3",
-        "name": "Civil War #1.cbz",
-        "series": "Civil War",
+        "name": "Quiet Feud #1.cbz",
+        "series": "Quiet Feud",
         "publisher": "Marvel Comics",
         "metadata": '{"Year": 2006}',
         "thumb_path": str(comic_thumb),
@@ -149,8 +149,8 @@ def test_gate3_volume_alignment(test_setup, tmp_path):
     # Vol 2 comic with Vol 2 metadata matches collection with volume 2
     comic = {
         "id": "c4",
-        "name": "Batman: Urban Legends.cbz",
-        "series": "Batman: Urban Legends",
+        "name": "Nightward: Rural Rumours.cbz",
+        "series": "Nightward: Rural Rumours",
         "publisher": "DC Comics",
         "metadata": '{"Volume": "2", "Year": 2022}',
         "thumb_path": str(comic_thumb),
@@ -198,7 +198,7 @@ def test_two_pass_collection_precedence(tmp_path):
         """
         INSERT INTO reading_order_collections (
             id, reading_order_id, position, title, subtitle, release_year, cover_hash
-        ) VALUES ('col_gl', 'absolute-universe', 5, 'Absolute Green Lantern: Volume 1', 'Without Fear', 2025, ?)
+        ) VALUES ('col_gl', 'absolute-universe', 5, 'Absolute Amber Beacon: Volume 1', 'Without Fear', 2025, ?)
         """,
         (hash_coll,),
     )
@@ -208,7 +208,7 @@ def test_two_pass_collection_precedence(tmp_path):
         """
         INSERT INTO reading_order_issues (
             reading_order_id, position, series_name, issue_number, publication_date, cover_hash
-        ) VALUES ('absolute-universe', 8, 'Absolute Green Lantern', '1-6', '2025-01-01', ?)
+        ) VALUES ('absolute-universe', 8, 'Absolute Amber Beacon', '1-6', '2025-01-01', ?)
         """,
         (hash_iss,),
     )
@@ -220,8 +220,8 @@ def test_two_pass_collection_precedence(tmp_path):
 
     comic_vol1 = {
         "id": "c_gl_1",
-        "name": "01 Absolute Green Lantern - Vol: 1 [DC Comics] (2025).cbz",
-        "series": "Absolute Green Lantern",
+        "name": "01 Absolute Amber Beacon - Vol: 1 [DC Comics] (2025).cbz",
+        "series": "Absolute Amber Beacon",
         "publisher": "DC Comics",
         "metadata": '{"Volume": "1", "Number": "1", "Year": 2025}',
         "thumb_path": str(thumb_path),
@@ -243,8 +243,8 @@ def test_corrupt_thumbnail_rejection(test_setup, tmp_path):
 
     comic = {
         "id": "c_corrupt",
-        "name": "Batman #1.cbz",
-        "series": "Batman",
+        "name": "Nightward #1.cbz",
+        "series": "Nightward",
         "publisher": "DC Comics",
         "metadata": '{"Number": "1"}',
         "thumb_path": str(corrupt_thumb),

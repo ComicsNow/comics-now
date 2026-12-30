@@ -16,30 +16,30 @@ describe('Tagger Submodules - Unit & Health Verification', () => {
       const info = {
         Writer: 'Grant Morrison',
         Penciller: 'Frank Quitely',
-        Summary: 'All-Star Superman run',
+        Summary: 'All-Star Skywarden run',
         Genre: '',
-        Characters: 'Superman, Lois Lane'
+        Characters: 'Skywarden, Lois Lane'
       };
       const overrides = {
         title: 'Faster Than a Speeding Bullet',
-        series: 'All-Star Superman',
+        series: 'All-Star Skywarden',
         number: '1',
         publisher: 'DC Comics'
       };
 
       const result = buildTaggedDbMeta(info, overrides);
       expect(result.Title).toBe('Faster Than a Speeding Bullet');
-      expect(result.Series).toBe('All-Star Superman');
+      expect(result.Series).toBe('All-Star Skywarden');
       expect(result.Writer).toBe('Grant Morrison');
       expect(result.Penciller).toBe('Frank Quitely');
-      expect(result.Characters).toBe('Superman, Lois Lane');
+      expect(result.Characters).toBe('Skywarden, Lois Lane');
       expect(result.Genre).toBeUndefined();
       expect(result.Imprint).toBeUndefined();
     });
 
     test('resolveVolumeAndSeries parses volume and series correctly', () => {
-      const split = resolveVolumeAndSeries('Batman', 'City of Owls', '1', '2');
-      expect(split.series).toBe('Batman');
+      const split = resolveVolumeAndSeries('Nightward', 'City of Owls', '1', '2');
+      expect(split.series).toBe('Nightward');
       expect(split.title).toBe('City of Owls');
       expect(split.number).toBe('1');
       expect(split.volume).toBe('2');
@@ -77,7 +77,7 @@ describe('Tagger Submodules - Unit & Health Verification', () => {
           score: 85,
           source: 'comicvine',
           metadata: {
-            title: 'Action Comics #1',
+            title: 'Motion Comics #1',
             publisher: 'DC Comics',
             publish_date: '1938-06-01',
             number: '1',
@@ -86,10 +86,10 @@ describe('Tagger Submodules - Unit & Health Verification', () => {
         }
       ];
 
-      const state = buildReviewState('Action Comics 001.cbz', '/comics/Action Comics 001.cbz', candidates);
-      expect(state.fileName).toBe('Action Comics 001.cbz');
+      const state = buildReviewState('Motion Comics 001.cbz', '/comics/Motion Comics 001.cbz', candidates);
+      expect(state.fileName).toBe('Motion Comics 001.cbz');
       expect(state.matches.length).toBe(1);
-      expect(state.matches[0].title).toBe('Action Comics #1');
+      expect(state.matches[0].title).toBe('Motion Comics #1');
       expect(state.matches[0].publisher).toBe('DC Comics');
       expect(state.waitingForResponse).toBe(true);
       expect(getPendingMatch()).toBe(state);

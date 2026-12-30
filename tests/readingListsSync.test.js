@@ -19,8 +19,8 @@ describe('Reading Lists Sync Service', () => {
         { userId: 'user-2', email: 'user2@example.com' }
       ],
       reading_lists: [
-        { id: 'list-1', userId: 'default-user', name: 'Batman Saga', description: 'All batman', sortOrder: 0, created: 1000, updated: 1000 },
-        { id: 'list-2', userId: 'default-user', name: 'Spider-Man', description: 'Spidey', sortOrder: 1, created: 2000, updated: 2000 }
+        { id: 'list-1', userId: 'default-user', name: 'Nightward Vela', description: 'All nightward', sortOrder: 0, created: 1000, updated: 1000 },
+        { id: 'list-2', userId: 'default-user', name: 'Newt-Man', description: 'Spidey', sortOrder: 1, created: 2000, updated: 2000 }
       ],
       reading_list_items: [
         { listId: 'list-1', comicId: 'comic-100', addedAt: 1000, sortOrder: 0 },
@@ -156,7 +156,7 @@ describe('Reading Lists Sync Service', () => {
 
     const user1Lists = mockDb.reading_lists.filter(l => l.userId === 'user-1');
     expect(user1Lists.length).toBe(2);
-    expect(user1Lists.map(l => l.name)).toEqual(['Batman Saga', 'Spider-Man']);
+    expect(user1Lists.map(l => l.name)).toEqual(['Nightward Vela', 'Newt-Man']);
 
     const user1ListIds = user1Lists.map(l => l.id);
     const user1Items = mockDb.reading_list_items.filter(i => user1ListIds.includes(i.listId));
@@ -168,7 +168,7 @@ describe('Reading Lists Sync Service', () => {
     mockDb.reading_lists.push({
       id: 'existing-list',
       userId: 'user-1',
-      name: 'Batman Saga',
+      name: 'Nightward Vela',
       description: 'Custom',
       sortOrder: 0,
       created: 500,
@@ -183,15 +183,15 @@ describe('Reading Lists Sync Service', () => {
       log: jest.fn()
     });
 
-    expect(result.created).toBe(1); // Only Spider-Man created
-    expect(result.skipped).toBe(1); // Batman skipped
+    expect(result.created).toBe(1); // Only Newt-Man created
+    expect(result.skipped).toBe(1); // Nightward skipped
   });
 
   test('syncDefaultReadingLists additively adds missing items and aligns sortOrder on existing lists when overwrite=false without removing user items', async () => {
     mockDb.reading_lists.push({
       id: 'existing-list',
       userId: 'user-1',
-      name: 'Batman Saga',
+      name: 'Nightward Vela',
       description: 'Custom',
       sortOrder: 0,
       created: 500,
@@ -224,7 +224,7 @@ describe('Reading Lists Sync Service', () => {
     mockDb.reading_lists.push({
       id: 'existing-list',
       userId: 'user-1',
-      name: 'Batman Saga',
+      name: 'Nightward Vela',
       description: 'Old description',
       sortOrder: 5,
       created: 500,
@@ -246,12 +246,12 @@ describe('Reading Lists Sync Service', () => {
       overwrite: true
     });
 
-    expect(result.created).toBe(1); // Spider-Man created
-    expect(result.updated).toBe(1); // Batman updated
+    expect(result.created).toBe(1); // Newt-Man created
+    expect(result.updated).toBe(1); // Nightward updated
     expect(result.skipped).toBe(0);
 
     const updatedList = mockDb.reading_lists.find(l => l.id === 'existing-list');
-    expect(updatedList.description).toBe('All batman');
+    expect(updatedList.description).toBe('All nightward');
 
     // Rule 1: overwrite merges template comics but never removes the user's own comic-999
     const updatedItems = mockDb.reading_list_items.filter(i => i.listId === 'existing-list');
@@ -298,11 +298,11 @@ describe('Reading Lists Sync Service', () => {
     mockDb.reading_lists.push({
       id: 'user1-list',
       userId: 'user-1',
-      name: 'Batman Saga'
+      name: 'Nightward Vela'
     });
 
     const result = await deleteReadingListGlobally({
-      identifier: 'Batman Saga',
+      identifier: 'Nightward Vela',
       dbRun: mockDbRun,
       dbGet: mockDbGet,
       dbAll: mockDbAll,
@@ -310,7 +310,7 @@ describe('Reading Lists Sync Service', () => {
     });
 
     expect(result.deletedCount).toBe(2); // default-user list and user-1 list
-    expect(mockDb.reading_lists.filter(l => l.name === 'Batman Saga').length).toBe(0);
+    expect(mockDb.reading_lists.filter(l => l.name === 'Nightward Vela').length).toBe(0);
   });
 
   test('autoSeedNewUserReadingLists seeds if user has 0 lists', async () => {

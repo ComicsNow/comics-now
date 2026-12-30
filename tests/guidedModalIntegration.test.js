@@ -8,8 +8,8 @@ describe('Guided Reader Modal GPU Integration and Fallback', () => {
   const mockOutputPath = path.resolve(__dirname, '../metadata/guided_view/test-modal-comic-123.json');
   const testComic = {
     id: 'test-modal-comic-123',
-    name: 'Action Comics #1.cbz',
-    path: path.join(__dirname, 'fixtures/Action Comics #1.cbz'),
+    name: 'Motion Comics #1.cbz',
+    path: path.join(__dirname, 'fixtures/Motion Comics #1.cbz'),
     type: 'western'
   };
 

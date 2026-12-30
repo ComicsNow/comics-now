@@ -29,18 +29,18 @@ describe('Series View -> Comic View Integration', () => {
 
     const state = {
       currentView: 'comics',
-      currentSeries: 'Batman',
+      currentSeries: 'Nightward',
       currentPublisher: 'DC Comics',
       currentRootFolder: 'Comics',
-      currentFolderPath: 'DC Comics/Batman',
+      currentFolderPath: 'DC Comics/Nightward',
       library: {
         'DC Comics': {
-          'Batman': [
+          'Nightward': [
             {
               id: 'comic-101',
-              name: 'Batman #01',
+              name: 'Nightward #01',
               totalPages: 24,
-              thumbnailPath: 'batman-1.jpg',
+              thumbnailPath: 'nightward-1.jpg',
               progress: { lastReadPage: 0, totalPages: 24 }
             }
           ]
@@ -54,13 +54,13 @@ describe('Series View -> Comic View Integration', () => {
           return {
             comic: {
               id: 'comic-101',
-              name: 'Batman #01',
+              name: 'Nightward #01',
               totalPages: 24,
-              thumbnailPath: 'batman-1.jpg',
+              thumbnailPath: 'nightward-1.jpg',
               progress: { lastReadPage: 0, totalPages: 24 }
             },
             publisher: 'DC Comics',
-            series: 'Batman',
+            series: 'Nightward',
             rootFolder: 'Comics'
           };
         }
@@ -170,9 +170,9 @@ describe('Series View -> Comic View Integration', () => {
     // 5. Render card in series view
     const comic = {
       id: 'comic-101',
-      name: 'Batman #01',
+      name: 'Nightward #01',
       totalPages: 24,
-      thumbnailPath: 'batman-1.jpg',
+      thumbnailPath: 'nightward-1.jpg',
       progress: { lastReadPage: 0, totalPages: 24 }
     };
     const card = sandbox.createComicCard(comic);
@@ -198,7 +198,7 @@ describe('Series View -> Comic View Integration', () => {
     expect(comicList.classList.contains('hidden')).toBe(true);
 
     // Verify the title is populated with the comic name
-    expect(document.getElementById('comic-title').textContent).toBe('Batman #01');
+    expect(document.getElementById('comic-title').textContent).toBe('Nightward #01');
     expect(sandbox.state.currentView).toBe('comic');
   });
 
@@ -214,10 +214,10 @@ describe('Series View -> Comic View Integration', () => {
         publishers: {
           'DC Comics': {
             series: {
-              'Batman': [
+              'Nightward': [
                 {
                   id: 'comic-999',
-                  name: 'Batman #999',
+                  name: 'Nightward #999',
                   totalPages: 30,
                   thumbnailPath: 'b999.jpg',
                   progress: { lastReadPage: 5, totalPages: 30 }
@@ -234,9 +234,9 @@ describe('Series View -> Comic View Integration', () => {
     // Verify real getComicById resolves the comic
     const resolved = sandbox.getComicById('comic-999', true);
     expect(resolved).not.toBeNull();
-    expect(resolved.comic.name).toBe('Batman #999');
+    expect(resolved.comic.name).toBe('Nightward #999');
     expect(resolved.publisher).toBe('DC Comics');
-    expect(resolved.series).toBe('Batman');
+    expect(resolved.series).toBe('Nightward');
 
     // Load full pipeline with real getComicById
     loadFile('public/js/ui/template.js');
@@ -265,7 +265,7 @@ describe('Series View -> Comic View Integration', () => {
     `, sandbox);
     loadFile('public/js/library/render/comics/card-builder.js');
 
-    const comic = sandbox.state.library['lib_0'].publishers['DC Comics'].series['Batman'][0];
+    const comic = sandbox.state.library['lib_0'].publishers['DC Comics'].series['Nightward'][0];
     const card = sandbox.createComicCard(comic);
     document.getElementById('comic-list-container').appendChild(card);
 
@@ -281,7 +281,7 @@ describe('Series View -> Comic View Integration', () => {
 
     expect(comicViewer.classList.contains('hidden')).toBe(false);
     expect(comicList.classList.contains('hidden')).toBe(true);
-    expect(document.getElementById('comic-title').textContent).toBe('Batman #999');
+    expect(document.getElementById('comic-title').textContent).toBe('Nightward #999');
     expect(sandbox.state.currentView).toBe('comic');
   });
 });

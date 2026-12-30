@@ -95,9 +95,9 @@ describe('Contextual Smart Filters', () => {
       publishers: {
         'DC': {
           series: {
-            'Batman': [
-              { id: 1, name: 'Batman #1', updatedAt: now, guidedViewStatus: 'completed', mangaMode: false },
-              { id: 2, name: 'Batman #2', updatedAt: 0, guidedViewStatus: 'none', mangaMode: false }
+            'Nightward': [
+              { id: 1, name: 'Nightward #1', updatedAt: now, guidedViewStatus: 'completed', mangaMode: false },
+              { id: 2, name: 'Nightward #2', updatedAt: 0, guidedViewStatus: 'none', mangaMode: false }
             ],
             'Detective': [
               { id: 3, name: 'Detective #1', updatedAt: 0, guidedViewStatus: 'completed', mangaMode: false }
@@ -116,10 +116,10 @@ describe('Contextual Smart Filters', () => {
     }
   };
 
-  test('in comic view (series Batman): hides filter if 0 match, hides filter if ALL match, shows filter if partial', () => {
+  test('in comic view (series Nightward): hides filter if 0 match, hides filter if ALL match, shows filter if partial', () => {
     env.state.currentRootFolder = '/comics';
     env.state.currentPublisher = 'DC';
-    env.state.currentSeries = 'Batman';
+    env.state.currentSeries = 'Nightward';
     env.state.currentView = 'comics';
     env.state.library = mockLibrary;
 
@@ -131,15 +131,15 @@ describe('Contextual Smart Filters', () => {
     const guidedCount = document.getElementById('guided-smart-list-count');
     const mangaBtn = document.getElementById('dynamic-manga-filter-btn');
 
-    // Batman has 2 comics: 1 New, 1 Not New -> 1 of 2 matches -> SHOW New
+    // Nightward has 2 comics: 1 New, 1 Not New -> 1 of 2 matches -> SHOW New
     expect(latestBtn.classList.contains('hidden')).toBe(false);
     expect(latestCount.textContent).toBe('1');
 
-    // Batman has 2 comics: 1 Guided, 1 Not Guided -> 1 of 2 matches -> SHOW Guided
+    // Nightward has 2 comics: 1 Guided, 1 Not Guided -> 1 of 2 matches -> SHOW Guided
     expect(guidedBtn.classList.contains('hidden')).toBe(false);
     expect(guidedCount.textContent).toBe('1');
 
-    // Batman has 2 comics: 0 Manga -> 0 matches -> HIDE Manga
+    // Nightward has 2 comics: 0 Manga -> 0 matches -> HIDE Manga
     expect(mangaBtn.classList.contains('hidden')).toBe(true);
 
     // Reading lists and Story arcs must NEVER appear in comic view
@@ -178,7 +178,7 @@ describe('Contextual Smart Filters', () => {
     const guidedCount = document.getElementById('guided-smart-list-count');
     const mangaBtn = document.getElementById('dynamic-manga-filter-btn');
 
-    // DC has 3 comics total across Batman and Detective: 1 is New (1 of 3) -> SHOW New (1)
+    // DC has 3 comics total across Nightward and Detective: 1 is New (1 of 3) -> SHOW New (1)
     expect(latestBtn.classList.contains('hidden')).toBe(false);
     expect(latestCount.textContent).toBe('1');
 
@@ -230,7 +230,7 @@ describe('Contextual Smart Filters', () => {
     env.state.library = mockLibrary;
 
     // Set reading lists cache
-    env.sandbox.setCachedReadingLists([{ id: 'list-1', name: 'Batman Saga' }]);
+    env.sandbox.setCachedReadingLists([{ id: 'list-1', name: 'Nightward Vela' }]);
 
     env.sandbox.fetch.mockResolvedValueOnce({
       ok: true,

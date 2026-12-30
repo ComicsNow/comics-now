@@ -17,7 +17,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
       {
         id: 'col-1',
         position: 1,
-        title: 'DC K.O.',
+        title: 'DC T.K.',
         subtitle: 'Main Event',
         pageCount: 192,
         releaseYear: 2024,
@@ -30,7 +30,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
       {
         id: 'col-2',
         position: 2,
-        title: 'DC K.O.: Superman',
+        title: 'DC T.K.: Skywarden',
         subtitle: 'Champions Tie-In',
         pageCount: 200,
         releaseYear: 2024,
@@ -43,7 +43,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
       {
         id: 'col-3',
         position: 3,
-        title: 'DC K.O.: All Fight',
+        title: 'DC T.K.: All Brawl',
         subtitle: 'The Climax',
         pageCount: 248,
         releaseYear: 2025,
@@ -59,17 +59,17 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
       {
         id: 'iss-1',
         position: 1,
-        seriesName: 'Batman',
+        seriesName: 'Nightward',
         issueNumber: '136',
         publicationDate: 'Aug 2023',
-        storyParts: 'The Gotham War: Prelude',
+        storyParts: 'The Mockford War: Prelude',
         importance: 'Essential',
         isOwned: true,
         owned: true,
         readStatus: 'read',
         pageCount: 32,
         comicId: 101,
-        coverImageUrl: '/covers/batman-136.jpg'
+        coverImageUrl: '/covers/nightward-136.jpg'
       },
       {
         id: 'iss-2',
@@ -77,7 +77,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
         seriesName: 'Catwoman',
         issueNumber: '57',
         publicationDate: 'Sep 2023',
-        storyParts: 'The Gotham War: Part 1',
+        storyParts: 'The Mockford War: Part 1',
         importance: 'Essential',
         isOwned: false,
         owned: false,
@@ -171,7 +171,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
     expect(nodes[0].classList.contains('active')).toBe(true);
     expect(segments[0].classList.contains('active')).toBe(true);
 
-    // Click node 1 (DC K.O.: Superman)
+    // Click node 1 (DC T.K.: Skywarden)
     nodes[1].click();
 
     expect(nodes[1].classList.contains('active')).toBe(true);
@@ -179,7 +179,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
     expect(segments[1].classList.contains('active')).toBe(true);
 
     const titleEl = container.querySelector('#metro-inspector-title');
-    expect(titleEl.textContent).toContain('DC K.O.: Superman');
+    expect(titleEl.textContent).toContain('DC T.K.: Skywarden');
 
     const pagesEl = container.querySelector('#metro-inspector-pages');
     expect(pagesEl.textContent).toContain('200');
@@ -201,7 +201,7 @@ describe('Story Arc Metro & Proportional Progression Visualizer UI', () => {
     expect(nodes[2].classList.contains('active')).toBe(true);
 
     const titleEl = container.querySelector('#metro-inspector-title');
-    expect(titleEl.textContent).toContain('DC K.O.: All Fight');
+    expect(titleEl.textContent).toContain('DC T.K.: All Brawl');
 
     const statusBadge = container.querySelector('#metro-inspector-status');
     expect(statusBadge.textContent).toContain('Missing');

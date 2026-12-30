@@ -9,7 +9,7 @@ const vm = require('vm');
 function createComicsRenderSandbox() {
   const state = {
     currentView: 'comics',
-    currentSeries: 'Batman',
+    currentSeries: 'Nightward',
     currentPublisher: 'DC',
     currentRootFolder: '/media/comics',
     activeFilter: 'all',
@@ -96,7 +96,7 @@ describe('public/js/library/render/comics.js', () => {
       const comics = [
         {
           id: 'comic-1',
-          name: 'Batman #1',
+          name: 'Nightward #1',
           thumbnailPath: 'thumb1.jpg',
           totalPages: 32,
           progress: { lastReadPage: 16, totalPages: 32 }
@@ -106,7 +106,7 @@ describe('public/js/library/render/comics.js', () => {
       expect(container.children.length).toBe(1);
       const card = container.children[0];
       expect(card.classList.contains('comic-card')).toBe(true);
-      expect(card.innerHTML).toContain('Batman #1');
+      expect(card.innerHTML).toContain('Nightward #1');
       expect(card.innerHTML).toContain('thumb1.jpg');
       expect(card.innerHTML).toContain('p.32');
     });
@@ -115,7 +115,7 @@ describe('public/js/library/render/comics.js', () => {
       const mockOpen = jest.fn();
       ctx.sandbox.window.openComicViewer = mockOpen;
       const container = document.createElement('div');
-      const comics = [{ id: 'comic-1', name: 'Batman #1' }];
+      const comics = [{ id: 'comic-1', name: 'Nightward #1' }];
       ctx.sandbox.renderComicCards(comics, null, container);
       const card = container.children[0];
       card.click();

@@ -47,7 +47,7 @@ describe('Item 8: Reading lists access control, folder viewer, and library-prefe
     const attachOrder = require('../../server/routes/user/reading-lists/order');
     const inserted = [];
     const comicsDb = {
-      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': { id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', path: '/mock/Allowed/1.cbz', publisher: 'DC', series: 'Batman' },
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': { id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', path: '/mock/Allowed/1.cbz', publisher: 'DC', series: 'Nightward' },
       'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb': { id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', path: '/mock/Secret/1.cbz', publisher: 'Secret', series: 'Secret' }
     };
 
@@ -109,7 +109,7 @@ describe('Item 8: Reading lists access control, folder viewer, and library-prefe
         if (sql.includes('FROM reading_list_items')) {
           return [
             { listId: 'list-1', comicId: 'c-secret', sortOrder: 0, path: '/mock/Secret/1.cbz', publisher: 'SecretPub', series: 'SecretSer', thumbnailPath: 'secret_thumb.jpg', lastReadPage: 0, totalPages: 20 },
-            { listId: 'list-1', comicId: 'c-ok', sortOrder: 1, path: '/mock/DC/1.cbz', publisher: 'DC Comics', series: 'Batman', thumbnailPath: 'ok_thumb.jpg', lastReadPage: 19, totalPages: 20 }
+            { listId: 'list-1', comicId: 'c-ok', sortOrder: 1, path: '/mock/DC/1.cbz', publisher: 'DC Comics', series: 'Nightward', thumbnailPath: 'ok_thumb.jpg', lastReadPage: 19, totalPages: 20 }
           ];
         }
         return [];

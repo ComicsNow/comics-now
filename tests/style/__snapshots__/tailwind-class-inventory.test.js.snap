@@ -266,6 +266,8 @@ exports[`Tailwind class inventory (public/**/*.{html,js}) snapshots the sorted u
   "ct-pending",
   "ct-scope-btn",
   "ct-scope-tabs-group",
+  "ct-source-check",
+  "ct-source-choice",
   "cursor-grab",
   "cursor-not-allowed",
   "cursor-pointer",

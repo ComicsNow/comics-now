@@ -44,7 +44,7 @@ def test_all_source_returns_partial_results_on_timeout(monkeypatch):
     start = time.monotonic()
     try:
         status, results = search_dispatch.execute_external_search(
-            {"source": "all", "query": "Batman"},
+            {"source": "all", "query": "Nightward"},
             {},
             fns,
         )
@@ -54,7 +54,7 @@ def test_all_source_returns_partial_results_on_timeout(monkeypatch):
 
     assert status == 200
     assert elapsed < 1.0
-    assert any(r.get("source") == "lcg" and r.get("title") == "Batman #1" for r in results)
+    assert any(r.get("source") == "lcg" and r.get("title") == "Nightward #1" for r in results)
     assert not any(r.get("source") == "amazon" for r in results)
 
 
@@ -68,7 +68,7 @@ def test_all_source_collects_all_fast_sources_and_skips_errors():
 
     fns = _make_search_fns({"lcg": fast_lcg, "gcd": failing_gcd})
     status, results = search_dispatch.execute_external_search(
-        {"source": "all", "query": "Saga"},
+        {"source": "all", "query": "Vela"},
         {},
         fns,
     )
@@ -98,7 +98,7 @@ def test_all_source_handles_executor_shutdown_runtime_error(monkeypatch):
 
     monkeypatch.setattr(search_dispatch, "ThreadPoolExecutor", make_executor)
     status, results = search_dispatch.execute_external_search(
-        {"source": "all", "query": "Batman"},
+        {"source": "all", "query": "Nightward"},
         {},
         _make_search_fns(),
     )

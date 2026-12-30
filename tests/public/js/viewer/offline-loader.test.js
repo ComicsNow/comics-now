@@ -9,7 +9,7 @@ const vm = require('vm');
 function createOfflineLoaderSandbox(archiveMock) {
   const state = {
     downloadedComicIds: new Set(),
-    currentComic: { id: 'comic-cbr-1', name: 'Batman #1.cbr', progress: {} },
+    currentComic: { id: 'comic-cbr-1', name: 'Nightward #1.cbr', progress: {} },
     getComicFromDB: jest.fn().mockResolvedValue({
       id: 'comic-cbr-1',
       fileBlob: new Blob([new Uint8Array([0x52, 0x61, 0x72, 0x21])])

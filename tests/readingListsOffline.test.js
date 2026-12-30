@@ -46,9 +46,9 @@ function createSandbox(initialOnline = true) {
         publishers: {
           'DC': {
             series: {
-              'Batman': [
-                { id: 'comic-1', name: 'Batman #1', totalPages: 24, lastReadPage: 10 },
-                { id: 'comic-2', name: 'Batman #2', totalPages: 24, lastReadPage: 0 }
+              'Nightward': [
+                { id: 'comic-1', name: 'Nightward #1', totalPages: 24, lastReadPage: 10 },
+                { id: 'comic-2', name: 'Nightward #2', totalPages: 24, lastReadPage: 0 }
               ]
             }
           }
@@ -57,13 +57,13 @@ function createSandbox(initialOnline = true) {
     },
     downloadedComicIds: new Set(['comic-1', 'comic-2']),
     getComicById: jest.fn(id => {
-      if (id === 'comic-1') return { id: 'comic-1', name: 'Batman #1' };
-      if (id === 'comic-2') return { id: 'comic-2', name: 'Batman #2' };
+      if (id === 'comic-1') return { id: 'comic-1', name: 'Nightward #1' };
+      if (id === 'comic-2') return { id: 'comic-2', name: 'Nightward #2' };
       return null;
     }),
     getOfflineComicRecordById: jest.fn(async id => {
-      if (id === 'comic-1') return { id: 'comic-1', comicInfo: { id: 'comic-1', name: 'Batman #1' } };
-      if (id === 'comic-2') return { id: 'comic-2', comicInfo: { id: 'comic-2', name: 'Batman #2' } };
+      if (id === 'comic-1') return { id: 'comic-1', comicInfo: { id: 'comic-1', name: 'Nightward #1' } };
+      if (id === 'comic-2') return { id: 'comic-2', comicInfo: { id: 'comic-2', name: 'Nightward #2' } };
       return null;
     })
   };
@@ -185,7 +185,7 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
     });
 
     test('saveReadingListsCacheToDB caches lists in IndexedDB and localStorage', async () => {
-      const lists = [{ id: 'list-1', name: 'Batman Event', totalComics: 2 }];
+      const lists = [{ id: 'list-1', name: 'Nightward Event', totalComics: 2 }];
       await env.sandbox.saveReadingListsCacheToDB(lists);
 
       // Verify localStorage
@@ -202,7 +202,7 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
     test('saveReadingListDetailCacheToDB caches list details', async () => {
       const detail = {
         ok: true,
-        list: { id: 'list-1', name: 'Batman Event' },
+        list: { id: 'list-1', name: 'Nightward Event' },
         items: [{ comicId: 'comic-1', sortOrder: 0 }]
       };
       await env.sandbox.saveReadingListDetailCacheToDB('list-1', detail);
@@ -212,7 +212,7 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
     });
 
     test('fetchReadingLists returns cached lists when offline', async () => {
-      const sampleLists = [{ id: 'list-1', name: 'Crisis Saga', totalComics: 5 }];
+      const sampleLists = [{ id: 'list-1', name: 'Crisis Vela', totalComics: 5 }];
       await env.sandbox.saveReadingListsCacheToDB(sampleLists);
 
       // Go offline
@@ -227,7 +227,7 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
     test('getReadingListDetails returns cached details when offline', async () => {
       const detail = {
         ok: true,
-        list: { id: 'list-1', name: 'Crisis Saga' },
+        list: { id: 'list-1', name: 'Crisis Vela' },
         items: [
           { comicId: 'comic-1', sortOrder: 0, lastReadPage: 10, totalPages: 24 },
           { comicId: 'comic-2', sortOrder: 1, lastReadPage: 0, totalPages: 24 }
@@ -313,7 +313,7 @@ describe('Reading Lists Offline Support & Editing Restrictions', () => {
       env.setOnline(false);
 
       // Load end-navigation
-      env.state.currentComic = { id: 'comic-1', name: 'Batman #1' };
+      env.state.currentComic = { id: 'comic-1', name: 'Nightward #1' };
       env.state.viewerReturnContext = { readingListId: 'list-1', readingListName: 'Offline Reading List' };
 
       env.loadFile('../public/js/viewer/end-navigation.js');

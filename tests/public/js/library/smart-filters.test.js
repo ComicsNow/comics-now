@@ -150,7 +150,7 @@ describe('Smart Filters Module', () => {
 
     const comics = [
       { id: 101, title: 'X-Men #1' },
-      { id: 999, title: 'Batman #1' }
+      { id: 999, title: 'Nightward #1' }
     ];
     const scoped = scopeListByDrillIn(comics);
     expect(scoped.length).toBe(1);

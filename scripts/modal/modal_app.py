@@ -660,9 +660,9 @@ def _write_model_file(dest: str, data: bytes) -> None:
 
 @app.local_entrypoint()
 def upload_models() -> None:
-    """Upload ONNX models from /opt/comics-now/models → Modal Volume (run once)."""
+    """Upload ONNX models from the models folder → Modal Volume (run once)."""
     import pathlib
-    models_dir = pathlib.Path("/opt/comics-now/models")
+    models_dir = pathlib.Path(__file__).resolve().parents[2] / "models"
     onnx_files = sorted(models_dir.rglob("*.onnx"))
     if not onnx_files:
         print("No .onnx files found under", models_dir)

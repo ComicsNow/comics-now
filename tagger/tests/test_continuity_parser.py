@@ -64,7 +64,7 @@ SAMPLE_COLLECTIONS_HTML = """
       <h3 class="collection-title">Crisis on Infinite Earths Companion Vol. 1</h3>
       <span class="volume-num">Vol 1</span>
       <span class="isbn">9781401274597</span>
-      <span class="issues-collected">Collects DC Comics Presents #87, Superman #414</span>
+      <span class="issues-collected">Collects DC Comics Presents #87, Skywarden #414</span>
     </div>
   </div>
 </body>
@@ -83,7 +83,7 @@ def test_detect_publisher():
     assert detect_publisher([], []) == "Other"
     # Authoritative description extraction
     assert detect_publisher([], [], description="Reading Order for Secret Wars (1984) by Marvel Comics: Heroes and villains...") == "Marvel Comics"
-    assert detect_publisher([], [], description="Reading Order for Batman: Court of Owls by DC Comics: The Court of Owls is a chilling...") == "DC Comics"
+    assert detect_publisher([], [], description="Reading Order for Nightward: Council of Crows by DC Comics: The Council of Crows is a chilling...") == "DC Comics"
     # Global footer links presence does NOT cause misclassification
     assert detect_publisher([], ["https://www.dc.com/", "https://www.marvel.com/"], slug="secret-wars", description="Reading Order for Secret Wars (1984) by Marvel Comics: Heroes...") == "Marvel Comics"
 

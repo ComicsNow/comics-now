@@ -6,8 +6,8 @@ from tagger_app.sources.amazon import parse_amazon_product_soup
 
 def test_browser_headers_google_referrer():
     """Verify that get_browser_headers generates realistic Google search referrer headers."""
-    headers = get_browser_headers(query="Watchmen Alan Moore")
-    assert "google.com/search?q=Watchmen" in headers["Referer"]
+    headers = get_browser_headers(query="Clockkeepers Aldo Marsh")
+    assert "google.com/search?q=Clockkeepers" in headers["Referer"]
     assert "Chrome/" in headers["User-Agent"]
     assert headers["Sec-Fetch-Site"] == "cross-site"
     assert headers["Sec-Fetch-Mode"] == "navigate"
@@ -16,17 +16,17 @@ def test_browser_headers_google_referrer():
 def test_parse_amazon_product_soup_standard():
     """Verify standard Amazon product page parsing with dynamic high-res image extraction."""
     html = """<html>
-    <head><title>Watchmen</title></head>
+    <head><title>Clockkeepers</title></head>
     <body>
-        <span id="productTitle">Watchmen (2019 Edition)</span>
+        <span id="productTitle">Clockkeepers (2019 Edition)</span>
         <div id="bylineInfo">
-            <span class="author"><a href="#">Alan Moore</a> (Author)</span>
-            <span class="author"><a href="#">Dave Gibbons</a> (Illustrator)</span>
-            <span class="author"><a href="#">John Higgins</a> (Colorist)</span>
+            <span class="author"><a href="#">Aldo Marsh</a> (Author)</span>
+            <span class="author"><a href="#">Dov Gibson</a> (Illustrator)</span>
+            <span class="author"><a href="#">Jon Hicks</a> (Colorist)</span>
         </div>
         <div id="bookDescription_feature_div">
             <div class="a-expander-content">
-                A hit HBO original series, Watchmen, the groundbreaking series from award-winning author Alan Moore, presents a world where the mere presence of American superheroes changed history.
+                A hit HBO original series, Clockkeepers, the groundbreaking series from award-winning author Aldo Marsh, presents a world where the mere presence of American superheroes changed history.
             </div>
         </div>
         <div id="detailBullets_feature_div">
@@ -44,12 +44,12 @@ def test_parse_amazon_product_soup_standard():
     meta = parse_amazon_product_soup(soup, 'https://www.amazon.com/dp/1779501129')
 
     assert meta is not None
-    assert meta["title"] == "Watchmen (2019 Edition)"
-    assert "Alan Moore" in meta["authors"]
-    assert "Dave Gibbons" in meta["authors"]
-    assert meta["writer"] == "Alan Moore"
-    assert meta["penciller"] == "Dave Gibbons"
-    assert meta["colorist"] == "John Higgins"
+    assert meta["title"] == "Clockkeepers (2019 Edition)"
+    assert "Aldo Marsh" in meta["authors"]
+    assert "Dov Gibson" in meta["authors"]
+    assert meta["writer"] == "Aldo Marsh"
+    assert meta["penciller"] == "Dov Gibson"
+    assert meta["colorist"] == "Jon Hicks"
     assert meta["isbn"] == "9781779501127"
     assert meta["publisher"] == "DC Comics"
     assert meta["pages"] == "416"
@@ -62,12 +62,12 @@ def test_parse_amazon_product_soup_fuzzy_semantic_fallback():
     """Verify resilient dumb/fuzzy fallback extraction when class names/IDs are missing or changed."""
     html = """<html>
     <body>
-        <h1><span>Saga Deluxe Edition Vol. 1</span></h1>
+        <h1><span>Vela Deluxe Edition Vol. 1</span></h1>
         <div class="unknown_authors_class">
-            <span>by Brian K. Vaughan (Author), Fiona Staples (Artist)</span>
+            <span>by Bryn K. Vance (Author), Freya Stokes (Artist)</span>
         </div>
         <div class="unknown_narrative_box">
-            <p>From the bestselling team of Brian K. Vaughan and Fiona Staples comes Saga, a sweeping space opera fantasy comic book series.</p>
+            <p>From the bestselling team of Bryn K. Vance and Freya Stokes comes Vela, a sweeping space opera fantasy comic book series.</p>
         </div>
         <div class="random_spec_grid">
             <div>Random Header</div>
@@ -76,18 +76,18 @@ def test_parse_amazon_product_soup_fuzzy_semantic_fallback():
             <div>ISBN-13: 978-1632150783</div>
             <div>Publication date: November 25, 2014</div>
         </div>
-        <meta property="og:image" content="https://m.media-amazon.com/images/saga.jpg" />
+        <meta property="og:image" content="https://m.media-amazon.com/images/vela.jpg" />
     </body>
     </html>"""
     soup = BeautifulSoup(html, 'html.parser')
     meta = parse_amazon_product_soup(soup, 'https://www.amazon.com/dp/1632150786')
 
     assert meta is not None
-    assert meta["title"] == "Saga Deluxe Edition Vol. 1"
+    assert meta["title"] == "Vela Deluxe Edition Vol. 1"
     assert meta["isbn"] == "9781632150783"
     assert meta["publisher"] == "Image"
     assert meta["pages"] == "504"
-    assert meta["cover_image_url"] == "https://m.media-amazon.com/images/saga.jpg"
+    assert meta["cover_image_url"] == "https://m.media-amazon.com/images/vela.jpg"
 
 
 def test_parse_amazon_anti_bot_detection():

@@ -25,8 +25,8 @@ def _setup_test_env(tmp_path):
         INSERT INTO reading_order_collections (
             id, reading_order_id, position, title, subtitle, release_year
         ) VALUES 
-            ('col_1', 'absolute-universe', 1, 'All In Saga', 'Darkseid arrives', 2024),
-            ('col_2', 'absolute-universe', 2, 'Absolute Batman: Volume 1', 'The Zoo', 2025)
+            ('col_1', 'absolute-universe', 1, 'All In Vela', 'Darkseid arrives', 2024),
+            ('col_2', 'absolute-universe', 2, 'Absolute Nightward: Volume 1', 'The Farm', 2025)
         """
     )
     ro_conn.commit()
@@ -47,15 +47,15 @@ def _setup_test_env(tmp_path):
         )
         """
     )
-    # File 1: Target for position 2 (Absolute Batman Vol 1)
-    cbz_file = tmp_path / "Absolute Batman v01 - The Zoo (2025).cbz"
+    # File 1: Target for position 2 (Absolute Nightward Vol 1)
+    cbz_file = tmp_path / "Absolute Nightward v01 - The Farm (2025).cbz"
     cbz_file.write_text("dummy comic content")
 
     cn_conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, path, metadata, updatedAt)
-        VALUES ('comic_ab_1', 'Absolute Batman v01 - The Zoo (2025).cbz', 'Absolute Batman', 'DC Comics',
-                ?, '{"Series": "Absolute Batman", "Year": 2025}', 1000)
+        VALUES ('comic_ab_1', 'Absolute Nightward v01 - The Farm (2025).cbz', 'Absolute Nightward', 'DC Comics',
+                ?, '{"Series": "Absolute Nightward", "Year": 2025}', 1000)
         """,
         (str(cbz_file),),
     )
@@ -85,7 +85,7 @@ def test_gemini_batch_tagger_match_and_sidecar_write(tmp_path):
                 "position": 2,
                 "comic_id": "comic_ab_1",
                 "confidence": 0.96,
-                "reason": "Absolute Batman v01 matches Absolute Batman Vol 1: The Zoo",
+                "reason": "Absolute Nightward v01 matches Absolute Nightward Vol 1: The Farm",
             }
         ]
     })
@@ -205,11 +205,11 @@ def test_gemini_match_single_comic(tmp_path):
     tagger = GeminiStoryArcTagger(ro_db_path=ro_p, cn_db_path=cn_p, config_path=config_p, min_delay=0.0)
 
     comic_payload = {
-        "id": "Absolute Batman v01 - The Zoo (2025).cbz",
-        "name": "Absolute Batman v01 - The Zoo (2025).cbz",
-        "series": "Absolute Batman",
+        "id": "Absolute Nightward v01 - The Farm (2025).cbz",
+        "name": "Absolute Nightward v01 - The Farm (2025).cbz",
+        "series": "Absolute Nightward",
         "publisher": "DC Comics",
-        "metadata": {"Series": "Absolute Batman", "Volume": "1", "Year": 2025},
+        "metadata": {"Series": "Absolute Nightward", "Volume": "1", "Year": 2025},
     }
 
     mock_gemini_resp = MagicMock()
@@ -217,7 +217,7 @@ def test_gemini_match_single_comic(tmp_path):
         "matches": [
             {
                 "position": 2,
-                "comic_id": "Absolute Batman v01 - The Zoo (2025).cbz",
+                "comic_id": "Absolute Nightward v01 - The Farm (2025).cbz",
                 "confidence": 0.98,
                 "reason": "Direct Volume 1 match",
             }

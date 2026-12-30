@@ -100,7 +100,7 @@ describe('[H-2] Cover Proxy SSRF Protection', () => {
         'https://uploads.mangadex.org/covers/abc/vol1.jpg.512.jpg',
         'https://assets.hardcover.app/editions/cover.jpg',
         'https://covers.openlibrary.org/b/id/12345-L.jpg',
-        'https://www.bedetheque.com/media/Couvertures/asterix01.jpg'
+        'https://www.bedetheque.com/media/Couvertures/mockerix01.jpg'
       ]) {
         fetchSpy.mockClear();
         const r = await origFetch(`${server.baseUrl}/api/v1/proxy/cover?url=${encodeURIComponent(allowedUrl)}`);

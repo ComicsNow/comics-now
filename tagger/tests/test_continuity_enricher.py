@@ -9,14 +9,14 @@ from tagger_app.continuity.enricher import enrich_with_continuity
 
 def test_enrich_with_continuity_success(tmp_path):
     metadata = {
-        "title": "Martian Vision",
-        "series": "Absolute Martian Manhunter",
+        "title": "Lunar Sight",
+        "series": "Absolute Lunar Pathfinder",
         "publisher": "DC Comics",
         "volume": "1",
         "number": "1",
         "year": "2025",
     }
-    file_path = "/comics/Absolute Martian Manhunter - Vol. 1.cbz"
+    file_path = "/comics/Absolute Lunar Pathfinder - Vol. 1.cbz"
     cover_path = str(tmp_path / "cover.jpg")
     Path(cover_path).touch()
 
@@ -66,18 +66,18 @@ def test_enrich_with_continuity_no_fallback_when_gemini_fails_or_unmatched():
 
 
 def test_enrich_with_continuity_disabled_when_gemini_not_configured():
-    metadata = {"series": "Batman", "publisher": "DC Comics"}
+    metadata = {"series": "Nightward", "publisher": "DC Comics"}
     mock_gemini = MagicMock()
     mock_gemini.config = {"api_key": ""}
 
     with patch("tagger_app.continuity.gemini_batch_tagger.get_gemini_tagger", return_value=mock_gemini):
-        res = enrich_with_continuity(metadata, "/comics/Batman 01.cbz")
+        res = enrich_with_continuity(metadata, "/comics/Nightward 01.cbz")
         assert res is None
         assert "story_arc" not in metadata
 
 
 def test_enrich_with_continuity_handles_exceptions_gracefully():
-    metadata = {"series": "Batman"}
+    metadata = {"series": "Nightward"}
     with patch("tagger_app.continuity.gemini_batch_tagger.get_gemini_tagger", side_effect=RuntimeError("API error")):
         res = enrich_with_continuity(metadata, "/nonexistent.cbz")
         assert res is None

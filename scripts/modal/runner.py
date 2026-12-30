@@ -41,8 +41,9 @@ except Exception:
     from modal_app import app, detect_pages_batch
 
 # ── paths ─────────────────────────────────────────────────────────────────────
-DB_PATH     = "/opt/comics-now/comics-now.db"
-SIDECAR_DIR = pathlib.Path("/opt/comics-now/metadata/guided_view")
+ROOT        = pathlib.Path(__file__).resolve().parents[2]
+DB_PATH     = str(ROOT / "comics-now.db")
+SIDECAR_DIR = ROOT / "metadata" / "guided_view"
 
 # pages per Modal call
 BATCH_SIZE = 15

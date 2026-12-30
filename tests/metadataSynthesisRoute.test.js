@@ -54,7 +54,7 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
     attachMetadataRoutes(router, deps);
 
     const req = {
-      body: { sources: [{ source: 'comicvine', title: 'Batman #1' }] },
+      body: { sources: [{ source: 'comicvine', title: 'Nightward #1' }] },
       user: { userId: 'default-user', role: 'admin' }
     };
     const res = {
@@ -83,26 +83,26 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
         sources: [
           {
             source: 'comicvine',
-            title: 'Batman #1',
+            title: 'Nightward #1',
             fullMetadata: {
-              Series: 'Batman',
+              Series: 'Nightward',
               Number: '1',
               Publisher: 'DC Comics',
-              Writer: 'Scott Snyder',
+              Writer: 'Sven Snell',
               Summary: 'Short summary.'
             }
           },
           {
             source: 'metron',
-            title: 'Batman (2011) #1',
+            title: 'Nightward (2011) #1',
             fullMetadata: {
-              Series: 'Batman',
-              Title: 'The Court of Owls',
+              Series: 'Nightward',
+              Title: 'The Council of Crows',
               Number: '1',
               Penciller: 'Greg Capullo',
               Colorist: 'FCO Plascencia',
-              Characters: 'Bruce Wayne, Dick Grayson',
-              Summary: 'Batman investigates a brutal murder in Gotham City that points to an ancient conspiracy known as the Court of Owls.'
+              Characters: 'Barnaby Wells, Dick Grayson',
+              Summary: 'Nightward investigates a brutal murder in Mockford City that points to an ancient conspiracy known as the Council of Crows.'
             }
           }
         ]
@@ -121,14 +121,14 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
         success: true,
         mode: 'deterministic',
         metadata: expect.objectContaining({
-          Series: 'Batman',
-          Title: 'The Court of Owls',
+          Series: 'Nightward',
+          Title: 'The Council of Crows',
           Number: '1',
           Publisher: 'DC Comics',
-          Writer: 'Scott Snyder',
+          Writer: 'Sven Snell',
           Penciller: 'Greg Capullo',
           Colorist: 'FCO Plascencia',
-          Characters: 'Bruce Wayne, Dick Grayson'
+          Characters: 'Barnaby Wells, Dick Grayson'
         })
       })
     );
@@ -149,27 +149,27 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
         sources: [
           {
             source: 'comicvine',
-            name: 'Absolute Batman #1',
+            name: 'Absolute Nightward #1',
             fullMetadata: {
-              Series: 'Absolute Batman',
+              Series: 'Absolute Nightward',
               Number: '1',
               Publisher: 'DC',
-              Writer: 'Scott Snyder',
+              Writer: 'Sven Snell',
               CoverDate: '2024-10-09',
-              Characters: 'Batman'
+              Characters: 'Nightward'
             }
           },
           {
             source: 'lcg',
-            name: 'Absolute Batman #1',
+            name: 'Absolute Nightward #1',
             fullMetadata: {
-              Series: 'Absolute Batman',
-              Title: 'The Zoo',
+              Series: 'Absolute Nightward',
+              Title: 'The Farm',
               Number: '1',
-              Penciller: 'Nick Dragotta',
+              Penciller: 'Nils Drago',
               Colorist: 'Frank Martin',
               Characters: 'Alfred Pennyworth, Black Mask',
-              Summary: 'Without the mansion, without the money, without the butler... what is left is the Absolute Dark Knight!'
+              Summary: 'Without the mansion, without the money, without the butler... what is left is the Absolute Dim Rider!'
             }
           }
         ]
@@ -188,14 +188,14 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
         success: true,
         mode: 'deterministic',
         metadata: expect.objectContaining({
-          Series: 'Absolute Batman',
-          Title: 'The Zoo',
+          Series: 'Absolute Nightward',
+          Title: 'The Farm',
           Number: '1',
           Publisher: 'DC Comics',
-          Writer: 'Scott Snyder',
-          Penciller: 'Nick Dragotta',
+          Writer: 'Sven Snell',
+          Penciller: 'Nils Drago',
           Colorist: 'Frank Martin',
-          Characters: 'Batman, Alfred Pennyworth, Black Mask'
+          Characters: 'Nightward, Alfred Pennyworth, Black Mask'
         })
       })
     );
@@ -218,43 +218,43 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
     ]);
 
     const mockSynthesized = {
-      Series: 'Batman',
-      Title: 'The Court of Owls',
+      Series: 'Nightward',
+      Title: 'The Council of Crows',
       Number: '1',
       Publisher: 'DC Comics',
-      Writer: 'Scott Snyder',
+      Writer: 'Sven Snell',
       Penciller: 'Greg Capullo',
-      Summary: 'Batman investigates a brutal murder in Gotham City.'
+      Summary: 'Nightward investigates a brutal murder in Mockford City.'
     };
     geminiMetadataService.synthesizeMetadataWithGemini.mockResolvedValue(mockSynthesized);
 
     const stagedSources = [
       {
         source: 'comicvine',
-        name: 'Batman #1',
-        volumeName: 'Batman',
+        name: 'Nightward #1',
+        volumeName: 'Nightward',
         issueNumber: '1',
         publisher: 'DC Comics',
         fullMetadata: {
-          Series: 'Batman',
+          Series: 'Nightward',
           Number: '1',
           Publisher: 'DC Comics',
-          Writer: 'Scott Snyder',
-          Summary: 'Batman investigates a brutal murder.'
+          Writer: 'Sven Snell',
+          Summary: 'Nightward investigates a brutal murder.'
         }
       },
       {
         source: 'metron',
-        name: 'Batman #1',
-        volumeName: 'Batman (2011)',
+        name: 'Nightward #1',
+        volumeName: 'Nightward (2011)',
         issueNumber: '1',
         publisher: 'DC',
         fullMetadata: {
-          Series: 'Batman',
-          Title: 'The Court of Owls',
+          Series: 'Nightward',
+          Title: 'The Council of Crows',
           Number: '1',
           Penciller: 'Greg Capullo',
-          StoryArc: 'Court of Owls'
+          StoryArc: 'Council of Crows'
         }
       }
     ];
@@ -262,8 +262,8 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
     const req = {
       body: {
         sources: stagedSources,
-        filename: 'Batman 001 (2011).cbz',
-        existingMeta: { Series: 'Batman' }
+        filename: 'Nightward 001 (2011).cbz',
+        existingMeta: { Series: 'Nightward' }
       },
       user: { userId: 'default-user', role: 'admin' }
     };
@@ -278,7 +278,7 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
       expect.objectContaining({
         apiKey: 'test-gemini-key',
         model: 'gemini-3.5-flash-lite',
-        filename: 'Batman 001 (2011).cbz',
+        filename: 'Nightward 001 (2011).cbz',
         publisherCodex: ['DC Comics', 'Marvel'],
         allCandidates: expect.arrayContaining([
           expect.objectContaining({ source: 'comicvine' }),
@@ -305,7 +305,7 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
 
     // Mock dual-cased output like server/services/gemini-metadata.js returns
     const dualCasedOutput = {
-      Series: 'The Phantom Stranger Omnibus',
+      Series: 'The Hidden Wanderer Omnibus',
       Title: '',
       Number: '1',
       Publisher: 'DC Comics',
@@ -316,7 +316,7 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
       Day: '29',
       CoverDate: '2023-08',
       // Redundant lowercase/snake_case duplicates:
-      series: 'The Phantom Stranger Omnibus',
+      series: 'The Hidden Wanderer Omnibus',
       title: '',
       number: '1',
       issue: '1',
@@ -337,10 +337,10 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
     const req = {
       body: {
         sources: [
-          { source: 'comicvine', title: 'Phantom Stranger #1' },
-          { source: 'metron', title: 'Phantom Stranger Omnibus' }
+          { source: 'comicvine', title: 'Hidden Wanderer #1' },
+          { source: 'metron', title: 'Hidden Wanderer Omnibus' }
         ],
-        filename: 'The Phantom Stranger Omnibus.cbz'
+        filename: 'The Hidden Wanderer Omnibus.cbz'
       },
       user: { userId: 'default-user', role: 'admin' }
     };
@@ -355,7 +355,7 @@ describe('User Metadata Routes - POST /api/v1/metadata/synthesize', () => {
       expect.objectContaining({
         success: true,
         metadata: expect.objectContaining({
-          Series: 'The Phantom Stranger Omnibus',
+          Series: 'The Hidden Wanderer Omnibus',
           Number: '1',
           Publisher: 'DC Comics',
           Writer: 'John Broome'

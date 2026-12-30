@@ -28,14 +28,14 @@ describe('Tagger Service & Process Tests', () => {
 
   test('searchExternal queries /api/search with parameters', async () => {
     const mockResults = [
-      { title: 'Batman #1', publisher: 'DC Comics', year: 2016 }
+      { title: 'Nightward #1', publisher: 'DC Comics', year: 2016 }
     ];
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => mockResults
     });
 
-    const results = await searchExternal('comicvine', 'Batman 1');
+    const results = await searchExternal('comicvine', 'Nightward 1');
     expect(results).toEqual(mockResults);
     expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:5000/api/search', expect.objectContaining({
       method: 'POST',

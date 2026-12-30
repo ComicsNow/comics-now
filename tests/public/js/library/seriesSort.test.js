@@ -87,8 +87,8 @@ describe('Series Sort & Date Extraction Module (series-sort.js)', () => {
 
     test('extracts issue number from comic filename when metadata is absent', () => {
       const { getComicIssueNumber } = sandbox;
-      expect(getComicIssueNumber({ name: 'Batman #005 (1940).cbz' })).toBe(5);
-      expect(getComicIssueNumber({ name: '01 Closer to Danger.cbz' })).toBe(1);
+      expect(getComicIssueNumber({ name: 'Nightward #005 (1940).cbz' })).toBe(5);
+      expect(getComicIssueNumber({ name: '01 Nearer to Trouble.cbz' })).toBe(1);
       expect(getComicIssueNumber({ name: 'Special Edition.cbz' })).toBeNull();
       expect(getComicIssueNumber(null)).toBeNull();
     });
@@ -115,7 +115,7 @@ describe('Series Sort & Date Extraction Module (series-sort.js)', () => {
 
     test('extracts year from comic name when metadata is missing date', () => {
       const { getComicPublishedDate } = sandbox;
-      const res = getComicPublishedDate({ name: 'Detective Comics (1939) #27.cbz' });
+      const res = getComicPublishedDate({ name: 'Inspector Comics (1939) #27.cbz' });
       expect(res.year).toBe('1939');
       expect(res.sortKey).toBe(19390101);
     });

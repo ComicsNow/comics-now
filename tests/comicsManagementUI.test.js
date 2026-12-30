@@ -83,7 +83,7 @@ describe('Tag Comics Now! Management UI (Name & Folder Tabs, Token Ordering, Con
           ok: true,
           json: () => Promise.resolve({
             ok: true,
-            filename: '02 Animal Castle.cbz'
+            filename: '02 Mammal Tower.cbz'
           })
         });
       }
@@ -92,7 +92,7 @@ describe('Tag Comics Now! Management UI (Name & Folder Tabs, Token Ordering, Con
           ok: true,
           json: () => Promise.resolve({
             ok: true,
-            folderPath: 'Ablaze/Animal Castle'
+            folderPath: 'Ablaze/Mammal Tower'
           })
         });
       }

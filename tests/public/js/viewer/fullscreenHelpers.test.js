@@ -85,9 +85,9 @@ describe('Fullscreen Submodules Unit Tests (TDD Harness)', () => {
     test('sanitizeComicTitleLocal cleans extensions, dirty release tags, and leading issue numbers', () => {
       loadModuleInVm('public/js/viewer/fullscreen/controls.js', sandbox);
       const sanitizeComicTitleLocal = sandbox.sanitizeComicTitleLocal;
-      expect(sanitizeComicTitleLocal('Batman 001.cbz')).toBe('Batman 001');
-      expect(sanitizeComicTitleLocal('[Group] Action Comics #1000 (2018).cbr')).toBe('Action Comics #1000 (2018)');
-      expect(sanitizeComicTitleLocal('01_Amazing_Spider-Man_01.cbz')).toBe('Amazing Spider-Man 01');
+      expect(sanitizeComicTitleLocal('Nightward 001.cbz')).toBe('Nightward 001');
+      expect(sanitizeComicTitleLocal('[Group] Motion Comics #1000 (2018).cbr')).toBe('Motion Comics #1000 (2018)');
+      expect(sanitizeComicTitleLocal('01_Leaping_Newt-Man_01.cbz')).toBe('Leaping Newt-Man 01');
       expect(sanitizeComicTitleLocal('Special_Edition.pdf')).toBe('Special Edition');
       expect(sanitizeComicTitleLocal('')).toBe('');
       expect(sanitizeComicTitleLocal(null)).toBe('');
@@ -97,8 +97,8 @@ describe('Fullscreen Submodules Unit Tests (TDD Harness)', () => {
       loadModuleInVm('public/js/viewer/fullscreen/controls.js', sandbox);
       const getCleanComicTitle = sandbox.getCleanComicTitle;
       expect(getCleanComicTitle({ displayName: 'X-Men #1.cbz' })).toBe('X-Men #1');
-      expect(getCleanComicTitle({ name: 'Detective Comics #27.cbz' })).toBe('Detective Comics #27');
-      expect(getCleanComicTitle({ series: 'Saga' })).toBe('Saga');
+      expect(getCleanComicTitle({ name: 'Inspector Comics #27.cbz' })).toBe('Inspector Comics #27');
+      expect(getCleanComicTitle({ series: 'Vela' })).toBe('Vela');
       expect(getCleanComicTitle(null)).toBe('');
     });
   });

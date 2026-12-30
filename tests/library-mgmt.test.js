@@ -82,13 +82,13 @@ describe('Admin Library Management - Metadata Migration', () => {
     deps.dbAll.mockResolvedValue([
       {
         id: 'c1',
-        path: '/comics/Action Comics.cbz',
-        metadata: JSON.stringify({ Series: 'Action Comics', Number: '1', Publisher: 'DC' }),
+        path: '/comics/Motion Comics.cbz',
+        metadata: JSON.stringify({ Series: 'Motion Comics', Number: '1', Publisher: 'DC' }),
       },
       {
         id: 'c2',
-        path: '/comics/Detective Comics.cbr',
-        metadata: JSON.stringify({ Series: 'Detective Comics', Number: '27', Publisher: 'DC' }),
+        path: '/comics/Inspector Comics.cbr',
+        metadata: JSON.stringify({ Series: 'Inspector Comics', Number: '27', Publisher: 'DC' }),
       },
     ]);
 
@@ -109,19 +109,19 @@ describe('Admin Library Management - Metadata Migration', () => {
 
     // Verify sidecars are written to correct paths
     expect(writeFileSpy).toHaveBeenCalledWith(
-      '/comics/Action Comics.ComicInfo.xml',
+      '/comics/Motion Comics.ComicInfo.xml',
       expect.stringContaining('<ComicInfo'),
       'utf-8'
     );
     expect(writeFileSpy).toHaveBeenCalledWith(
-      '/comics/Detective Comics.ComicInfo.xml',
+      '/comics/Inspector Comics.ComicInfo.xml',
       expect.stringContaining('<ComicInfo'),
       'utf-8'
     );
 
     // Check if legacy sidecars are unlinked
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Action Comics.xml');
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Detective Comics.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Motion Comics.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Inspector Comics.xml');
   });
 
   it('should successfully migrate to archive mode and cleanup sidecars', async () => {
@@ -130,13 +130,13 @@ describe('Admin Library Management - Metadata Migration', () => {
     deps.dbAll.mockResolvedValue([
       {
         id: 'c1',
-        path: '/comics/Action Comics.cbz',
-        metadata: JSON.stringify({ Series: 'Action Comics' }),
+        path: '/comics/Motion Comics.cbz',
+        metadata: JSON.stringify({ Series: 'Motion Comics' }),
       },
       {
         id: 'c2',
-        path: '/comics/Detective Comics.cbr',
-        metadata: JSON.stringify({ Series: 'Detective Comics' }),
+        path: '/comics/Inspector Comics.cbr',
+        metadata: JSON.stringify({ Series: 'Inspector Comics' }),
       },
     ]);
 
@@ -154,13 +154,13 @@ describe('Admin Library Management - Metadata Migration', () => {
     expect(res.json).toHaveBeenCalledWith({ ok: true, processed: 2 });
 
     // Internal zip write called for CBZ only
-    expect(writeComicInfoToCbz).toHaveBeenCalledWith('/comics/Action Comics.cbz', expect.any(String));
+    expect(writeComicInfoToCbz).toHaveBeenCalledWith('/comics/Motion Comics.cbz', expect.any(String));
 
     // Cleanup both new and legacy sidecars
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Action Comics.ComicInfo.xml');
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Action Comics.xml');
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Detective Comics.ComicInfo.xml');
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Detective Comics.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Motion Comics.ComicInfo.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Motion Comics.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Inspector Comics.ComicInfo.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Inspector Comics.xml');
   });
 
   it('should successfully migrate to db mode and cleanup sidecars', async () => {
@@ -169,8 +169,8 @@ describe('Admin Library Management - Metadata Migration', () => {
     deps.dbAll.mockResolvedValue([
       {
         id: 'c1',
-        path: '/comics/Action Comics.cbz',
-        metadata: JSON.stringify({ Series: 'Action Comics' }),
+        path: '/comics/Motion Comics.cbz',
+        metadata: JSON.stringify({ Series: 'Motion Comics' }),
       },
     ]);
 
@@ -188,8 +188,8 @@ describe('Admin Library Management - Metadata Migration', () => {
     expect(res.json).toHaveBeenCalledWith({ ok: true, processed: 1 });
 
     // Cleanup both new and legacy sidecars
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Action Comics.ComicInfo.xml');
-    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Action Comics.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Motion Comics.ComicInfo.xml');
+    expect(unlinkSpy).toHaveBeenCalledWith('/comics/Motion Comics.xml');
   });
 
   it('should preserve and save user-entered Title in POST /api/v1/comics/info', async () => {
@@ -205,12 +205,12 @@ describe('Admin Library Management - Metadata Migration', () => {
     deps.dbGet.mockResolvedValue({ libraryMode: 'folder' });
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
 
-    const b64Path = Buffer.from('/comics/Batman 45.cbz').toString('base64');
+    const b64Path = Buffer.from('/comics/Nightward 45.cbz').toString('base64');
     const req = {
       query: { path: b64Path },
       body: {
-        Title: 'Batman #45',
-        Series: 'Batman',
+        Title: 'Nightward #45',
+        Series: 'Nightward',
         Number: '45',
         Publisher: 'DC Comics'
       }
@@ -226,7 +226,7 @@ describe('Admin Library Management - Metadata Migration', () => {
     expect(deps.dbRun).toHaveBeenCalledWith(
       expect.stringContaining('UPDATE comics SET metadata = ?'),
       expect.arrayContaining([
-        expect.stringContaining('"Title":"Batman #45"')
+        expect.stringContaining('"Title":"Nightward #45"')
       ])
     );
   });
@@ -245,12 +245,12 @@ describe('Admin Library Management - Metadata Migration', () => {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     const mockStat = jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 123456 });
 
-    const b64Path = Buffer.from('/comics/Batman 45.cbz').toString('base64');
+    const b64Path = Buffer.from('/comics/Nightward 45.cbz').toString('base64');
     const req = {
       query: { path: b64Path },
       body: {
-        Title: 'Batman #45',
-        Series: 'Batman',
+        Title: 'Nightward #45',
+        Series: 'Nightward',
         Number: '45',
         Publisher: 'DC Comics'
       }
@@ -263,8 +263,8 @@ describe('Admin Library Management - Metadata Migration', () => {
     await saveInfoHandler(req, res);
 
     expect(deps.saveMetadataToComic).toHaveBeenCalledWith(
-      '/comics/Batman 45.cbz',
-      expect.objectContaining({ Title: 'Batman #45' }),
+      '/comics/Nightward 45.cbz',
+      expect.objectContaining({ Title: 'Nightward #45' }),
       expect.objectContaining({ preserveTitle: true })
     );
     mockStat.mockRestore();

@@ -41,7 +41,7 @@ describe('Fullscreen persistent header controls & clean display title', () => {
       fullscreenInfoBar: document.getElementById('fullscreen-info-bar'),
       fullscreenControls: document.getElementById('fullscreen-controls'),
       fullscreenImage: document.getElementById('fullscreen-image'),
-      currentComic: { name: 'Batman (2016) #1', series: 'Batman' },
+      currentComic: { name: 'Nightward (2016) #1', series: 'Nightward' },
       currentPageIndex: 0,
       resetFullscreenZoom: jest.fn(),
       renderPage: jest.fn().mockResolvedValue(undefined),
@@ -138,23 +138,23 @@ describe('Fullscreen persistent header controls & clean display title', () => {
 
     expect(titleEl.classList.contains('hidden')).toBe(true);
     expect(closeBtn.classList.contains('hidden')).toBe(false);
-    expect(titleEl.textContent).toBe('Batman (2016) #1');
+    expect(titleEl.textContent).toBe('Nightward (2016) #1');
   });
 
   test('syncFullscreenTitle cleans raw filenames with archive extensions, tags, and track numbers', () => {
     const titleEl = document.getElementById('fullscreen-title');
-    state.currentComic = { name: '01 Future Heroes [215 INK] (2015) #86.cbz', series: 'Future Heroes' };
+    state.currentComic = { name: '01 Distant Champions [215 INK] (2015) #86.cbz', series: 'Distant Champions' };
 
     sandbox.syncFullscreenTitle();
-    expect(titleEl.textContent).toBe('Future Heroes #86');
+    expect(titleEl.textContent).toBe('Distant Champions #86');
   });
 
   test('syncFullscreenTitle utilizes applyDisplayInfoToComic when available', () => {
     const titleEl = document.getElementById('fullscreen-title');
     state.currentComic = {
-      name: '01 Future Heroes [215 INK] (2015) #86.cbz',
-      series: 'Future Heroes',
-      metadata: { Number: '86', Series: 'Future Heroes' }
+      name: '01 Distant Champions [215 INK] (2015) #86.cbz',
+      series: 'Distant Champions',
+      metadata: { Number: '86', Series: 'Distant Champions' }
     };
     state.applyDisplayInfoToComic = jest.fn((comic) => ({
       displayTitle: `${comic.metadata.Series} #${comic.metadata.Number}`
@@ -162,7 +162,7 @@ describe('Fullscreen persistent header controls & clean display title', () => {
 
     sandbox.syncFullscreenTitle();
     expect(state.applyDisplayInfoToComic).toHaveBeenCalledWith(state.currentComic);
-    expect(titleEl.textContent).toBe('Future Heroes #86');
+    expect(titleEl.textContent).toBe('Distant Champions #86');
   });
 
   test('zoom overlay has higher z-index in style.css than fullscreen title and close button', () => {

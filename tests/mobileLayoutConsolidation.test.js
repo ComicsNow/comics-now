@@ -132,8 +132,8 @@ describe('Mobile Layout - Unconsolidated Filter Bar, Plugin-Friendly Header & Ed
       const state = { activeAlphaFilter: 'All' };
       const renderFn = jest.fn();
       const testData = [
-        { name: 'Action Comics' },
-        { name: 'Batman' },
+        { name: 'Motion Comics' },
+        { name: 'Nightward' },
         { name: 'Crisis' }
       ];
 

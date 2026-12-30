@@ -71,8 +71,8 @@ def test_active_scan_idle(client):
 
 def test_search_forbiddenplanet(client, monkeypatch):
     from tagger_app.blueprints import api_v1
-    monkeypatch.setattr(api_v1, "search_forbiddenplanet_multi", lambda q: [{"title": "Batman #1", "issue": "1"}])
-    resp = client.post("/api/search", json={"source": "forbiddenplanet", "query": "Batman"})
+    monkeypatch.setattr(api_v1, "search_forbiddenplanet_multi", lambda q: [{"title": "Nightward #1", "issue": "1"}])
+    resp = client.post("/api/search", json={"source": "forbiddenplanet", "query": "Nightward"})
     assert resp.status_code == 200
     results = resp.get_json()
     assert len(results) == 1
@@ -97,7 +97,7 @@ def test_search_all_includes_forbiddenplanet(client, monkeypatch):
     monkeypatch.setattr(api_v1, "search_forbiddenplanet_multi", lambda q: called.append(q) or [{"title": "FP Result"}])
     resp = client.post("/api/search", json={
         "source": "all",
-        "query": "Batman",
+        "query": "Nightward",
         "hardcover_api_key": "mock-hardcover-token-test-001",
     })
     assert resp.status_code == 200
@@ -111,28 +111,28 @@ def test_search_new_individual_sources(client, monkeypatch):
     from tagger_app.scheduler.state import scheduler_config
 
     monkeypatch.setitem(scheduler_config, "hardcover_api_key", "")
-    monkeypatch.setattr(api_v1, "search_mangadex_multi", lambda q, **kw: [{"title": "Frieren Vol. 1", "year": kw.get("year")}])
-    monkeypatch.setattr(api_v1, "search_openlibrary_multi", lambda q, **kw: [{"title": "Maus"}])
-    monkeypatch.setattr(api_v1, "search_bedetheque_multi", lambda q, **kw: [{"title": "Astérix le Gaulois"}])
-    monkeypatch.setattr(api_v1, "search_hardcover_multi", lambda q, **kw: [{"title": "Saga Vol. 1"}])
+    monkeypatch.setattr(api_v1, "search_mangadex_multi", lambda q, **kw: [{"title": "Elowen Vol. 1", "year": kw.get("year")}])
+    monkeypatch.setattr(api_v1, "search_openlibrary_multi", lambda q, **kw: [{"title": "Vole"}])
+    monkeypatch.setattr(api_v1, "search_bedetheque_multi", lambda q, **kw: [{"title": "Mockérix le Gaulois"}])
+    monkeypatch.setattr(api_v1, "search_hardcover_multi", lambda q, **kw: [{"title": "Vela Vol. 1"}])
 
-    r_md = client.post("/api/search", json={"source": "mangadex", "query": "Frieren", "year": "2020"})
+    r_md = client.post("/api/search", json={"source": "mangadex", "query": "Elowen", "year": "2020"})
     assert r_md.status_code == 200
     assert r_md.get_json()[0]["source"] == "mangadex"
 
-    r_hc_missing = client.post("/api/search", json={"source": "hardcover", "query": "Saga"})
+    r_hc_missing = client.post("/api/search", json={"source": "hardcover", "query": "Vela"})
     assert r_hc_missing.status_code == 400
     assert "Hardcover" in r_hc_missing.get_json()["error"]
 
-    r_hc = client.post("/api/search", json={"source": "hardcover", "query": "Saga", "hardcover_api_key": "mock-hc-001"})
+    r_hc = client.post("/api/search", json={"source": "hardcover", "query": "Vela", "hardcover_api_key": "mock-hc-001"})
     assert r_hc.status_code == 200
     assert r_hc.get_json()[0]["source"] == "hardcover"
 
-    r_ol = client.post("/api/search", json={"source": "openlibrary", "query": "Maus"})
+    r_ol = client.post("/api/search", json={"source": "openlibrary", "query": "Vole"})
     assert r_ol.status_code == 200
     assert r_ol.get_json()[0]["source"] == "openlibrary"
 
-    r_bd = client.post("/api/search", json={"source": "bedetheque", "query": "Astérix"})
+    r_bd = client.post("/api/search", json={"source": "bedetheque", "query": "Mockérix"})
     assert r_bd.status_code == 200
     assert r_bd.get_json()[0]["source"] == "bedetheque"
 

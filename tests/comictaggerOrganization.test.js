@@ -13,8 +13,8 @@ const {
 describe('Tag Comics Now! Naming & Folder Organization Services', () => {
   describe('formatComicFilename', () => {
     const sampleMetadata = {
-      Series: 'Animal Castle',
-      Title: 'Winter of the Animals',
+      Series: 'Mammal Tower',
+      Title: 'Winter of the Mammals',
       Publisher: 'Ablaze',
       Year: '2022',
       Number: '2',
@@ -25,7 +25,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
 
     test('formats filename correctly with default tokens', () => {
       const filename = formatComicFilename(sampleMetadata, DEFAULT_NAMING_RULES, '.cbz');
-      expect(filename).toBe('02 Animal Castle - Winter of the Animals [Ablaze] (2022) #32.cbz');
+      expect(filename).toBe('02 Mammal Tower - Winter of the Mammals [Ablaze] (2022) #32.cbz');
     });
 
     test('reorders tokens according to custom configuration', () => {
@@ -38,7 +38,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
         ]
       };
       const filename = formatComicFilename(sampleMetadata, customRules, '.cbz');
-      expect(filename).toBe('[Ablaze] Animal Castle 02 (2022).cbz');
+      expect(filename).toBe('[Ablaze] Mammal Tower 02 (2022).cbz');
     });
 
     test('omits disabled tokens from filename', () => {
@@ -53,12 +53,12 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
         ]
       };
       const filename = formatComicFilename(sampleMetadata, customRules, '.cbz');
-      expect(filename).toBe('Animal Castle 02.cbz');
+      expect(filename).toBe('Mammal Tower 02.cbz');
     });
 
     test('throws or returns error when mandatory token is missing', () => {
       const incompleteMetadata = {
-        Series: 'Animal Castle',
+        Series: 'Mammal Tower',
         Publisher: 'Ablaze'
         // Missing Year
       };
@@ -76,7 +76,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
 
     test('sanitizes illegal path characters (slashes, colons)', () => {
       const messyMetadata = {
-        Series: 'Batman/Superman: World\'s Finest',
+        Series: 'Nightward/Skywarden: Town\'s Bravest',
         Publisher: 'DC Comics',
         Year: '2023',
         Number: '1'
@@ -89,7 +89,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
       };
       const filename = formatComicFilename(messyMetadata, rules, '.cbz');
       expect(filename).not.toContain('/');
-      expect(filename).toBe('Batman-Superman: World\'s Finest [DC Comics].cbz');
+      expect(filename).toBe('Nightward-Skywarden: Town\'s Bravest [DC Comics].cbz');
     });
   });
 
@@ -97,14 +97,14 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
     const sampleMetadata = {
       Publisher: 'Ablaze Publishing',
       Writer: 'Xavier Dorison',
-      Series: 'Animal Castle',
+      Series: 'Mammal Tower',
       Volume: '1',
       Year: '2022'
     };
 
     test('formats default 2-level folder hierarchy (publisher/series)', () => {
       const folderPath = formatFolderPath(sampleMetadata, DEFAULT_FOLDER_RULES);
-      expect(folderPath).toBe(path.join('Ablaze Publishing', 'Animal Castle'));
+      expect(folderPath).toBe(path.join('Ablaze Publishing', 'Mammal Tower'));
     });
 
     test('formats 3-level folder hierarchy (publisher/writer/series)', () => {
@@ -112,7 +112,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
         hierarchy: ['publisher', 'writer', 'series']
       };
       const folderPath = formatFolderPath(sampleMetadata, customRules);
-      expect(folderPath).toBe(path.join('Ablaze Publishing', 'Xavier Dorison', 'Animal Castle'));
+      expect(folderPath).toBe(path.join('Ablaze Publishing', 'Xavier Dorison', 'Mammal Tower'));
     });
 
     test('formats 1-level folder hierarchy (series only)', () => {
@@ -120,7 +120,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
         hierarchy: ['series']
       };
       const folderPath = formatFolderPath(sampleMetadata, customRules);
-      expect(folderPath).toBe('Animal Castle');
+      expect(folderPath).toBe('Mammal Tower');
     });
 
     test('uses safe defaults when metadata values are missing', () => {
@@ -135,7 +135,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
   describe('generateVirtualMetadataFromHierarchy', () => {
     test('extracts metadata for 3-level hierarchy (publisher/writer/series)', () => {
       const libraryRoot = '/comics';
-      const filePath = '/comics/Ablaze/Xavier Dorison/Animal Castle/issue_01.cbz';
+      const filePath = '/comics/Ablaze/Xavier Dorison/Mammal Tower/issue_01.cbz';
       const folderRules = {
         hierarchy: ['publisher', 'writer', 'series']
       };
@@ -143,20 +143,20 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
       const meta = generateVirtualMetadataFromHierarchy(filePath, libraryRoot, folderRules);
       expect(meta.Publisher).toBe('Ablaze');
       expect(meta.Writer).toBe('Xavier Dorison');
-      expect(meta.Series).toBe('Animal Castle');
+      expect(meta.Series).toBe('Mammal Tower');
       expect(meta.Number).toBe('1');
     });
 
     test('gracefully handles fewer directory levels than hierarchy', () => {
       const libraryRoot = '/comics';
-      const filePath = '/comics/Animal Castle/issue_02.cbz';
+      const filePath = '/comics/Mammal Tower/issue_02.cbz';
       const folderRules = {
         hierarchy: ['publisher', 'writer', 'series']
       };
 
       const meta = generateVirtualMetadataFromHierarchy(filePath, libraryRoot, folderRules);
       // With only 1 directory level, it should map to series or root gracefully without crashing
-      expect(meta.Series).toBe('Animal Castle');
+      expect(meta.Series).toBe('Mammal Tower');
       expect(meta.Number).toBe('2');
     });
   });
@@ -199,12 +199,12 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
     });
 
     test('moves comic, sidecar ComicInfo.xml, renames thumbnail and guided view sidecar, and updates DB', async () => {
-      const newDir = path.join(tmpDir, 'comics', 'Ablaze', 'Animal Castle');
+      const newDir = path.join(tmpDir, 'comics', 'Ablaze', 'Mammal Tower');
       fs.mkdirSync(newDir, { recursive: true });
-      const newComicPath = path.join(newDir, '02 Animal Castle [Ablaze] (2022).cbz');
+      const newComicPath = path.join(newDir, '02 Mammal Tower [Ablaze] (2022).cbz');
       const oldId = 'old-id-123';
       const newId = 'new-id-456';
-      const newName = '02 Animal Castle [Ablaze] (2022).cbz';
+      const newName = '02 Mammal Tower [Ablaze] (2022).cbz';
 
       const mockDbRun = jest.fn().mockResolvedValue({ changes: 1 });
 
@@ -224,7 +224,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
       expect(fs.existsSync(newComicPath)).toBe(true);
 
       // Check sidecar moved and renamed to match new comic basename
-      const newSidecarPath = path.join(newDir, '02 Animal Castle [Ablaze] (2022).ComicInfo.xml');
+      const newSidecarPath = path.join(newDir, '02 Mammal Tower [Ablaze] (2022).ComicInfo.xml');
       expect(fs.existsSync(oldSidecarPath)).toBe(false);
       expect(fs.existsSync(newSidecarPath)).toBe(true);
 
@@ -396,7 +396,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
 
       const req = {
         body: {
-          metadata: { Series: 'Animal Castle', Number: '2', Publisher: 'Ablaze', Year: '2022' },
+          metadata: { Series: 'Mammal Tower', Number: '2', Publisher: 'Ablaze', Year: '2022' },
           rules: DEFAULT_NAMING_RULES
         }
       };
@@ -405,7 +405,7 @@ describe('Tag Comics Now! Naming & Folder Organization Services', () => {
 
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
         ok: true,
-        filename: '02 Animal Castle [Ablaze] (2022).cbz'
+        filename: '02 Mammal Tower [Ablaze] (2022).cbz'
       }));
     });
   });

@@ -94,22 +94,22 @@ describe('ComicTagger Submodules Unit Tests (TDD Harness)', () => {
       const getCtMatchHtml = sandbox.getCtMatchHtml;
       const html = getCtMatchHtml({
         choice: '1',
-        title: 'Batman: The Long Halloween',
+        title: 'Nightward: The Slow Harvest',
         score: 95,
         source: 'ComicVine',
         publisher: 'DC Comics',
         year: 1996,
         issue: '1',
-        fullMetadata: { writer: 'Jeph Loeb', penciller: 'Tim Sale' }
+        fullMetadata: { writer: 'Jeb Lowe', penciller: 'Tom Salt' }
       });
 
       expect(html).toContain('data-choice="1"');
-      expect(html).toContain('Batman: The Long Halloween');
+      expect(html).toContain('Nightward: The Slow Harvest');
       expect(html).toContain('95% Match');
       expect(html).toContain('ComicVine');
       expect(html).toContain('DC Comics');
       expect(html).toContain('1996');
-      expect(html).toContain('Jeph Loeb, Tim Sale');
+      expect(html).toContain('Jeb Lowe, Tom Salt');
     });
   });
 });

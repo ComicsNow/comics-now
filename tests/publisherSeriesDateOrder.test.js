@@ -142,8 +142,8 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
       expect(getComicIssueNumber({ metadata: { Number: '02' } })).toBe(2);
       expect(getComicIssueNumber({ metadata: { Issue: '3.5' } })).toBe(3.5);
       expect(getComicIssueNumber({ metadata: { IssueNumber: '#4' } })).toBe(4);
-      expect(getComicIssueNumber({ name: 'Batman #005 (1940).cbz' })).toBe(5);
-      expect(getComicIssueNumber({ name: '01 Closer to Danger.cbz' })).toBe(1);
+      expect(getComicIssueNumber({ name: 'Nightward #005 (1940).cbz' })).toBe(5);
+      expect(getComicIssueNumber({ name: '01 Nearer to Trouble.cbz' })).toBe(1);
       expect(getComicIssueNumber({ metadata: {}, name: 'Special Edition.cbz' })).toBeNull();
     });
 
@@ -177,7 +177,7 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
 
       // From filename fallback
       const date4 = getComicPublishedDate({
-        name: '01 Wild Thing [Ablaze] (2020) #155.cbz'
+        name: '01 Odd Fellow [Ablaze] (2020) #155.cbz'
       });
       expect(date4.year).toBe('2020');
       expect(date4.sortKey).toBe(20200101);
@@ -330,8 +330,8 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
 
     test('does not duplicate year if series name already ends with year', () => {
       const dataWithYearInName = {
-        'Love Everlasting (2022)': [
-          { name: 'Love Everlasting #1', metadata: { Number: '1', Year: '2022' } }
+        'Romance Unending (2022)': [
+          { name: 'Romance Unending #1', metadata: { Number: '1', Year: '2022' } }
         ]
       };
 
@@ -339,8 +339,8 @@ describe('Publisher Series Published Date Ordering and Year Display', () => {
       env.sandbox.renderSeriesCards(dataWithYearInName);
 
       const heading = document.querySelector('.series-card h3').textContent.trim();
-      expect(heading).toBe('Love Everlasting (2022)');
-      expect(heading).not.toBe('Love Everlasting (2022) (2022)');
+      expect(heading).toBe('Romance Unending (2022)');
+      expect(heading).not.toBe('Romance Unending (2022) (2022)');
     });
   });
 

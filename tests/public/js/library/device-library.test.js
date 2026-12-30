@@ -75,8 +75,8 @@ describe('Device Library Module', () => {
     const { renderLocalComicList, state } = env.sandbox;
 
     const mockComics = [
-      { name: 'Batman #1.cbz', path: 'Batman #1.cbz' },
-      { name: 'Superman #1.cbz', path: 'Superman #1.cbz' }
+      { name: 'Nightward #1.cbz', path: 'Nightward #1.cbz' },
+      { name: 'Skywarden #1.cbz', path: 'Skywarden #1.cbz' }
     ];
 
     renderLocalComicList('Local Files', mockComics);
@@ -85,8 +85,8 @@ describe('Device Library Module', () => {
     const container = document.getElementById('comic-list-container');
     expect(titleEl.textContent).toBe('Local Files');
     expect(container.children.length).toBe(2);
-    expect(container.textContent).toContain('Batman #1.cbz');
-    expect(container.textContent).toContain('Superman #1.cbz');
+    expect(container.textContent).toContain('Nightward #1.cbz');
+    expect(container.textContent).toContain('Skywarden #1.cbz');
     expect(state.showView).toHaveBeenCalled();
   });
 
@@ -308,7 +308,7 @@ describe('Device Library Module', () => {
     state.configuredRootFolders = ['default-lib'];
     state.library = {
       'default-lib': {
-        publishers: { DC: { series: { Batman: [{ id: '1' }] } } }
+        publishers: { DC: { series: { Nightward: [{ id: '1' }] } } }
       }
     };
 

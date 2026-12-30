@@ -32,7 +32,7 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
       state,
       console,
       escapeHtml: str => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])),
-      getComicById: jest.fn(id => ({ id, name: `Comic ${id}`, series: 'Batman' })),
+      getComicById: jest.fn(id => ({ id, name: `Comic ${id}`, series: 'Nightward' })),
       fetch: jest.fn()
     };
     // Ensure `global` is NOT defined in sandbox to simulate browser environment
@@ -66,11 +66,11 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
     readCount: 0,
     nodes: [
       {
-        id: 'c-batman-1',
+        id: 'c-nightward-1',
         step: 1,
         sortOrder: 0,
-        name: 'Absolute Batman #1',
-        series: 'Absolute Batman',
+        name: 'Absolute Nightward #1',
+        series: 'Absolute Nightward',
         number: '1',
         publisher: 'DC Comics',
         thumbnailPath: 'thumb-1.jpg',
@@ -78,11 +78,11 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
         progressPercent: 0
       },
       {
-        id: 'c-batman-2',
+        id: 'c-nightward-2',
         step: 2,
         sortOrder: 1,
-        name: 'Absolute Batman #2',
-        series: 'Absolute Batman',
+        name: 'Absolute Nightward #2',
+        series: 'Absolute Nightward',
         number: '2',
         publisher: 'DC Comics',
         thumbnailPath: 'thumb-2.jpg',
@@ -91,17 +91,17 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
       }
     ],
     edges: [
-      { id: 'edge-0', from: 'c-batman-1', to: 'c-batman-2', type: 'reading-order' }
+      { id: 'edge-0', from: 'c-nightward-1', to: 'c-nightward-2', type: 'reading-order' }
     ],
     seriesLanes: [
-      { series: 'Absolute Batman', lane: 0, count: 2, color: '#f59e0b' }
+      { series: 'Absolute Nightward', lane: 0, count: 2, color: '#f59e0b' }
     ]
   };
 
   it('clicking the play button (.rl-dag-quick-read-btn) on a DAG node card launches the comic reader and closes modal without global ReferenceError', () => {
-    sandbox.renderReadingListDAG(mountContainer, sampleDagData, { listId: 'rl-1', listName: 'Batman Run' });
+    sandbox.renderReadingListDAG(mountContainer, sampleDagData, { listId: 'rl-1', listName: 'Nightward Run' });
 
-    const playBtn = mountContainer.querySelector('.rl-dag-quick-read-btn[data-comic-id="c-batman-1"]');
+    const playBtn = mountContainer.querySelector('.rl-dag-quick-read-btn[data-comic-id="c-nightward-1"]');
     expect(playBtn).not.toBeNull();
 
     // Clicking play button should launch reader and close modal
@@ -110,17 +110,17 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
     }).not.toThrow();
 
     expect(sandbox.state.openComicViewer).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c-batman-1' }),
-      { readingListId: 'rl-1', readingListName: 'Batman Run' }
+      expect.objectContaining({ id: 'c-nightward-1' }),
+      { readingListId: 'rl-1', readingListName: 'Nightward Run' }
     );
     expect(sandbox.state.closeReadingListModal).toHaveBeenCalled();
   });
 
   it('clicking the Read Issue button (#rl-inspector-read-btn) in the inspector drawer launches the comic reader and closes modal', () => {
-    sandbox.renderReadingListDAG(mountContainer, sampleDagData, { listId: 'rl-1', listName: 'Batman Run' });
+    sandbox.renderReadingListDAG(mountContainer, sampleDagData, { listId: 'rl-1', listName: 'Nightward Run' });
 
     // Click on node to open inspector
-    const nodeCard = mountContainer.querySelector('.rl-dag-node[data-node-id="c-batman-1"]');
+    const nodeCard = mountContainer.querySelector('.rl-dag-node[data-node-id="c-nightward-1"]');
     expect(nodeCard).not.toBeNull();
     nodeCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
 
@@ -132,8 +132,8 @@ describe('Reading List DAG UI - Play button and Read Issue button', () => {
     }).not.toThrow();
 
     expect(sandbox.state.openComicViewer).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c-batman-1' }),
-      { readingListId: 'rl-1', readingListName: 'Batman Run' }
+      expect.objectContaining({ id: 'c-nightward-1' }),
+      { readingListId: 'rl-1', readingListName: 'Nightward Run' }
     );
     expect(sandbox.state.closeReadingListModal).toHaveBeenCalled();
   });

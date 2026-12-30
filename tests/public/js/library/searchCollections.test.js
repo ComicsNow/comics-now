@@ -125,7 +125,7 @@ describe('Search Reading Lists & Story Arcs', () => {
     const arcs = [
       { id: 'crisis', arcId: 'crisis', title: 'Crisis on Infinite Earths', publisher: 'DC Comics', description: '1985 event' },
       { id: 'crisis__collections', arcId: 'crisis', title: 'Crisis on Infinite Earths', publisher: 'DC Comics', description: '1985 event' },
-      { id: 'civil-war', arcId: 'civil-war', title: 'Civil War', publisher: 'Marvel', description: '2006 event' }
+      { id: 'quiet-feud', arcId: 'quiet-feud', title: 'Quiet Feud', publisher: 'Marvel', description: '2006 event' }
     ];
     expect(sandbox.filterStoryArcsByQuery(arcs, 'crisis').map((a) => a.id)).toEqual(['crisis']);
   });

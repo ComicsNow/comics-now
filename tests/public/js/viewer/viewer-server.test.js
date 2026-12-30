@@ -12,7 +12,7 @@ function createViewerServerSandbox() {
     encodePath: (p) => p.replace(/\//g, '|'),
     currentComic: {
       id: 'comic-123',
-      path: 'DC/Batman/01.cbz',
+      path: 'DC/Nightward/01.cbz',
       progress: { lastReadPage: 0, totalPages: 25 }
     },
     pageUrlCache: new Map(),
@@ -173,7 +173,7 @@ describe('public/js/viewer/viewer-server.js', () => {
       ctx.state.currentComicArchiveCache = null;
       ctx.state.currentComic = {
         id: 'comic-bad',
-        path: 'DC/Batman/bad.cbr',
+        path: 'DC/Nightward/bad.cbr',
         progress: { lastReadPage: 0, totalPages: 5 }
       };
       ctx.state.openClientArchive = jest.fn().mockRejectedValue(new Error('Corrupt RAR'));
@@ -258,7 +258,7 @@ describe('public/js/viewer/viewer-server.js', () => {
 
       ctx.state.getNextComicInSeries = jest.fn().mockResolvedValue({
         id: 'comic-124',
-        path: 'DC/Batman/02.cbz',
+        path: 'DC/Nightward/02.cbz',
         pages: ['cover_02.jpg']
       });
       ctx.sandbox.getNextComicInSeries = ctx.state.getNextComicInSeries;

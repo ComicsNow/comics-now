@@ -62,7 +62,7 @@ describe('Breadcrumb & Layout Hierarchy', () => {
       updateBreadcrumb([
         { label: 'Libraries', action: onLibraries },
         { label: 'DC Comics', action: onPublisher },
-        { label: 'Batman' }
+        { label: 'Nightward' }
       ]);
 
       expect(nav.classList.contains('hidden')).toBe(false);
@@ -71,7 +71,7 @@ describe('Breadcrumb & Layout Hierarchy', () => {
       const buttons = Array.from(nav.querySelectorAll('button'));
       expect(buttons.map((b) => b.textContent)).toEqual(['Libraries', 'DC Comics']);
       expect(buttons.every((b) => b.classList.contains('underline'))).toBe(true);
-      expect(nav.textContent).not.toContain('Batman');
+      expect(nav.textContent).not.toContain('Nightward');
 
       buttons[0].click();
       buttons[1].click();

@@ -24,7 +24,7 @@ describe('Story Arcs Status Filter UI & Logic', () => {
       // 1. In Progress (owned > 0, reading > 0 or 0 < read < total)
       {
         id: 'arc-in-progress',
-        title: 'Dark Nights: Metal',
+        title: 'Dim Nights: Metal',
         publisher: 'DC Comics',
         edition: 'collection',
         totalCollections: 8,
@@ -38,7 +38,7 @@ describe('Story Arcs Status Filter UI & Logic', () => {
       // 2. Unread (owned > 0, read == 0, reading == 0)
       {
         id: 'arc-unread',
-        title: 'Absolute Power',
+        title: 'Total Might',
         publisher: 'DC Comics',
         edition: 'collection',
         totalCollections: 12,
@@ -66,7 +66,7 @@ describe('Story Arcs Status Filter UI & Logic', () => {
       // 4. Completed (read == total, or read == owned when 100% complete)
       {
         id: 'arc-completed',
-        title: 'Watchmen',
+        title: 'Clockkeepers',
         publisher: 'DC Comics',
         edition: 'collection',
         totalCollections: 1,
@@ -186,7 +186,7 @@ describe('Story Arcs Status Filter UI & Logic', () => {
     // Only in-progress cards are displayed initially
     const cards = document.querySelectorAll('.story-arc-card');
     expect(cards.length).toBe(1);
-    expect(cards[0].textContent).toContain('Dark Nights: Metal');
+    expect(cards[0].textContent).toContain('Dim Nights: Metal');
   });
 
   test('clicking unread filter switches displayed cards to unread story arcs', async () => {
@@ -201,6 +201,6 @@ describe('Story Arcs Status Filter UI & Logic', () => {
 
     const cards = document.querySelectorAll('.story-arc-card');
     expect(cards.length).toBe(1);
-    expect(cards[0].textContent).toContain('Absolute Power');
+    expect(cards[0].textContent).toContain('Total Might');
   });
 });

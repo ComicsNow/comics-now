@@ -16,17 +16,17 @@ def test_score_description_quality_empty_and_foreign():
     assert score_description_quality(None) == 0.0
     assert score_description_quality("No description available.") == 0.0
     # Foreign language should score 0.0
-    german = "Der junge Peter Parker wird von einer radioaktiven Spinne gebissen und erhält übermenschliche Kräfte."
+    german = "Der junge Perry Potter-Mock wird von einer radioaktiven Molch gebissen und erhält übermenschliche Kräfte."
     assert score_description_quality(german) == 0.0
 
 
 def test_score_description_quality_richness():
     short_stub = "Issue #1 of the series."
     rich_synopsis = (
-        "Following the harrowing events of the previous arc, Batman finds himself pushed to his mental "
-        "and physical limits. As the Joker unleashes chaos across Gotham City, ancient secrets buried "
-        "beneath Arkham Asylum begin to surface.\n\n"
-        "With stunning artwork and gripping dialogue, this milestone issue redefines the Dark Knight's "
+        "Following the harrowing events of the previous arc, Nightward finds himself pushed to his mental "
+        "and physical limits. As the Prankster unleashes chaos across Mockford City, ancient secrets buried "
+        "beneath Fernhill House begin to surface.\n\n"
+        "With stunning artwork and gripping dialogue, this milestone issue redefines the Dim Rider's "
         "greatest conflict for a whole new generation."
     )
 
@@ -44,18 +44,18 @@ def test_score_description_quality_richness():
 def test_merge_best_metadata_description_competition():
     """Richer plot description from a secondary source wins over a 1-sentence stub from primary."""
     cand_cv = {
-        "title": "Watchmen #1",
-        "series": "Watchmen",
+        "title": "Clockkeepers #1",
+        "series": "Clockkeepers",
         "number": "1",
         "publisher": "DC Comics",
-        "description": "Who watches the Watchmen? First issue.",
-        "writer": "Alan Moore",
-        "penciller": "Dave Gibbons",
-        "source_url": "https://comicvine.gamespot.com/watchmen-1"
+        "description": "Who minds the Clockkeepers? First issue.",
+        "writer": "Aldo Marsh",
+        "penciller": "Dov Gibson",
+        "source_url": "https://comicvine.gamespot.com/clockkeepers-1"
     }
     cand_gr = {
-        "title": "Watchmen (1986) #1",
-        "series": "Watchmen",
+        "title": "Clockkeepers (1986) #1",
+        "series": "Clockkeepers",
         "number": "1",
         "publisher": "DC Comics",
         "description": (
@@ -75,8 +75,8 @@ def test_merge_best_metadata_description_competition():
     merged = merge_best_metadata_fields(candidates)
 
     # Creators should come from ComicVine
-    assert merged["writer"] == "Alan Moore"
-    assert merged["penciller"] == "Dave Gibbons"
+    assert merged["writer"] == "Aldo Marsh"
+    assert merged["penciller"] == "Dov Gibson"
     # Description must be the rich synopsis from Goodreads, not the 1-sentence stub
     assert "Hugo Award-winning" in merged["description"]
     # Both sources should be attributed
@@ -87,30 +87,30 @@ def test_merge_best_metadata_description_competition():
 def test_merge_best_metadata_creator_role_union():
     """Complementary creator credits across sources are combined into full creative team."""
     cand_a = {
-        "series": "Saga",
+        "series": "Vela",
         "number": "1",
-        "writer": "Brian K. Vaughan",
+        "writer": "Bryn K. Vance",
         "publisher": "Image",
-        "source_url": "https://comicvine.gamespot.com/saga-1"
+        "source_url": "https://comicvine.gamespot.com/vela-1"
     }
     cand_b = {
-        "series": "Saga",
+        "series": "Vela",
         "number": "1",
-        "writer": "Brian K. Vaughan",
-        "penciller": "Fiona Staples",
+        "writer": "Bryn K. Vance",
+        "penciller": "Freya Stokes",
         "letterer": "Fonografiks",
-        "source_url": "https://metron.cloud/issue/saga-1"
+        "source_url": "https://metron.cloud/issue/vela-1"
     }
 
     candidates = [
-        (cand_a, 0.92, "https://comicvine.gamespot.com/saga-1"),
-        (cand_b, 0.90, "https://metron.cloud/issue/saga-1"),
+        (cand_a, 0.92, "https://comicvine.gamespot.com/vela-1"),
+        (cand_b, 0.90, "https://metron.cloud/issue/vela-1"),
     ]
 
     merged = merge_best_metadata_fields(candidates)
 
-    assert merged["writer"] == "Brian K. Vaughan"
-    assert merged["penciller"] == "Fiona Staples"
+    assert merged["writer"] == "Bryn K. Vance"
+    assert merged["penciller"] == "Freya Stokes"
     assert merged["letterer"] == "Fonografiks"
     assert merged["publisher"] == "Image"
 
@@ -118,14 +118,14 @@ def test_merge_best_metadata_creator_role_union():
 def test_merge_best_metadata_date_specificity():
     """Specific ISO YYYY-MM-DD date wins over a year-only date."""
     cand_year_only = {
-        "series": "Batman",
+        "series": "Nightward",
         "number": "404",
         "year": "1987",
         "publish_date": "1987",
         "source_url": "SourceA"
     }
     cand_full_date = {
-        "series": "Batman",
+        "series": "Nightward",
         "number": "404",
         "publish_date": "1987-02-15",
         "source_url": "SourceB"
@@ -147,18 +147,18 @@ def test_merge_best_metadata_date_specificity():
 def test_merge_best_metadata_lore_union():
     """Characters, teams, locations, and genres are unioned without duplicates."""
     cand1 = {
-        "series": "Justice League",
+        "series": "Harbour Guild",
         "number": "1",
-        "characters": "Superman, Batman, Wonder Woman",
-        "teams": "Justice League",
+        "characters": "Skywarden, Nightward, Marvelous Mae",
+        "teams": "Harbour Guild",
         "genres": ["Superhero", "Action"],
         "source_url": "Source1"
     }
     cand2 = {
-        "series": "Justice League",
+        "series": "Harbour Guild",
         "number": "1",
-        "characters": "Batman, Flash, Green Lantern",
-        "teams": "Justice League of America",
+        "characters": "Nightward, Flash, Amber Beacon",
+        "teams": "Harbour Guild of Mockland",
         "genres": ["Adventure", "Superhero"],
         "source_url": "Source2"
     }
@@ -171,10 +171,10 @@ def test_merge_best_metadata_lore_union():
     merged = merge_best_metadata_fields(candidates)
 
     chars = [c.strip() for c in merged["characters"].split(",")]
-    assert set(chars) == {"Superman", "Batman", "Wonder Woman", "Flash", "Green Lantern"}
+    assert set(chars) == {"Skywarden", "Nightward", "Marvelous Mae", "Flash", "Amber Beacon"}
 
     teams = [t.strip() for t in merged["teams"].split(",")]
-    assert set(teams) == {"Justice League", "Justice League of America"}
+    assert set(teams) == {"Harbour Guild", "Harbour Guild of Mockland"}
 
     assert set(merged["genres"]) == {"Superhero", "Action", "Adventure"}
 
@@ -182,16 +182,16 @@ def test_merge_best_metadata_lore_union():
 def test_merge_best_metadata_distinct_issue_title():
     """Distinct story/chapter title is preferred over redundant series name."""
     cand_redundant = {
-        "series": "Sandman",
-        "title": "Sandman #1",
-        "issue_title": "Sandman",
+        "series": "Dustman",
+        "title": "Dustman #1",
+        "issue_title": "Dustman",
         "number": "1",
         "source_url": "Source1"
     }
     cand_story_title = {
-        "series": "Sandman",
-        "title": "Sleep of the Just",
-        "issue_title": "Sleep of the Just",
+        "series": "Dustman",
+        "title": "Nap of the Fair",
+        "issue_title": "Nap of the Fair",
         "number": "1",
         "source_url": "Source2"
     }
@@ -203,8 +203,8 @@ def test_merge_best_metadata_distinct_issue_title():
 
     merged = merge_best_metadata_fields(candidates)
 
-    assert merged["series"] == "Sandman"
-    assert merged["issue_title"] == "Sleep of the Just"
+    assert merged["series"] == "Dustman"
+    assert merged["issue_title"] == "Nap of the Fair"
     assert merged["number"] == "1"
 
 
@@ -212,19 +212,19 @@ def test_consolidate_all_candidates_end_to_end():
     """consolidate_all_candidates synthesizes fields across candidates belonging to the same issue."""
     raw = [
         ({
-            "series": "Daredevil",
+            "series": "Lampwright",
             "number": "1",
             "publisher": "Marvel",
-            "writer": "Chip Zdarsky",
-            "source_url": "https://comicvine.gamespot.com/daredevil-1"
+            "writer": "Chaz Zeman",
+            "source_url": "https://comicvine.gamespot.com/lampwright-1"
         }, 0.96, "ComicVine"),
         ({
-            "series": "Daredevil",
+            "series": "Lampwright",
             "number": "1",
             "publisher": "Marvel",
-            "penciller": "Marco Checchetto",
-            "description": "Matt Murdock must face his inner demons in this acclaimed new chapter.",
-            "source_url": "https://metron.cloud/issue/daredevil-1"
+            "penciller": "Mario Chelli",
+            "description": "Mark Mockdale must face his inner demons in this acclaimed new chapter.",
+            "source_url": "https://metron.cloud/issue/lampwright-1"
         }, 0.91, "Metron")
     ]
 
@@ -233,10 +233,10 @@ def test_consolidate_all_candidates_end_to_end():
     best_meta, score, src_str = results[0]
 
     assert score == 0.96
-    assert best_meta["series"] == "Daredevil"
+    assert best_meta["series"] == "Lampwright"
     assert best_meta["number"] == "1"
-    assert best_meta["writer"] == "Chip Zdarsky"
-    assert best_meta["penciller"] == "Marco Checchetto"
-    assert "Matt Murdock" in best_meta["description"]
+    assert best_meta["writer"] == "Chaz Zeman"
+    assert best_meta["penciller"] == "Mario Chelli"
+    assert "Mark Mockdale" in best_meta["description"]
     assert "comicvine.gamespot.com" in src_str
     assert "metron.cloud" in src_str

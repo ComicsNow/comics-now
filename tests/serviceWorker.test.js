@@ -176,8 +176,8 @@ describe('public/service-worker.js', () => {
     const fetchListener = listeners.get('fetch');
 
     for (const searchUrl of [
-      'http://localhost:3000/api/v1/search/external?source=all&query=Batman',
-      'http://localhost:3000/api/v1/search/comicvine?query=Batman&resources=issue'
+      'http://localhost:3000/api/v1/search/external?source=all&query=Nightward',
+      'http://localhost:3000/api/v1/search/comicvine?query=Nightward&resources=issue'
     ]) {
       let respondCalled = false;
       fetchListener({

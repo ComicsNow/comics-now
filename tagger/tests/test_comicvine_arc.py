@@ -19,7 +19,7 @@ def test_arc_position_sorts_by_cover_date(monkeypatch):
         assert "story_arc/4045-40431" in url
         return _FakeResp({"results": {
             "id": 40431,
-            "name": "Civil War",
+            "name": "Quiet Feud",
             "issues": [
                 {"id": 1003, "cover_date": "2006-08-01"},
                 {"id": 1001, "cover_date": "2006-07-01"},
@@ -29,12 +29,12 @@ def test_arc_position_sorts_by_cover_date(monkeypatch):
 
     monkeypatch.setattr(comicvine.requests, "get", fake_get)
     pos = comicvine.fetch_comicvine_arc_position("4045-40431", "4000-1002", "KEY")
-    assert pos == {"name": "Civil War", "position": 2, "total": 3}
+    assert pos == {"name": "Quiet Feud", "position": 2, "total": 3}
 
 
 def test_arc_position_none_when_issue_absent(monkeypatch):
     def fake_get(url, params=None, headers=None, timeout=None):
-        return _FakeResp({"results": {"id": 40431, "name": "Civil War",
+        return _FakeResp({"results": {"id": 40431, "name": "Quiet Feud",
                                       "issues": [{"id": 1001, "cover_date": "2006-07-01"}]}})
 
     monkeypatch.setattr(comicvine.requests, "get", fake_get)

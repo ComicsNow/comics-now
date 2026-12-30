@@ -53,7 +53,7 @@ describe('User Pages Route - WebP Downscaling & Caching', () => {
     };
 
     deps = {
-      dbGet: jest.fn().mockResolvedValue({ id: 'comic-1', publisher: 'DC', series: 'Batman' }),
+      dbGet: jest.fn().mockResolvedValue({ id: 'comic-1', publisher: 'DC', series: 'Nightward' }),
       dbRun: jest.fn(),
       log: jest.fn(),
       formatErrorMessage: jest.fn((e) => e.message),

@@ -346,7 +346,7 @@ Administrators can configure all runtime settings directly in the browser:
    - Enable/disable tokens (Series, Volume, Year, Issue Number, Publisher) and test formatting with the live preview tool.
 
 > [!NOTE]
-> When you save settings anywhere in the UI, Comics Now! updates its active runtime and automatically writes the new values to `data/config.json` via [`saveConfigToDisk()`](file:///opt/comics-now/server/config.js#L163-L185).
+> When you save settings anywhere in the UI, Comics Now! updates its active runtime and automatically writes the new values to `data/config.json` via [`saveConfigToDisk()`](../server/config.js#L163-L185).
 
 ---
 
@@ -401,7 +401,7 @@ Environment variables take top precedence and override values stored in `data/co
 | `CORS_ALLOWED_ORIGINS` | `cors.allowedOrigins` | `https://example.com,http://localhost:3000` |
 | `COMICS_SECRET_KEY` | Master Key (Passphrase) | `your-secret-master-passphrase` |
 | `COMICS_SECRET_KEY_FILE` | Master Key (Secret File) | `/run/secrets/comics_secret_key` |
-| `COMICS_SECRET_KEY_PATH` | Key File Path Override | `/opt/comics-now/data/.app_secret` |
+| `COMICS_SECRET_KEY_PATH` | Key File Path Override | `/path/to/comics-now/data/.app_secret` |
 
 ---
 
@@ -1029,7 +1029,7 @@ All runtime behavior is controlled by environment variables loaded from `mcp/.en
 | :--- | :--- | :--- |
 | `COMICS_BASE_URL` | `http://localhost:3000` | Base URL of Comics Now! for API calls. |
 | `GVE_BASE_URL` | `http://localhost:3100` | Base URL of the GVE Now! (Guided View Editor) companion app. |
-| `COMICS_DB_PATH` | `/opt/comics-now/comics-now.db` | Absolute path to SQLite DB used by the read-only `query_db` tool. |
+| `COMICS_DB_PATH` | `/path/to/comics-now/comics-now.db` | Absolute path to SQLite DB used by the read-only `query_db` tool. |
 | `COMICS_ALLOW_DESTRUCTIVE` | `0` | Set to `1` to permit destructive operations (file deletes, renames, migrations). |
 | `COMICS_TIMEOUT` | `60` | HTTP request timeout in seconds. |
 | `COMICS_EXTRA_HEADERS` | `{}` | JSON string of extra headers (e.g. Cloudflare Service Tokens `{"CF-Access-Client-Id":"...","CF-Access-Client-Secret":"..."}`). |
@@ -1066,13 +1066,13 @@ After=network.target
 [Service]
 Type=simple
 User=comicsnow
-WorkingDirectory=/opt/comics-now/mcp
+WorkingDirectory=/path/to/comics-now/mcp
 Environment=MCP_TRANSPORT=sse
 Environment=MCP_HOST=0.0.0.0
 Environment=MCP_PORT=3018
 Environment=MCP_DISABLE_DNS_REBINDING=1
-EnvironmentFile=/opt/comics-now/mcp/.env
-ExecStart=/opt/comics-now/mcp/.venv/bin/python -m comics_mcp.server
+EnvironmentFile=/path/to/comics-now/mcp/.env
+ExecStart=/path/to/comics-now/mcp/.venv/bin/python -m comics_mcp.server
 Restart=always
 RestartSec=5
 
@@ -1082,7 +1082,7 @@ WantedBy=multi-user.target
 
 #### 2. Changing the Listening Port
 To change the port (e.g. from `3018` to another port):
-1. Update `Environment=MCP_PORT=<NEW_PORT>` in `/etc/systemd/system/comics-mcp.service` (or `MCP_PORT=<NEW_PORT>` in `/opt/comics-now/mcp/.env`).
+1. Update `Environment=MCP_PORT=<NEW_PORT>` in `/etc/systemd/system/comics-mcp.service` (or `MCP_PORT=<NEW_PORT>` in `/path/to/comics-now/mcp/.env`).
 2. Reload systemd and restart the service:
    ```bash
    sudo systemctl daemon-reload

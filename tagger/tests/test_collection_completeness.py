@@ -36,8 +36,8 @@ def _setup_test_dbs(tmp_path):
         INSERT INTO reading_order_issues (
             reading_order_id, position, series_name, issue_number, publication_date
         ) VALUES 
-            ('absolute-universe', 1, 'DC All In Special', '1', '2024-10-02'),
-            ('absolute-universe', 2, 'Absolute Batman', '1', '2024-10-09')
+            ('absolute-universe', 1, 'DC Full On Special', '1', '2024-10-02'),
+            ('absolute-universe', 2, 'Absolute Nightward', '1', '2024-10-09')
         """
     )
 
@@ -47,8 +47,8 @@ def _setup_test_dbs(tmp_path):
         INSERT INTO reading_order_collections (
             id, reading_order_id, position, title, subtitle, release_year, cover_image_url
         ) VALUES 
-            ('col_1', 'absolute-universe', 1, 'Absolute Batman: Volume 1', 'The Zoo', 2025, 'https://example.com/c1.jpg'),
-            ('col_2', 'absolute-universe', 2, 'Absolute Martian Manhunter: Volume 1', 'Martian Vision', 2025, 'https://example.com/c2.jpg')
+            ('col_1', 'absolute-universe', 1, 'Absolute Nightward: Volume 1', 'The Farm', 2025, 'https://example.com/c1.jpg'),
+            ('col_2', 'absolute-universe', 2, 'Absolute Lunar Pathfinder: Volume 1', 'Lunar Sight', 2025, 'https://example.com/c2.jpg')
         """
     )
     ro_conn.commit()
@@ -81,11 +81,11 @@ def _setup_test_dbs(tmp_path):
         """
     )
 
-    # Comic 1: Owned collection #2 (Martian Manhunter), finished reading (readStatus = 'read')
+    # Comic 1: Owned collection #2 (Lunar Pathfinder), finished reading (readStatus = 'read')
     cn_conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, metadata, pageCount, lastReadPage)
-        VALUES ('c_mm_1', 'Absolute Martian Manhunter Vol 1.cbz', 'Absolute Martian Manhunter', 'DC Comics', 
+        VALUES ('c_mm_1', 'Absolute Lunar Pathfinder Vol 1.cbz', 'Absolute Lunar Pathfinder', 'DC Comics', 
                 '{"StoryArc": "Absolute Universe", "StoryArcNumber": "2", "Volume": "1"}', 160, 160)
         """
     )
@@ -93,11 +93,11 @@ def _setup_test_dbs(tmp_path):
         "INSERT INTO user_comic_status (userId, comicId, lastReadPage, totalPages) VALUES ('default-user', 'c_mm_1', 160, 160)"
     )
 
-    # Comic 2: Owned single issue #1 (DC All In Special), currently reading (readStatus = 'reading')
+    # Comic 2: Owned single issue #1 (DC Full On Special), currently reading (readStatus = 'reading')
     cn_conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, metadata, pageCount, lastReadPage)
-        VALUES ('c_all_in', 'DC All In Special #1.cbz', 'DC All In Special', 'DC Comics', 
+        VALUES ('c_all_in', 'DC Full On Special #1.cbz', 'DC Full On Special', 'DC Comics', 
                 '{"Number": "1", "Year": 2024}', 64, 25)
         """
     )
@@ -119,8 +119,8 @@ def test_find_owned_collection_by_story_arc_tag(tmp_path):
     col = {
         "id": "col_2",
         "position": 2,
-        "title": "Absolute Martian Manhunter: Volume 1",
-        "subtitle": "Martian Vision",
+        "title": "Absolute Lunar Pathfinder: Volume 1",
+        "subtitle": "Lunar Sight",
     }
     match = find_owned_collection(col, direct_map, series_map, arc_tagged_map, "Absolute Universe")
     assert match is not None
@@ -166,7 +166,7 @@ def test_get_story_arcs_with_completeness_edition_modes(tmp_path):
     assert len(issue_arcs) == 1
     assert issue_arcs[0]["edition"] == "issue"
     assert issue_arcs[0]["totalIssues"] == 2
-    assert issue_arcs[0]["ownedCount"] == 1  # DC All In Special #1
+    assert issue_arcs[0]["ownedCount"] == 1  # DC Full On Special #1
     assert issue_arcs[0]["readStatusCounts"]["reading"] == 1
 
     # 2. Collections edition only
@@ -178,7 +178,7 @@ def test_get_story_arcs_with_completeness_edition_modes(tmp_path):
     assert len(col_arcs) == 1
     assert col_arcs[0]["edition"] == "collection"
     assert col_arcs[0]["totalCollections"] == 2
-    assert col_arcs[0]["ownedCount"] == 1  # Absolute Martian Manhunter Vol 1
+    assert col_arcs[0]["ownedCount"] == 1  # Absolute Lunar Pathfinder Vol 1
     assert col_arcs[0]["readStatusCounts"]["read"] == 1
 
     # 3. Both editions
@@ -217,20 +217,20 @@ def test_get_story_arc_detail_enriches_read_status(tmp_path):
 def test_extract_volume_number_formats():
     from tagger_app.continuity.three_gate_matcher import extract_volume_number
 
-    assert extract_volume_number("Absolute Batman v01 - The Zoo (2025)") == 1
-    assert extract_volume_number("Batman v02 (2024)") == 2
+    assert extract_volume_number("Absolute Nightward v01 - The Farm (2025)") == 1
+    assert extract_volume_number("Nightward v02 (2024)") == 2
     assert extract_volume_number("Flash v3") == 3
-    assert extract_volume_number("Wonder Woman v.01") == 1
-    assert extract_volume_number("Superman v 04") == 4
+    assert extract_volume_number("Marvelous Mae v.01") == 1
+    assert extract_volume_number("Skywarden v 04") == 4
     assert extract_volume_number("Vol. 5: Test") == 5
     assert extract_volume_number("Volume 6") == 6
     assert extract_volume_number("Book 7") == 7
 
 
-def test_find_owned_collection_absolute_batman_and_false_positive_prevention(tmp_path):
+def test_find_owned_collection_absolute_nightward_and_false_positive_prevention(tmp_path):
     from tagger_app.continuity.library_store import _load_library_comics
 
-    cn_path = tmp_path / "cn_batman.db"
+    cn_path = tmp_path / "cn_nightward.db"
     conn = sqlite3.connect(str(cn_path))
     conn.execute(
         """
@@ -245,27 +245,27 @@ def test_find_owned_collection_absolute_batman_and_false_positive_prevention(tmp
         )
         """
     )
-    # Comic A: Absolute Batman v01 - The Zoo
+    # Comic A: Absolute Nightward v01 - The Farm
     conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, metadata, pageCount, lastReadPage)
-        VALUES ('c_ab_1', 'Absolute Batman v01 - The Zoo (2025).cbz', 'Absolute Batman', 'DC Comics',
-                '{"Number": "1", "Volume": "1", "Title": "Vol. 1: The Zoo", "Year": 2025}', 192, 0)
+        VALUES ('c_ab_1', 'Absolute Nightward v01 - The Farm (2025).cbz', 'Absolute Nightward', 'DC Comics',
+                '{"Number": "1", "Volume": "1", "Title": "Vol. 1: The Farm", "Year": 2025}', 192, 0)
         """
     )
-    # Comic B: Main continuity Batman Vol 3 (must NOT match Absolute Batman Vol 3)
+    # Comic B: Main continuity Nightward Vol 3 (must NOT match Absolute Nightward Vol 3)
     conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, metadata, pageCount, lastReadPage)
-        VALUES ('c_bm_3', 'Batman Vol. 3: The Joker Year One (2024).cbz', 'Batman', 'DC Comics',
+        VALUES ('c_bm_3', 'Nightward Vol. 3: The Prankster Day Zero (2024).cbz', 'Nightward', 'DC Comics',
                 '{"Volume": "3", "Year": 2024}', 160, 0)
         """
     )
-    # Comic C: Standalone TPB Batman: Cataclysm
+    # Comic C: Standalone TPB Nightward: Landslide
     conn.execute(
         """
         INSERT INTO comics (id, name, series, publisher, metadata, pageCount, lastReadPage)
-        VALUES ('c_cataclysm', 'Batman: Cataclysm - Cataclysm (1999).cbz', 'Batman: Cataclysm', 'DC Comics',
+        VALUES ('c_landslide', 'Nightward: Landslide - Landslide (1999).cbz', 'Nightward: Landslide', 'DC Comics',
                 '{"Year": 1999}', 460, 0)
         """
     )
@@ -274,38 +274,38 @@ def test_find_owned_collection_absolute_batman_and_false_positive_prevention(tmp
 
     direct_map, series_map, by_id, arc_tagged_map = _load_library_comics(cn_path)
 
-    # 1. Absolute Batman Vol 1 should match c_ab_1
+    # 1. Absolute Nightward Vol 1 should match c_ab_1
     col_1 = {
         "id": "col_ab_1",
         "position": 1,
-        "title": "Absolute Batman: Volume 1",
-        "subtitle": "The Zoo",
+        "title": "Absolute Nightward: Volume 1",
+        "subtitle": "The Farm",
         "release_year": 2025,
     }
     match_1 = find_owned_collection(col_1, direct_map, series_map, arc_tagged_map, "Absolute Universe")
     assert match_1 is not None
     assert match_1["id"] == "c_ab_1"
 
-    # 2. Absolute Batman Vol 3 should NOT match c_bm_3 (false positive prevention)
+    # 2. Absolute Nightward Vol 3 should NOT match c_bm_3 (false positive prevention)
     col_3 = {
         "id": "col_ab_3",
         "position": 3,
-        "title": "Absolute Batman: Volume 3",
-        "subtitle": "Devil's Workshop",
+        "title": "Absolute Nightward: Volume 3",
+        "subtitle": "Baker's Workshop",
         "release_year": 2026,
     }
     match_3 = find_owned_collection(col_3, direct_map, series_map, arc_tagged_map, "Absolute Universe")
     assert match_3 is None
 
-    # 3. Standalone TPB Cataclysm should match c_cataclysm
-    col_cataclysm = {
+    # 3. Standalone TPB Landslide should match c_landslide
+    col_landslide = {
         "id": "col_cat",
         "position": 1,
-        "title": "Batman: Cataclysm",
-        "subtitle": "A massive earthquake devastates Gotham",
+        "title": "Nightward: Landslide",
+        "subtitle": "A massive earthquake devastates Mockford",
         "release_year": 1999,
     }
-    match_cat = find_owned_collection(col_cataclysm, direct_map, series_map, arc_tagged_map, "Batman: No Mans Land")
+    match_cat = find_owned_collection(col_landslide, direct_map, series_map, arc_tagged_map, "Nightward: No Mans Land")
     assert match_cat is not None
-    assert match_cat["id"] == "c_cataclysm"
+    assert match_cat["id"] == "c_landslide"
 

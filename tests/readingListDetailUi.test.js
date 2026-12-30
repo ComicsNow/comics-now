@@ -77,13 +77,13 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
       ICONS: { READ: '✓', DOWNLOAD: '⬇', UNREAD: '○' },
       getComicById: jest.fn(id => {
         if (id === 'comic-unread') {
-          return { id, name: 'Batman #1', series: 'Batman', totalPages: 30, lastReadPage: 0, thumbnailPath: 'bat1.jpg' };
+          return { id, name: 'Nightward #1', series: 'Nightward', totalPages: 30, lastReadPage: 0, thumbnailPath: 'bat1.jpg' };
         }
         if (id === 'comic-in-progress') {
-          return { id, name: 'Batman #2', series: 'Batman', totalPages: 30, lastReadPage: 15, thumbnailPath: 'bat2.jpg' };
+          return { id, name: 'Nightward #2', series: 'Nightward', totalPages: 30, lastReadPage: 15, thumbnailPath: 'bat2.jpg' };
         }
         if (id === 'comic-read') {
-          return { id, name: 'Batman #3', series: 'Batman', totalPages: 30, lastReadPage: 29, thumbnailPath: 'bat3.jpg' };
+          return { id, name: 'Nightward #3', series: 'Nightward', totalPages: 30, lastReadPage: 29, thumbnailPath: 'bat3.jpg' };
         }
         return { id, name: `Comic ${id}`, totalPages: 20, lastReadPage: 0 };
       }),
@@ -147,11 +147,11 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('2 & 5. in Grid (cover) view when not editing: shows mark-as-read and download buttons on covers, read/resume buttons, and clicking cover opens comic instead of deleting', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     const inProgressCard = document.querySelector('[data-comic-id="comic-in-progress"]');
     expect(inProgressCard).not.toBeNull();
@@ -195,11 +195,11 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('2. in Grid (cover) view when clicking Edit: shows reorder buttons on left and trash icon on top-right which invokes delete', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     const editBtn = document.getElementById('edit-list-btn');
     expect(editBtn).not.toBeNull();
@@ -226,11 +226,11 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('3. saveorder and cancel buttons ONLY appear when clicking edit', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     const saveOrderBtn = document.getElementById('save-order-btn');
     const cancelEditBtn = document.getElementById('cancel-edit-btn');
@@ -278,17 +278,17 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('4 & 5. in List view: trash icon ONLY appears when clicking edit, and read/resume buttons are shown when not editing', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'compact');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'compact');
 
     const inProgressRow = document.querySelector('[data-comic-id="comic-in-progress"]');
     // Line 1: Name of comic
     const titleEl = inProgressRow.querySelector('.comic-title-line');
     expect(titleEl).not.toBeNull();
-    expect(titleEl.textContent).toContain('Batman #2');
+    expect(titleEl.textContent).toContain('Nightward #2');
 
     // Line 2: Progress icon, completed icon (if completed), percentage read
     const progressLine = inProgressRow.querySelector('.comic-progress-line');
@@ -338,11 +338,11 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('6. segmented view mode controls and back button have streamlined controls without brutalist 3px black offset box shadows or rectangular borders', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     const gridBtn = document.getElementById('view-mode-grid-btn');
     const compactBtn = document.getElementById('view-mode-compact-btn');
@@ -376,12 +376,12 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
 
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
     // 1) Test in List view (compact)
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'compact');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'compact');
 
     const inProgressRow = document.querySelector('[data-comic-id="comic-in-progress"]');
     expect(inProgressRow).not.toBeNull();
@@ -408,7 +408,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
 
     // Click download button on downloaded comic in list view
     downloadedBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
-    expect(sandbox.confirm).toHaveBeenCalledWith(expect.stringContaining('Batman #2'));
+    expect(sandbox.confirm).toHaveBeenCalledWith(expect.stringContaining('Nightward #2'));
     expect(sandbox.deleteOfflineComic).toHaveBeenCalledWith('comic-in-progress');
     // Ensure ReadingLists.removeComicsFromList was NEVER called
     expect(sandbox.state.ReadingLists.removeComicsFromList).not.toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
     sandbox.confirm.mockClear();
     sandbox.deleteOfflineComic.mockClear();
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     const inProgressCard = document.querySelector('[data-comic-id="comic-in-progress"]');
     expect(inProgressCard).not.toBeNull();
@@ -440,7 +440,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
 
     // Clicking it prompts delete confirmation and deletes from offline DB
     cardDownloadBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
-    expect(sandbox.confirm).toHaveBeenCalledWith(expect.stringContaining('Batman #2'));
+    expect(sandbox.confirm).toHaveBeenCalledWith(expect.stringContaining('Nightward #2'));
     expect(sandbox.deleteOfflineComic).toHaveBeenCalledWith('comic-in-progress');
     expect(sandbox.state.ReadingLists.removeComicsFromList).not.toHaveBeenCalled();
 
@@ -543,7 +543,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
     sandbox.state.ReadingLists.fetchReadingLists = jest.fn().mockResolvedValue([
       {
         id: 'list-in-progress',
-        name: 'DC Event: The Metal Saga',
+        name: 'DC Event: The Metal Vela',
         created: '2026-09-21T00:00:00.000Z',
         readComics: 1,
         totalComics: 8,
@@ -565,7 +565,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
   it('9. isolates detail view by hiding overview controls and unhiding on back, and unifies detail toolbar secondary buttons', async () => {
     sandbox.state.ReadingLists.getReadingListDetails.mockResolvedValue({
       id: 'list-1',
-      name: 'Batman Run',
+      name: 'Nightward Run',
       items: sampleItems
     });
 
@@ -573,7 +573,7 @@ describe('Reading List Detail UI - Cover view, List view, Edit mode, Read/Resume
     expect(overview).not.toBeNull();
     expect(overview.classList.contains('hidden')).toBe(false);
 
-    await sandbox.showReadingListDetail('list-1', 'Batman Run', 'detailed');
+    await sandbox.showReadingListDetail('list-1', 'Nightward Run', 'detailed');
 
     // Overview controls must be hidden when entering detail view
     expect(overview.classList.contains('hidden')).toBe(true);

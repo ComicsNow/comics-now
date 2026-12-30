@@ -96,7 +96,7 @@ describe('Gemini Vision Cover Arbiter', () => {
         localMime: 'image/jpeg',
         candidatesWithImages: [
           {
-            title: 'Spider-Man #1',
+            title: 'Newt-Man #1',
             publisher: 'Marvel',
             imageData: { mimeType: 'image/jpeg', data: 'cand1base64' }
           }
@@ -190,7 +190,7 @@ describe('Gemini Vision Cover Arbiter', () => {
 
       const candidates = [
         {
-          title: 'Closer to Danger #23',
+          title: 'Nearer to Trouble #23',
           publisher: 'AAM-Markosia',
           coverUrl: mockCandidateCoverUrl
         }

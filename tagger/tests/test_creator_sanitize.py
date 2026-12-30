@@ -1,32 +1,32 @@
 """Creator-role sanitisation: marketing blurbs scraped into creator fields
-(e.g. "From ERIN CONNALLY comes THE CUTTING GARDEN") must not be stored as names."""
+(e.g. "From EDDA CONNOR comes THE PAPER ORCHARD") must not be stored as names."""
 
 from tagger_app.core import metadata
 
 
 def test_drops_marketing_blurb_from_penciller():
     meta = {
-        "series": "The Cutting Garden",
-        "penciller": "Erin Connally, ERIN CONNALLY comes THE CUTTING GARDEN",
+        "series": "The Paper Orchard",
+        "penciller": "Edda Connor, EDDA CONNOR comes THE PAPER ORCHARD",
     }
     out = metadata.resolve_creator_roles(meta)
-    assert out["penciller"] == "Erin Connally"
+    assert out["penciller"] == "Edda Connor"
 
 
 def test_drops_blurb_with_connective_verb():
     # "presents"/"from" style promo lines are not names
-    meta = {"writer": "Alan Moore, From Alan Moore presents Watchmen"}
+    meta = {"writer": "Aldo Marsh, From Aldo Marsh presents Clockkeepers"}
     out = metadata.resolve_creator_roles(meta)
     names = [n.strip() for n in out["writer"].split(",") if n.strip()]
-    assert names == ["Alan Moore"]
+    assert names == ["Aldo Marsh"]
 
 
 def test_keeps_legitimate_multiple_names():
-    meta = {"penciller": "Jim Lee, Scott Williams"}
+    meta = {"penciller": "Jan Lind, Stu Wilkes"}
     out = metadata.resolve_creator_roles(meta)
     names = [n.strip() for n in out["penciller"].split(",")]
-    assert "Jim Lee" in names
-    assert "Scott Williams" in names
+    assert "Jan Lind" in names
+    assert "Stu Wilkes" in names
 
 
 def test_keeps_hyphenated_and_short_names():
@@ -38,7 +38,7 @@ def test_keeps_hyphenated_and_short_names():
 
 
 def test_drops_entry_containing_series_title():
-    meta = {"series": "Uncanny Valley", "penciller": "Ana Perez, The Uncanny Valley Deluxe Edition"}
+    meta = {"series": "Copper Canyon", "penciller": "Ana Perez, The Copper Canyon Deluxe Edition"}
     out = metadata.resolve_creator_roles(meta)
     assert out["penciller"] == "Ana Perez"
 

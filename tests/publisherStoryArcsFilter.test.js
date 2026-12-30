@@ -77,7 +77,7 @@ describe('Story Arcs Button Count and View Scoping', () => {
         ok: true,
         storyArcs: [
           { id: 'arc-1', title: 'Knightfall', publisher: 'DC Comics' },
-          { id: 'arc-2', title: 'Court of Owls', publisher: 'DC Comics' }
+          { id: 'arc-2', title: 'Council of Crows', publisher: 'DC Comics' }
         ]
       })
     });
@@ -114,7 +114,7 @@ describe('Story Arcs Button Count and View Scoping', () => {
         storyArcs: [
           { id: 'arc-1', title: 'Knightfall', publisher: 'DC Comics' },
           { id: 'arc-2', title: 'Spider-Verse', publisher: 'Marvel' },
-          { id: 'arc-3', title: 'Spawn/Batman', publisher: 'Image Comics' }
+          { id: 'arc-3', title: 'Spawn/Nightward', publisher: 'Image Comics' }
         ]
       })
     });
@@ -159,7 +159,7 @@ describe('Story Arcs Button Count and View Scoping', () => {
 
     return fetchAllStoryArcs().then(() => {
       env.state.currentView = 'comics';
-      env.state.currentSeries = 'Batman';
+      env.state.currentSeries = 'Nightward';
       env.state.currentPublisher = 'DC Comics';
 
       updateStoryArcFilterButtonCount();
@@ -178,7 +178,7 @@ describe('Story Arcs Button Count and View Scoping', () => {
       json: async () => ({
         ok: true,
         storyArcs: [
-          { id: 'arc-1', title: 'Civil War', publisher: 'Marvel Comics' }
+          { id: 'arc-1', title: 'Quiet Feud', publisher: 'Marvel Comics' }
         ]
       })
     });
@@ -288,8 +288,8 @@ describe('Story Arcs Button Count and View Scoping', () => {
         publishers: {
           'DC Comics': {
             series: {
-              'Batman': [{ id: 1 }],
-              'Detective Comics': [{ id: 2 }]
+              'Nightward': [{ id: 1 }],
+              'Inspector Comics': [{ id: 2 }]
             }
           }
         }
@@ -328,7 +328,7 @@ describe('Story Arcs Button Count and View Scoping', () => {
         ok: true,
         storyArcs: [
           { id: 'arc-1', title: 'Knightfall', publisher: 'DC Comics' },
-          { id: 'arc-2', title: 'Civil War', publisher: 'Marvel' }
+          { id: 'arc-2', title: 'Quiet Feud', publisher: 'Marvel' }
         ]
       })
     });

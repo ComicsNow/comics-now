@@ -11,7 +11,7 @@ function createLibrarySandbox() {
     currentView: 'comics',
     currentRootFolder: '/media/comics',
     currentPublisher: 'DC',
-    currentSeries: 'Batman',
+    currentSeries: 'Nightward',
     activeFilter: 'in-progress',
     activeSmartFilter: 'latest',
     router: { navigate: jest.fn() }

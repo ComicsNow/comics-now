@@ -15,9 +15,9 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
 
     describe('SSRF Protection (isSafeWebUrl)', () => {
       test('permits legitimate public HTTP and HTTPS comic URLs', () => {
-        expect(isSafeWebUrl('https://leagueofcomicgeeks.com/comic/12345/batman-1')).toBe(true);
-        expect(isSafeWebUrl('http://comicvine.gamespot.com/batman/4000-12345/')).toBe(true);
-        expect(isSafeWebUrl('https://marvel.fandom.com/wiki/Amazing_Spider-Man_Vol_1_1')).toBe(true);
+        expect(isSafeWebUrl('https://leagueofcomicgeeks.com/comic/12345/nightward-1')).toBe(true);
+        expect(isSafeWebUrl('http://comicvine.gamespot.com/nightward/4000-12345/')).toBe(true);
+        expect(isSafeWebUrl('https://marvel.fandom.com/wiki/Leaping_Newt-Man_Vol_1_1')).toBe(true);
       });
 
       test('rejects loopback and local hostnames', () => {
@@ -36,7 +36,7 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
       });
 
       test('rejects RFC1918 private LAN IPs, alternate loopback, CGNAT, and IPv4-mapped IPv6', () => {
-        expect(isSafeWebUrl('http://192.168.0.110:3000/api/v1/settings')).toBe(false);
+        expect(isSafeWebUrl('http://192.168.1.50:3000/api/v1/settings')).toBe(false);
         expect(isSafeWebUrl('http://10.0.0.1/')).toBe(false);
         expect(isSafeWebUrl('http://10.123.45.67:3200/')).toBe(false);
         expect(isSafeWebUrl('http://172.16.0.1/')).toBe(false);
@@ -130,16 +130,16 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
     });
 
     test('fetchUrlAsMarkdown requests clean Markdown from r.jina.ai', async () => {
-      const mockMarkdown = '# Batman (2016) #1\n**Writer:** Tom King\n**Artist:** David Finch\n**Publisher:** DC Comics';
+      const mockMarkdown = '# Nightward (2016) #1\n**Writer:** Tom King\n**Artist:** David Finch\n**Publisher:** DC Comics';
       global.fetch = jest.fn().mockResolvedValue({
         ok: true,
         text: async () => mockMarkdown
       });
 
-      const result = await fetchUrlAsMarkdown('https://leagueofcomicgeeks.com/comic/12345/batman-1');
+      const result = await fetchUrlAsMarkdown('https://leagueofcomicgeeks.com/comic/12345/nightward-1');
       expect(result).toBe(mockMarkdown);
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://r.jina.ai/https://leagueofcomicgeeks.com/comic/12345/batman-1',
+        'https://r.jina.ai/https://leagueofcomicgeeks.com/comic/12345/nightward-1',
         expect.objectContaining({
           headers: expect.objectContaining({
             Accept: 'text/plain, text/markdown'
@@ -150,14 +150,14 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
 
     test('buildUrlMetadataPrompt includes filename, markdown content, and publisher codex', () => {
       const prompt = buildUrlMetadataPrompt({
-        url: 'https://dc.fandom.com/wiki/Batman_Vol_3_1',
-        markdownContent: '# Batman #1\nGotham City is under attack...',
-        filename: 'Batman 001 (2016).cbz',
+        url: 'https://dc.fandom.com/wiki/Nightward_Vol_3_1',
+        markdownContent: '# Nightward #1\nMockford City is under attack...',
+        filename: 'Nightward 001 (2016).cbz',
         publisherCodex: ['DC Comics', 'Marvel', 'Image']
       });
 
-      expect(prompt).toContain('Batman 001 (2016).cbz');
-      expect(prompt).toContain('Gotham City is under attack');
+      expect(prompt).toContain('Nightward 001 (2016).cbz');
+      expect(prompt).toContain('Mockford City is under attack');
       expect(prompt).toContain('DC Comics');
       expect(prompt).toContain('ComicInfo');
     });
@@ -170,9 +170,9 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
               parts: [
                 {
                   text: JSON.stringify({
-                    Series: 'Batman',
+                    Series: 'Nightward',
                     Number: '1',
-                    Title: 'I Am Gotham Part 1',
+                    Title: 'I Am Mockford Part 1',
                     Publisher: 'DC Comics',
                     Writer: 'Tom King',
                     Penciller: 'David Finch',
@@ -180,13 +180,13 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
                     Colorist: 'Jordie Bellaire',
                     Letterer: 'John Workman',
                     CoverArtist: 'David Finch',
-                    Summary: 'No one escapes Gotham intact.',
+                    Summary: 'No one escapes Mockford intact.',
                     Year: 2016,
                     Month: 6,
                     CoverDate: '2016-06-15',
-                    Characters: 'Batman, Duke Thomas, Commissioner Gordon',
+                    Characters: 'Nightward, Duke Thomas, Commissioner Gordon',
                     Teams: 'Bat-Family',
-                    StoryArc: 'I Am Gotham',
+                    StoryArc: 'I Am Mockford',
                     StoryArcNumber: '1'
                   })
                 }
@@ -200,7 +200,7 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
         // 1st call: Jina reader fetch
         .mockResolvedValueOnce({
           ok: true,
-          text: async () => '# Batman #1 Reviews and Credits'
+          text: async () => '# Nightward #1 Reviews and Credits'
         })
         // 2nd call: Gemini generateContent
         .mockResolvedValueOnce({
@@ -209,20 +209,20 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
         });
 
       const result = await extractMetadataFromUrl({
-        url: 'https://leagueofcomicgeeks.com/comic/12345/batman-1',
-        filename: 'Batman 001 (2016).cbz',
+        url: 'https://leagueofcomicgeeks.com/comic/12345/nightward-1',
+        filename: 'Nightward 001 (2016).cbz',
         publisherCodex: ['DC Comics', 'Marvel'],
         apiKey: 'test-gemini-key'
       });
 
-      expect(result.Series).toBe('Batman');
+      expect(result.Series).toBe('Nightward');
       expect(result.Number).toBe('1');
-      expect(result.Title).toBe('I Am Gotham Part 1');
+      expect(result.Title).toBe('I Am Mockford Part 1');
       expect(result.Publisher).toBe('DC Comics');
       expect(result.Writer).toBe('Tom King');
       expect(result.Penciller).toBe('David Finch');
-      expect(result.Characters).toContain('Batman');
-      expect(result.Web).toBe('https://leagueofcomicgeeks.com/comic/12345/batman-1');
+      expect(result.Characters).toContain('Nightward');
+      expect(result.Web).toBe('https://leagueofcomicgeeks.com/comic/12345/nightward-1');
 
       // Gemini request body requests maximum thinking level
       const geminiPayload = JSON.parse(global.fetch.mock.calls[1][1].body);
@@ -237,9 +237,9 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
               parts: [
                 {
                   text: JSON.stringify({
-                    Series: 'Detective Comics',
+                    Series: 'Inspector Comics',
                     Number: '27',
-                    Title: 'Detective Comics',
+                    Title: 'Inspector Comics',
                     Publisher: 'DC Comics'
                   })
                 }
@@ -252,7 +252,7 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
       global.fetch = jest.fn()
         .mockResolvedValueOnce({
           ok: true,
-          text: async () => 'Detective Comics 27 text'
+          text: async () => 'Inspector Comics 27 text'
         })
         .mockResolvedValueOnce({
           ok: true,
@@ -261,11 +261,11 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
 
       const result = await extractMetadataFromUrl({
         url: 'https://example.com/det27',
-        filename: 'Detective Comics 027.cbz',
+        filename: 'Inspector Comics 027.cbz',
         apiKey: 'test-key'
       });
 
-      expect(result.Series).toBe('Detective Comics');
+      expect(result.Series).toBe('Inspector Comics');
       expect(result.Title).toBe('');
     });
   });
@@ -384,17 +384,17 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
       const incrementSpy = jest.spyOn(geminiQuota, 'incrementDailyUsage');
 
       jest.spyOn(urlExtractorService, 'extractMetadataFromUrl').mockResolvedValueOnce({
-        Series: 'Batman',
+        Series: 'Nightward',
         Number: '1',
         Publisher: 'DC Comics',
         Writer: 'Tom King',
-        Web: 'https://leagueofcomicgeeks.com/comic/123/batman-1'
+        Web: 'https://leagueofcomicgeeks.com/comic/123/nightward-1'
       });
 
       const req = {
         body: {
-          url: 'https://leagueofcomicgeeks.com/comic/123/batman-1',
-          filename: 'Batman 001.cbz'
+          url: 'https://leagueofcomicgeeks.com/comic/123/nightward-1',
+          filename: 'Nightward 001.cbz'
         },
         user: { userId: 'default-user', role: 'admin' }
       };
@@ -406,7 +406,7 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
         expect.objectContaining({
           success: true,
           metadata: expect.objectContaining({
-            Series: 'Batman',
+            Series: 'Nightward',
             Number: '1',
             Publisher: 'DC Comics'
           })
@@ -423,8 +423,8 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
 
       const req = {
         body: {
-          url: 'https://leagueofcomicgeeks.com/comic/123/batman-1',
-          filename: 'Batman 001.cbz'
+          url: 'https://leagueofcomicgeeks.com/comic/123/nightward-1',
+          filename: 'Nightward 001.cbz'
         },
         user: { userId: 'default-user', role: 'admin' }
       };
@@ -500,7 +500,7 @@ describe('URL Metadata Extractor Service & Route (TDD)', () => {
       };
 
       loadClientScript(path.join(__dirname, '../public/js/metadata.js'), sandbox);
-      sandbox.window.renderMetadataDisplay({ Series: 'Batman', Number: '1' }, true);
+      sandbox.window.renderMetadataDisplay({ Series: 'Nightward', Number: '1' }, true);
 
       const tagContainer = form.querySelector('#tag-from-url-container');
       expect(tagContainer).not.toBeNull();

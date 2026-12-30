@@ -50,7 +50,7 @@ describe('Manual Metadata Search UX Fixes', () => {
       <div id="metadata-content">
         <section id="metadata-sub-cv">
           <form id="search-form">
-            <input id="search-query" value="Batman" />
+            <input id="search-query" value="Nightward" />
             <select id="search-source"><option value="all">All Sources</option></select>
             <select id="cv-resources"><option value="issue">Issue</option><option value="volume">Volume</option></select>
             <div id="cv-issue-number-container"><input id="search-issue-number" value="" /></div>
@@ -73,8 +73,8 @@ describe('Manual Metadata Search UX Fixes', () => {
         <section id="metadata-sub-form">
           <form id="metadata-form">
             <div id="save-status"></div>
-            <input name="Title" value="Detective Comics" />
-            <input name="Series" value="Batman" />
+            <input name="Title" value="Inspector Comics" />
+            <input name="Series" value="Nightward" />
             <button type="submit">Save Changes</button>
           </form>
         </section>
@@ -91,7 +91,7 @@ describe('Manual Metadata Search UX Fixes', () => {
       URLSearchParams,
       state: {
         API_BASE_URL: 'http://localhost:3000',
-        currentComic: { path: '/comics/issue.cbz', name: 'Batman 001.cbz' },
+        currentComic: { path: '/comics/issue.cbz', name: 'Nightward 001.cbz' },
         currentMetadata: {},
         metadataHasUnsavedChanges: false,
         renderMetadataDisplay: jest.fn(),
@@ -137,7 +137,7 @@ describe('Manual Metadata Search UX Fixes', () => {
     sandbox.state.metadataHasUnsavedChanges = true;
 
     // User clicks on a cover thumbnail to open the cover preview modal
-    sandbox.openCoverPreviewModal('https://example.com/cover.jpg', 'Batman #1');
+    sandbox.openCoverPreviewModal('https://example.com/cover.jpg', 'Nightward #1');
     const modal = document.getElementById('cover-preview-modal');
     expect(modal).toBeTruthy();
 
@@ -160,20 +160,20 @@ describe('Manual Metadata Search UX Fixes', () => {
     sandbox.cvState.allResults = [
       {
         id: 'metron-101',
-        name: 'Absolute Batman',
+        name: 'Absolute Nightward',
         issueNumber: '1',
         type: 'issue',
         source: 'metron',
         publisher: 'DC Comics',
         fullMetadata: {
-          Series: 'Absolute Batman',
+          Series: 'Absolute Nightward',
           Number: '1',
-          Writer: 'Scott Snyder'
+          Writer: 'Sven Snell'
         }
       },
       {
         id: 999,
-        name: 'Detective Comics',
+        name: 'Inspector Comics',
         issueNumber: '27',
         type: 'issue',
         source: 'comicvine',
@@ -191,19 +191,19 @@ describe('Manual Metadata Search UX Fixes', () => {
     firstRow.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(sandbox.state.renderMetadataDisplay).toHaveBeenCalledWith(
-      expect.objectContaining({ Series: 'Absolute Batman', Number: '1' }),
+      expect.objectContaining({ Series: 'Absolute Nightward', Number: '1' }),
       true
     );
     expect(items[0].classList.contains('selected-search-result')).toBe(true);
     expect(items[0].querySelector('.applied-result-badge')?.textContent).toContain('Applied');
-    expect(document.getElementById('search-status').textContent).toContain('Applied metadata from "Absolute Batman #1"');
-    expect(document.getElementById('save-status').textContent).toContain('Loaded metadata from "Absolute Batman #1"');
+    expect(document.getElementById('search-status').textContent).toContain('Applied metadata from "Absolute Nightward #1"');
+    expect(document.getElementById('save-status').textContent).toContain('Loaded metadata from "Absolute Nightward #1"');
 
     // Click second result (async ComicVine issue fetch)
     sandbox.window.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        Series: 'Detective Comics',
+        Series: 'Inspector Comics',
         Number: '27',
         Title: 'The Case of the Chemical Syndicate'
       })
@@ -216,8 +216,8 @@ describe('Manual Metadata Search UX Fixes', () => {
     expect(items[0].classList.contains('selected-search-result')).toBe(false);
     expect(items[1].classList.contains('selected-search-result')).toBe(true);
     expect(items[1].querySelector('.applied-result-badge')?.textContent).toContain('Applied');
-    expect(document.getElementById('search-status').textContent).toContain('Applied metadata from "Detective Comics #27"');
-    expect(document.getElementById('save-status').textContent).toContain('Loaded metadata from "Detective Comics #27"');
+    expect(document.getElementById('search-status').textContent).toContain('Applied metadata from "Inspector Comics #27"');
+    expect(document.getElementById('save-status').textContent).toContain('Loaded metadata from "Inspector Comics #27"');
   });
 
   test('Fix 3: Staging 2+ sources when Gemini is disabled enables synthesis button and synthesizes deterministically via /api/v1/metadata/synthesize', async () => {
@@ -228,17 +228,17 @@ describe('Manual Metadata Search UX Fixes', () => {
       id: 'cv-1',
       source: 'comicvine',
       type: 'issue',
-      name: 'Absolute Batman',
+      name: 'Absolute Nightward',
       issueNumber: '1',
-      fullMetadata: { Series: 'Absolute Batman', Number: '1', Writer: 'Scott Snyder' }
+      fullMetadata: { Series: 'Absolute Nightward', Number: '1', Writer: 'Sven Snell' }
     };
     const src2 = {
       id: 'metron-1',
       source: 'metron',
       type: 'issue',
-      name: 'Absolute Batman',
+      name: 'Absolute Nightward',
       issueNumber: '1',
-      fullMetadata: { Series: 'Absolute Batman', Title: 'The Zoo', Number: '1', Penciller: 'Nick Dragotta' }
+      fullMetadata: { Series: 'Absolute Nightward', Title: 'The Farm', Number: '1', Penciller: 'Nils Drago' }
     };
 
     sandbox.toggleStageSource(src1);
@@ -256,11 +256,11 @@ describe('Manual Metadata Search UX Fixes', () => {
         success: true,
         mode: 'deterministic',
         metadata: {
-          Series: 'Absolute Batman',
-          Title: 'The Zoo',
+          Series: 'Absolute Nightward',
+          Title: 'The Farm',
           Number: '1',
-          Writer: 'Scott Snyder',
-          Penciller: 'Nick Dragotta'
+          Writer: 'Sven Snell',
+          Penciller: 'Nils Drago'
         }
       })
     });
@@ -273,10 +273,10 @@ describe('Manual Metadata Search UX Fixes', () => {
     );
     expect(sandbox.state.renderMetadataDisplay).toHaveBeenCalledWith(
       expect.objectContaining({
-        Series: 'Absolute Batman',
-        Title: 'The Zoo',
-        Writer: 'Scott Snyder',
-        Penciller: 'Nick Dragotta'
+        Series: 'Absolute Nightward',
+        Title: 'The Farm',
+        Writer: 'Sven Snell',
+        Penciller: 'Nils Drago'
       }),
       true
     );

@@ -297,7 +297,7 @@ describe('Offline Comic Viewer Fixes', () => {
 
       const promise = sandbox.getNextComicInStoryArc({
         id: 'c1',
-        series: 'Saga',
+        series: 'Vela',
         metadata: { Number: '1' }
       });
 

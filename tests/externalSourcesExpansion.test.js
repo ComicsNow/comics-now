@@ -56,18 +56,18 @@ describe('External Metadata Sources Expansion', () => {
         json: async () => [
           {
             source: 'hardcover',
-            title: 'Saga, Volume 1',
-            series: 'Saga',
+            title: 'Vela, Volume 1',
+            series: 'Vela',
             volume: '1',
             number: '1',
             year: '2012',
             pages: '160',
-            cover_artist: 'Fiona Staples',
-            writer: 'Brian K. Vaughan',
+            cover_artist: 'Freya Stokes',
+            writer: 'Bryn K. Vance',
             publisher: 'Image Comics',
             publish_date: '2012-10-10',
-            cover_image_url: 'https://assets.hardcover.app/editions/saga-v1.jpg',
-            source_url: 'https://hardcover.app/books/saga-volume-1'
+            cover_image_url: 'https://assets.hardcover.app/editions/vela-v1.jpg',
+            source_url: 'https://hardcover.app/books/vela-volume-1'
           }
         ]
       };
@@ -85,13 +85,13 @@ describe('External Metadata Sources Expansion', () => {
     const server = await startTestServer(app);
     try {
       const res = await origFetch(
-        `${server.baseUrl}/api/v1/search/external?source=hardcover&query=Saga&year=2012&issueNumber=1`
+        `${server.baseUrl}/api/v1/search/external?source=hardcover&query=Vela&year=2012&issueNumber=1`
       );
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(forwardedBody).toEqual(expect.objectContaining({
         source: 'hardcover',
-        query: 'Saga',
+        query: 'Vela',
         year: '2012',
         issue_number: '1',
         hardcover_api_key: 'mock-hardcover-token-test-001'
@@ -100,7 +100,7 @@ describe('External Metadata Sources Expansion', () => {
       expect(data.results[0].fullMetadata.Volume).toBe('1');
       expect(data.results[0].fullMetadata.Year).toBe('2012');
       expect(data.results[0].fullMetadata.PageCount).toBe('160');
-      expect(data.results[0].fullMetadata.CoverArtist).toBe('Fiona Staples');
+      expect(data.results[0].fullMetadata.CoverArtist).toBe('Freya Stokes');
     } finally {
       await server.close();
     }
@@ -118,18 +118,18 @@ describe('External Metadata Sources Expansion', () => {
         {
           source: 'bedetheque',
           metadata: {
-            series: 'Astérix',
+            series: 'Mockérix',
             number: '1',
             publisher: 'Dargaud',
-            writer: 'René Goscinny',
-            penciller: 'Albert Uderzo',
+            writer: 'Rémi Gaspard',
+            penciller: 'Alain Uberti',
             genre: 'Adventure, Humor'
           }
         },
         {
           source: 'openlibrary',
           metadata: {
-            series: 'Astérix',
+            series: 'Mockérix',
             number: '1',
             description: 'The indomitable Gauls resist the Roman Empire in this beloved European comic album.'
           }
@@ -138,8 +138,8 @@ describe('External Metadata Sources Expansion', () => {
     });
 
     expect(merged.Publisher).toBe('Dargaud');
-    expect(merged.Writer).toBe('René Goscinny');
-    expect(merged.Penciller).toBe('Albert Uderzo');
+    expect(merged.Writer).toBe('Rémi Gaspard');
+    expect(merged.Penciller).toBe('Alain Uberti');
     expect(merged.Summary).toContain('indomitable Gauls');
   });
 });

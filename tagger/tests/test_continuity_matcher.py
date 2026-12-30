@@ -43,12 +43,12 @@ def mock_dbs(tmp_path):
     # Event from 2024
     upsert_reading_order(ro_conn, {
         "id": "dc-ko",
-        "title": "DC K.O.",
+        "title": "DC T.K.",
         "publisher": "DC Comics",
         "issue_count": 1,
     })
     upsert_reading_order_issues(ro_conn, "dc-ko", [
-        {"series_name": "Justice League Unlimited", "issue_number": "6", "position": 1, "part_number": 1, "publication_date": "Nov 2024"},
+        {"series_name": "Harbour Guild Unlimited", "issue_number": "6", "position": 1, "part_number": 1, "publication_date": "Nov 2024"},
     ])
     ro_conn.close()
 
@@ -75,7 +75,7 @@ def mock_dbs(tmp_path):
             VALUES
             ('c1', 'Crisis on Infinite Earths (1985) #01.cbz', 'Crisis on Infinite Earths', 'DC Comics', '{"Series": "Crisis on Infinite Earths", "Number": "1", "Year": "1985"}'),
             ('c2', 'Crisis on Infinite Earths (1985) #02.cbz', 'Crisis on Infinite Earths', 'DC Comics', '{"Series": "Crisis on Infinite Earths", "Number": "2", "Year": "1985"}'),
-            ('c_jlu_2005', '06 Justice League Unlimited - In the Dimming Light [DC Comics] (2005) #20.cbz', 'Justice League Unlimited', 'DC Comics', '{"Series": "Justice League Unlimited", "Number": "20", "Year": "2005"}');
+            ('c_jlu_2005', '06 Harbour Guild Unlimited - In the Dimming Light [DC Comics] (2005) #20.cbz', 'Harbour Guild Unlimited', 'DC Comics', '{"Series": "Harbour Guild Unlimited", "Number": "20", "Year": "2005"}');
             """
         )
     cn_conn.close()
@@ -86,7 +86,7 @@ def mock_dbs(tmp_path):
 def test_normalize_series():
     assert normalize_series("Crisis on Infinite Earths (1985)") == "crisis on infinite earths"
     assert normalize_series("Civil War: Front Line") == "front line"
-    assert normalize_series("Batman/Superman: World's Finest") == "batman superman world's finest"
+    assert normalize_series("Nightward/Skywarden: Town's Bravest") == "nightward skywarden town's bravest"
 
 
 def test_is_issue_in_range():
@@ -122,14 +122,14 @@ def test_publisher_compatibility_guard():
 
 
 def test_normalize_series_strips_volume_and_article():
-    assert normalize_series("The Amazing Spider-Man") == "amazing spider man"
-    assert normalize_series("Batman (Vol. 3)") == "batman"
-    assert normalize_series("The Flash Vol 5") == "flash"
-    assert normalize_series("Superman (2018)") == "superman"
+    assert normalize_series("The Leaping Newt-Man") == "leaping newt man"
+    assert normalize_series("Nightward (Vol. 3)") == "nightward"
+    assert normalize_series("The Dart Vol 5") == "dart"
+    assert normalize_series("Skywarden (2018)") == "skywarden"
 
 
 def test_collected_issues_range_matching():
-    summary_v3 = "Collects Batman/Superman: World’s Finest (2022) issues 12 – 17."
+    summary_v3 = "Collects Nightward/Skywarden: Town’s Bravest (2022) issues 12 – 17."
     range_v3 = extract_collected_issues(summary_v3)
     assert range_v3 == (12.0, 17.0)
     # Lazarus planet has issues 1-6 -> should NOT match
@@ -145,38 +145,38 @@ def test_collected_issues_range_matching():
 
 def test_extract_issue_number():
     # Ignore leading track number and grab explicit '#20'
-    name1 = "06 Justice League Unlimited - In the Dimming Light [DC Comics] (2005) #20.cbz"
+    name1 = "06 Harbour Guild Unlimited - In the Dimming Light [DC Comics] (2005) #20.cbz"
     assert extract_issue_number(name1) == "20"
 
     # Explicit metadata number takes priority
     assert extract_issue_number(name1, meta_number="20") == "20"
 
     # Unnumbered title without '#'
-    name2 = "01 Absolute Power Omnibus [DC Comics] (2026).cbz"
+    name2 = "01 Total Might Omnibus [DC Comics] (2026).cbz"
     assert extract_issue_number(name2) == ""
 
 
 def test_false_positive_rejection_for_jlu_2005(mock_dbs):
-    # JLU #6 in DC K.O. (2024) must NOT match JLU (2005) #20
+    # JLU #6 in DC T.K. (2024) must NOT match JLU (2005) #20
     jlu_issue_2024 = {
-        "series_name": "Justice League Unlimited",
+        "series_name": "Harbour Guild Unlimited",
         "issue_number": "6",
         "publication_date": "Nov 2024"
     }
     direct_map = {
-        "justice league unlimited:::20": {
+        "harbour guild unlimited:::20": {
             "id": "c_jlu_2005",
             "issueNum": "20",
             "year": 2005,
-            "normSeries": "justice league unlimited",
+            "normSeries": "harbour guild unlimited",
             "normNum": "20"
         }
     }
     series_map = {
-        "justice league unlimited": [direct_map["justice league unlimited:::20"]]
+        "harbour guild unlimited": [direct_map["harbour guild unlimited:::20"]]
     }
     match = find_owned_comic(jlu_issue_2024, direct_map, series_map)
-    assert match is None, "Justice League Unlimited (2005) #20 was falsely matched to DC K.O. (2024) issue #6!"
+    assert match is None, "Harbour Guild Unlimited (2005) #20 was falsely matched to DC T.K. (2024) issue #6!"
 
 
 def test_expand_publisher_aliases():
@@ -202,7 +202,7 @@ def test_get_story_arcs_with_completeness(mock_dbs):
     assert crisis["missingCount"] == 1
     assert crisis["completenessPercent"] == 66.7
 
-    # DC K.O. has 0 owned because JLU 2005 is not a match!
+    # DC T.K. has 0 owned because JLU 2005 is not a match!
     dcko = [a for a in arcs if a["id"] == "dc-ko"][0]
     assert dcko["ownedCount"] == 0
 

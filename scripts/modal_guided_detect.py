@@ -14,6 +14,7 @@ import sys
 import time
 
 # Prioritize internal scripts/modal helper package, with fallback to MODAL_BACKFILL_DIR
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCAL_MODAL_DIR = str(pathlib.Path(__file__).parent / "modal")
 if os.path.exists(LOCAL_MODAL_DIR) and LOCAL_MODAL_DIR not in sys.path:
     sys.path.insert(0, LOCAL_MODAL_DIR)
@@ -108,13 +109,13 @@ def check_environment() -> dict:
     return res
 
 
-def setup_environment(models_dir: str = "/opt/comics-now/models") -> dict:
+def setup_environment(models_dir: str = str(ROOT / "models")) -> dict:
     import subprocess
     import pathlib
 
     models_path = pathlib.Path(models_dir)
     if not models_path.exists():
-        models_path = pathlib.Path(__file__).parent.parent / "models"
+        models_path = ROOT / "models"
 
     env_status = check_environment()
     models_uploaded = env_status.get("modelsUploaded", False)
@@ -257,7 +258,7 @@ def main():
     parser.add_argument("--comic-id", type=str, help="Comic ID")
     parser.add_argument("--comic-path", type=str, help="Comic archive path")
     parser.add_argument("--type", type=str, default="western", help="Comic type (western|manga)")
-    parser.add_argument("--output-dir", type=str, default="/opt/comics-now/metadata/guided_view", help="Sidecar output directory")
+    parser.add_argument("--output-dir", type=str, default=str(ROOT / "metadata" / "guided_view"), help="Sidecar output directory")
 
     args = parser.parse_args()
 

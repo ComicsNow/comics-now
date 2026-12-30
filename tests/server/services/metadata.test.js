@@ -88,7 +88,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
     });
 
     it('should strip bookstore ads, reviews boilerplates, and placeholders', () => {
-      const boilerplate = 'Read reviews and discussion of DC Finest: War – The Big Five Arrive TP from Bill Finger, published by DC Comics';
+      const boilerplate = 'Read reviews and discussion of QX Finest: War – The Tall Six Depart TP from Bob Fenner, published by DC Comics';
       expect(cleanDescription(boilerplate)).toBe('');
 
       const realWithPromo = 'Synopsis: Duncan was the naive son of a minor nobleman. Available now from Waterstones.';
@@ -100,7 +100,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
     });
 
     it('should discard foreign language descriptions (German, French, Spanish)', () => {
-      const germanDesc = 'Der junge Peter Parker wird von einer radioaktiven Spinne gebissen und erhält übermenschliche Kräfte.';
+      const germanDesc = 'Der junge Perry Potter-Mock wird von einer radioaktiven Molch gebissen und erhält übermenschliche Kräfte.';
       expect(cleanDescription(germanDesc)).toBe('');
 
       const frenchDesc = 'Une aventure palpitante où le jeune héros découvre ses pouvoirs et affronte de dangereux ennemis.';
@@ -109,8 +109,8 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
       const spanishDesc = 'Una historia increíble donde los héroes unen sus fuerzas para salvar el mundo de una terrible amenaza.';
       expect(cleanDescription(spanishDesc)).toBe('');
 
-      const englishDesc = 'Peter Parker gains extraordinary powers after being bitten by a radioactive spider in this classic origin story.';
-      expect(cleanDescription(englishDesc)).toBe('Peter Parker gains extraordinary powers after being bitten by a radioactive spider in this classic origin story.');
+      const englishDesc = 'Perry Potter-Mock gains extraordinary powers after being bitten by a radioactive spider in this classic origin story.';
+      expect(cleanDescription(englishDesc)).toBe('Perry Potter-Mock gains extraordinary powers after being bitten by a radioactive spider in this classic origin story.');
     });
   });
 
@@ -148,7 +148,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
   describe('buildComicInfoXml', () => {
     it('should generate well-formed XML from metadata object with normalized fields', () => {
       const metadata = {
-        Series: 'Amazing Spider-Man',
+        Series: 'Leaping Newt-Man',
         Number: '1',
         Publisher: 'Marvel Comics',
         Year: '1963',
@@ -156,7 +156,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
       };
       const xml = buildComicInfoXml(metadata);
       expect(xml).toContain('<ComicInfo');
-      expect(xml).toContain('<Series>Amazing Spider-Man</Series>');
+      expect(xml).toContain('<Series>Leaping Newt-Man</Series>');
       expect(xml).toContain('<Number>1</Number>');
       expect(xml).toContain('<Publisher>Marvel</Publisher>');
       expect(xml).toContain('<Year>1963</Year>');
@@ -170,62 +170,62 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
 
     it('should preserve Title when options.preserveTitle is true even if matching series', () => {
       const xml = buildComicInfoXml({
-        Title: 'Batman #45',
-        Series: 'Batman',
+        Title: 'Nightward #45',
+        Series: 'Nightward',
         Number: '45',
         Publisher: 'DC Comics'
       }, { preserveTitle: true });
-      expect(xml).toContain('<Title>Batman #45</Title>');
-      expect(xml).toContain('<Series>Batman</Series>');
+      expect(xml).toContain('<Title>Nightward #45</Title>');
+      expect(xml).toContain('<Series>Nightward</Series>');
     });
 
-    it('should preserve Title when options.preserveTitle is true even for standalone volume labels (e.g. Animal and vol 1)', () => {
+    it('should preserve Title when options.preserveTitle is true even for standalone volume labels (e.g. Mammal and vol 1)', () => {
       const xml = buildComicInfoXml({
         Title: 'vol 1',
-        Series: 'Animal',
+        Series: 'Mammal',
         Number: '1',
         Publisher: 'DC Comics'
       }, { preserveTitle: true });
       expect(xml).toContain('<Title>vol 1</Title>');
-      expect(xml).toContain('<Series>Animal</Series>');
+      expect(xml).toContain('<Series>Mammal</Series>');
     });
   });
 
   describe('getComicInfoFromArchive', () => {
     it('should prioritize reading adjacent .ComicInfo.xml sidecar if it exists', async () => {
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
-      const sidecarPath = path.join(tempDir, 'spider-man_1.ComicInfo.xml');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
+      const sidecarPath = path.join(tempDir, 'newt-man_1.ComicInfo.xml');
 
       // Create a dummy zip file (with nothing inside)
       await createRealCbzFile(comicPath, null);
 
       // Create the sidecar file adjacent to it
-      const sidecarXml = buildComicInfoXml({ Series: 'Amazing Spider-Man (Sidecar)', Number: '1' });
+      const sidecarXml = buildComicInfoXml({ Series: 'Leaping Newt-Man (Sidecar)', Number: '1' });
       fs.writeFileSync(sidecarPath, sidecarXml, 'utf-8');
 
       // Read metadata using the real service
       const metadata = await getComicInfoFromArchive(comicPath);
 
-      expect(metadata.Series).toBe('Amazing Spider-Man (Sidecar)');
+      expect(metadata.Series).toBe('Leaping Newt-Man (Sidecar)');
       expect(metadata.Number).toBe('1');
     });
 
     it('should fall back to reading inside archive if sidecar does not exist', async () => {
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
 
       // Create a real ZIP archive with internal ComicInfo.xml
-      const internalXml = buildComicInfoXml({ Series: 'Spider-Man (Zip Internal)', Number: '2' });
+      const internalXml = buildComicInfoXml({ Series: 'Newt-Man (Zip Internal)', Number: '2' });
       await createRealCbzFile(comicPath, internalXml);
 
       // Read metadata using the real service (no sidecar exists on disk)
       const metadata = await getComicInfoFromArchive(comicPath);
 
-      expect(metadata.Series).toBe('Spider-Man (Zip Internal)');
+      expect(metadata.Series).toBe('Newt-Man (Zip Internal)');
       expect(metadata.Number).toBe('2');
     });
 
     it('should return empty object if neither sidecar nor internal XML exist', async () => {
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
 
       // Create a real ZIP file with no XML
       await createRealCbzFile(comicPath, null);
@@ -239,13 +239,13 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
     it('should write to adjacent .ComicInfo.xml when in sidecar mode', async () => {
       getMetadataStorage.mockReturnValue('sidecar');
       
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
-      const sidecarPath = path.join(tempDir, 'spider-man_1.ComicInfo.xml');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
+      const sidecarPath = path.join(tempDir, 'newt-man_1.ComicInfo.xml');
 
       // Create CBZ file
       await createRealCbzFile(comicPath, null);
 
-      const metadata = { Series: 'Amazing Spider-Man', Number: '1' };
+      const metadata = { Series: 'Leaping Newt-Man', Number: '1' };
 
       // Save metadata
       await saveMetadataToComic(comicPath, metadata);
@@ -254,19 +254,19 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
       expect(fs.existsSync(sidecarPath)).toBe(true);
 
       const writtenXml = fs.readFileSync(sidecarPath, 'utf-8');
-      expect(writtenXml).toContain('<Series>Amazing Spider-Man</Series>');
+      expect(writtenXml).toContain('<Series>Leaping Newt-Man</Series>');
       expect(writtenXml).toContain('<Number>1</Number>');
     });
 
     it('should skip disk writes entirely in db-only mode', async () => {
       getMetadataStorage.mockReturnValue('db');
 
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
-      const sidecarPath = path.join(tempDir, 'spider-man_1.ComicInfo.xml');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
+      const sidecarPath = path.join(tempDir, 'newt-man_1.ComicInfo.xml');
 
       await createRealCbzFile(comicPath, null);
 
-      const metadata = { Series: 'Amazing Spider-Man' };
+      const metadata = { Series: 'Leaping Newt-Man' };
       await saveMetadataToComic(comicPath, metadata);
 
       // Verify sidecar file does not exist
@@ -280,19 +280,19 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
     it('should write to internal archive when in archive mode and file is CBZ', async () => {
       getMetadataStorage.mockReturnValue('archive');
 
-      const comicPath = path.join(tempDir, 'spider-man_1.cbz');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbz');
 
       // Create a real ZIP archive with no XML
       await createRealCbzFile(comicPath, null);
 
-      const metadata = { Series: 'Amazing Spider-Man Internal', Number: '10' };
+      const metadata = { Series: 'Leaping Newt-Man Internal', Number: '10' };
 
       // Save metadata (re-packs the zip archive on disk)
       await saveMetadataToComic(comicPath, metadata);
 
       // Verify that the metadata was written inside the archive by reading it back
       const parsed = await getComicInfoFromArchive(comicPath);
-      expect(parsed.Series).toBe('Amazing Spider-Man Internal');
+      expect(parsed.Series).toBe('Leaping Newt-Man Internal');
       expect(parsed.Number).toBe('10');
     });
 
@@ -300,12 +300,12 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
       getMetadataStorage.mockReturnValue('archive');
 
       // CBR file extension
-      const comicPath = path.join(tempDir, 'spider-man_1.cbr');
+      const comicPath = path.join(tempDir, 'newt-man_1.cbr');
 
       // Create a dummy file on disk
       fs.writeFileSync(comicPath, 'dummy-cbr-data');
 
-      const metadata = { Series: 'Amazing Spider-Man CBR' };
+      const metadata = { Series: 'Leaping Newt-Man CBR' };
 
       // This should return without error and not touch the file
       await saveMetadataToComic(comicPath, metadata);
@@ -326,7 +326,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
 
     it('should skip save if metadata object is empty', async () => {
       getMetadataStorage.mockReturnValue('sidecar');
-      const comicPath = path.join(tempDir, 'spider-man_empty.cbz');
+      const comicPath = path.join(tempDir, 'newt-man_empty.cbz');
       await createRealCbzFile(comicPath, null);
 
       const { getLogs } = require('../../../server/logger');
@@ -335,7 +335,7 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
       await saveMetadataToComic(comicPath, {});
 
       // Verify sidecar file does not exist
-      const sidecarPath = path.join(tempDir, 'spider-man_empty.ComicInfo.xml');
+      const sidecarPath = path.join(tempDir, 'newt-man_empty.ComicInfo.xml');
       expect(fs.existsSync(sidecarPath)).toBe(false);
 
       const logsAfter = getLogs().slice(beforeCount);
@@ -346,12 +346,12 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
     it('should log an error if save fails due to invalid/read-only path', async () => {
       getMetadataStorage.mockReturnValue('sidecar');
       // Using an invalid directory path to trigger write error
-      const comicPath = '/invalid-dir-123/spider-man_1.cbz';
+      const comicPath = '/invalid-dir-123/newt-man_1.cbz';
 
       const { getLogs } = require('../../../server/logger');
       const beforeCount = getLogs().length;
 
-      await saveMetadataToComic(comicPath, { Series: 'Spider-Man' });
+      await saveMetadataToComic(comicPath, { Series: 'Newt-Man' });
 
       const logsAfter = getLogs().slice(beforeCount);
       const hasLog = logsAfter.some(l => l.level === 'ERROR' && l.category === 'META' && l.message.includes('ComicInfo write-back failed'));
@@ -360,127 +360,127 @@ describe('Metadata Service - Real Integration Tests (No Mock filesystem)', () =>
   });
 
   describe('resolveCreatorRoles', () => {
-    it('should prune artists from writers when they appear in both (e.g., Ben Templesmith)', () => {
+    it('should prune artists from writers when they appear in both (e.g., Bo Temple)', () => {
       const meta = {
-        Writer: 'James Tynion IV, Ben Templesmith',
-        Penciller: 'Ben Templesmith'
+        Writer: 'Jonas Tilman IV, Bo Temple',
+        Penciller: 'Bo Temple'
       };
       resolveCreatorRoles(meta);
-      expect(meta.Writer).toBe('James Tynion IV');
-      expect(meta.Penciller).toBe('Ben Templesmith');
+      expect(meta.Writer).toBe('Jonas Tilman IV');
+      expect(meta.Penciller).toBe('Bo Temple');
     });
 
-    it('should extract artist from summary/description when missing (e.g., Martin Simmonds)', () => {
+    it('should extract artist from summary/description when missing (e.g., Milo Simms)', () => {
       const meta = {
-        Writer: 'James Tynion IV, Martin Simmonds, Letizia Cadonici',
-        Summary: 'Multiple Eisner Award-winning writer JAMES TYNION IV and Eisner Award-nominated artist MARTIN SIMMONDS test the limit, while fan-favorite artist LETIZIA CADONICI joins.'
+        Writer: 'Jonas Tilman IV, Milo Simms, Livia Cadorna',
+        Summary: 'Multiple Eisner Award-winning writer JONAS TILMAN IV and Eisner Award-nominated artist MILO SIMMS test the limit, while fan-favorite artist LIVIA CADORNA joins.'
       };
       resolveCreatorRoles(meta);
-      expect(meta.Writer).toBe('James Tynion IV');
-      expect(meta.Penciller).toBe('Martin Simmonds, Letizia Cadonici');
+      expect(meta.Writer).toBe('Jonas Tilman IV');
+      expect(meta.Penciller).toBe('Milo Simms, Livia Cadorna');
     });
 
     it('should disambiguate using seriesArtists known from other issues', () => {
       const meta = {
-        Writer: 'James Tynion IV, Martin Simmonds'
+        Writer: 'Jonas Tilman IV, Milo Simms'
       };
-      resolveCreatorRoles(meta, ['Martin Simmonds']);
-      expect(meta.Writer).toBe('James Tynion IV');
-      expect(meta.Penciller).toBe('Martin Simmonds');
+      resolveCreatorRoles(meta, ['Milo Simms']);
+      expect(meta.Writer).toBe('Jonas Tilman IV');
+      expect(meta.Penciller).toBe('Milo Simms');
     });
   });
 
   describe('cleanFormatAndEdition', () => {
     it('should strip TPB, HC, Hardcover, Softcover, Graphic Novel tags', () => {
-      expect(cleanFormatAndEdition('Batman - TPB')).toBe('Batman');
-      expect(cleanFormatAndEdition('Do a Powerbomb [HC]')).toBe('Do a Powerbomb');
-      expect(cleanFormatAndEdition('Saga Vol. 1 Graphic Novel')).toBe('Saga Vol. 1');
+      expect(cleanFormatAndEdition('Nightward - TPB')).toBe('Nightward');
+      expect(cleanFormatAndEdition('Do a Moonleap [HC]')).toBe('Do a Moonleap');
+      expect(cleanFormatAndEdition('Vela Vol. 1 Graphic Novel')).toBe('Vela Vol. 1');
       expect(cleanFormatAndEdition('Powers (Hardcover)')).toBe('Powers');
-      expect(cleanFormatAndEdition('Batman: Softcover Edition')).toBe('Batman');
+      expect(cleanFormatAndEdition('Nightward: Softcover Edition')).toBe('Nightward');
       expect(cleanFormatAndEdition('Thorgal (Trade Paperback)')).toBe('Thorgal');
     });
   });
 
   describe('splitVolumeSeriesAndTitle', () => {
     it('should extract volume numbers and series name', () => {
-      const res = splitVolumeSeriesAndTitle('Batman Vol. 1', '');
-      expect(res.series).toBe('Batman');
+      const res = splitVolumeSeriesAndTitle('Nightward Vol. 1', '');
+      expect(res.series).toBe('Nightward');
       expect(res.volume).toBe('1');
       expect(res.number).toBe('1');
     });
 
     it('should strip issue numbers like #1 or 01 from series', () => {
-      const res1 = splitVolumeSeriesAndTitle('Batman #1', '');
-      expect(res1.series).toBe('Batman');
+      const res1 = splitVolumeSeriesAndTitle('Nightward #1', '');
+      expect(res1.series).toBe('Nightward');
       expect(res1.number).toBe('1');
 
-      const res2 = splitVolumeSeriesAndTitle('Do a Powerbomb 01', '');
-      expect(res2.series).toBe('Do a Powerbomb');
+      const res2 = splitVolumeSeriesAndTitle('Do a Moonleap 01', '');
+      expect(res2.series).toBe('Do a Moonleap');
       expect(res2.number).toBe('1');
 
-      const res3 = splitVolumeSeriesAndTitle('Spider-Man #03', '');
-      expect(res3.series).toBe('Spider-Man');
+      const res3 = splitVolumeSeriesAndTitle('Newt-Man #03', '');
+      expect(res3.series).toBe('Newt-Man');
       expect(res3.number).toBe('3');
     });
   });
 
   describe('isTitleSameAsSeries', () => {
     it('should return true for identical series and title', () => {
-      expect(isTitleSameAsSeries('Batman', 'Batman')).toBe(true);
+      expect(isTitleSameAsSeries('Nightward', 'Nightward')).toBe(true);
     });
 
     it('should return true for series + issue number in title', () => {
-      expect(isTitleSameAsSeries('Batman #1', 'Batman')).toBe(true);
-      expect(isTitleSameAsSeries('Batman 01', 'Batman')).toBe(true);
+      expect(isTitleSameAsSeries('Nightward #1', 'Nightward')).toBe(true);
+      expect(isTitleSameAsSeries('Nightward 01', 'Nightward')).toBe(true);
     });
 
     it('should return true for generic issue or volume titles like #1 or 01', () => {
-      expect(isTitleSameAsSeries('#1', 'Batman')).toBe(true);
-      expect(isTitleSameAsSeries('Issue 1', 'Batman')).toBe(true);
-      expect(isTitleSameAsSeries('01', 'Batman')).toBe(true);
-      expect(isTitleSameAsSeries('1', 'Batman')).toBe(true);
+      expect(isTitleSameAsSeries('#1', 'Nightward')).toBe(true);
+      expect(isTitleSameAsSeries('Issue 1', 'Nightward')).toBe(true);
+      expect(isTitleSameAsSeries('01', 'Nightward')).toBe(true);
+      expect(isTitleSameAsSeries('1', 'Nightward')).toBe(true);
     });
 
     it('should return false for distinct issue titles', () => {
-      expect(isTitleSameAsSeries('The Court of Owls', 'Batman')).toBe(false);
-      expect(isTitleSameAsSeries('Vol. 1: The Court of Owls', 'Batman')).toBe(false);
+      expect(isTitleSameAsSeries('The Council of Crows', 'Nightward')).toBe(false);
+      expect(isTitleSameAsSeries('Vol. 1: The Council of Crows', 'Nightward')).toBe(false);
     });
   });
 
   describe('sanitizeMetadata', () => {
     it('should clean format tags, strip series numbers, and blank redundant title', () => {
       const meta = {
-        Series: 'Batman #1 - TPB',
-        Title: 'Batman #1',
+        Series: 'Nightward #1 - TPB',
+        Title: 'Nightward #1',
         Number: ''
       };
       sanitizeMetadata(meta);
-      expect(meta.Series).toBe('Batman');
+      expect(meta.Series).toBe('Nightward');
       expect(meta.Title).toBe('');
       expect(meta.Number).toBe('1');
     });
 
     it('should extract issue number from Title if number is missing and clear redundant title', () => {
       const meta = {
-        Series: 'Batman',
+        Series: 'Nightward',
         Title: '01',
         Number: ''
       };
       sanitizeMetadata(meta);
-      expect(meta.Series).toBe('Batman');
+      expect(meta.Series).toBe('Nightward');
       expect(meta.Title).toBe('');
       expect(meta.Number).toBe('1');
     });
 
     it('should retain non-redundant title', () => {
       const meta = {
-        Series: 'Batman #1 [HC]',
-        Title: 'The Court of Owls',
+        Series: 'Nightward #1 [HC]',
+        Title: 'The Council of Crows',
         Number: ''
       };
       sanitizeMetadata(meta);
-      expect(meta.Series).toBe('Batman');
-      expect(meta.Title).toBe('The Court of Owls');
+      expect(meta.Series).toBe('Nightward');
+      expect(meta.Title).toBe('The Council of Crows');
       expect(meta.Number).toBe('1');
     });
   });

@@ -117,40 +117,40 @@ describe('globals.js', () => {
 
   describe('pickMetadataValue', () => {
     it('returns the first matching value from metadata based on keys', () => {
-      const metadata = { Title: 'Batman', IssueNumber: '2' };
-      expect(globals.pickMetadataValue(metadata, ['StoryTitle', 'Title'])).toBe('Batman');
+      const metadata = { Title: 'Nightward', IssueNumber: '2' };
+      expect(globals.pickMetadataValue(metadata, ['StoryTitle', 'Title'])).toBe('Nightward');
       expect(globals.pickMetadataValue(metadata, ['IssueNumber', 'Number'])).toBe('2');
     });
 
     it('returns empty string if no keys match', () => {
-      const metadata = { Title: 'Batman' };
+      const metadata = { Title: 'Nightward' };
       expect(globals.pickMetadataValue(metadata, ['Series', 'Publisher'])).toBe('');
     });
 
     it('returns empty string if metadata is empty or keys are empty', () => {
       expect(globals.pickMetadataValue({}, ['Title'])).toBe('');
-      expect(globals.pickMetadataValue({ Title: 'Batman' }, [])).toBe('');
+      expect(globals.pickMetadataValue({ Title: 'Nightward' }, [])).toBe('');
     });
   });
 
   describe('sanitizeComicTitle', () => {
     it('strips common extensions', () => {
-      expect(globals.sanitizeComicTitle('Batman 01.cbz')).toBe('Batman 01');
-      expect(globals.sanitizeComicTitle('Superman.pdf')).toBe('Superman');
+      expect(globals.sanitizeComicTitle('Nightward 01.cbz')).toBe('Nightward 01');
+      expect(globals.sanitizeComicTitle('Skywarden.pdf')).toBe('Skywarden');
     });
 
     it('strips bracketed tags', () => {
-      expect(globals.sanitizeComicTitle('Batman 01 [Digital-HD]')).toBe('Batman 01');
-      expect(globals.sanitizeComicTitle('[Scanner] Batman 01')).toBe('Batman 01');
+      expect(globals.sanitizeComicTitle('Nightward 01 [Digital-HD]')).toBe('Nightward 01');
+      expect(globals.sanitizeComicTitle('[Scanner] Nightward 01')).toBe('Nightward 01');
     });
 
     it('strips leading sorting indices', () => {
-      expect(globals.sanitizeComicTitle('01 - Batman 01')).toBe('Batman 01');
-      expect(globals.sanitizeComicTitle('001 Batman 01')).toBe('Batman 01');
+      expect(globals.sanitizeComicTitle('01 - Nightward 01')).toBe('Nightward 01');
+      expect(globals.sanitizeComicTitle('001 Nightward 01')).toBe('Nightward 01');
     });
 
     it('replaces underscores and collapses spaces', () => {
-      expect(globals.sanitizeComicTitle('Batman_01   (2022)')).toBe('Batman 01 (2022)');
+      expect(globals.sanitizeComicTitle('Nightward_01   (2022)')).toBe('Nightward 01 (2022)');
     });
 
     it('returns original trimmed string if empty after cleaning', () => {

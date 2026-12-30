@@ -31,18 +31,18 @@ def _patch_get(monkeypatch, content):
 def _cover_a():
     from PIL import ImageDraw
     def d(img):
-        dr = ImageDraw.Draw(img)
-        dr.rectangle([0, 0, 150, 450], fill=(10, 20, 30))   # left dark block
-        dr.ellipse([180, 60, 280, 160], fill=(220, 40, 40))
+        mr = ImageDraw.Draw(img)
+        mr.rectangle([0, 0, 150, 450], fill=(10, 20, 30))   # left dark block
+        mr.ellipse([180, 60, 280, 160], fill=(220, 40, 40))
     return d
 
 
 def _cover_b():
     from PIL import ImageDraw
     def d(img):
-        dr = ImageDraw.Draw(img)
-        dr.rectangle([0, 300, 300, 450], fill=(240, 230, 10))  # bottom bright block
-        dr.ellipse([20, 20, 120, 120], fill=(20, 60, 200))
+        mr = ImageDraw.Draw(img)
+        mr.rectangle([0, 300, 300, 450], fill=(240, 230, 10))  # bottom bright block
+        mr.ellipse([20, 20, 120, 120], fill=(20, 60, 200))
     return d
 
 
@@ -90,7 +90,7 @@ def test_gcd_find_fallback_cover_comicvine(monkeypatch):
         "tagger_app.sources.comicvine.search_comicvine_multi",
         lambda query, api_key, limit=3: [{"cover_image_url": "https://comicvine.gamespot.com/cover123.jpg"}]
     )
-    cov = gcd.find_fallback_cover("Batman", "1", comicvine_api_key="mock_cv_key")
+    cov = gcd.find_fallback_cover("Nightward", "1", comicvine_api_key="mock_cv_key")
     assert cov == "https://comicvine.gamespot.com/cover123.jpg"
 
 
@@ -100,7 +100,7 @@ def test_gcd_find_fallback_cover_metron(monkeypatch):
         "tagger_app.sources.metron.search_metron_multi",
         lambda query, user, pwd: [{"cover_image_url": "https://metron.cloud/cover456.jpg"}]
     )
-    cov = gcd.find_fallback_cover("Spawn", "1", metron_user="u", metron_pass="p")
+    cov = gcd.find_fallback_cover("Ember", "1", metron_user="u", metron_pass="p")
     assert cov == "https://metron.cloud/cover456.jpg"
 
 
@@ -109,15 +109,15 @@ def test_gcd_find_fallback_cover_description_similarity(monkeypatch):
     # Two candidates returned: Candidate B has description matching GCD's description
     candidates = [
         {"cover_image_url": "https://comicvine.gamespot.com/cover_wrong.jpg", "description": "Totally different unrelated storyline in space."},
-        {"cover_image_url": "https://comicvine.gamespot.com/cover_correct.jpg", "description": "The Court of Owls attacks Gotham City and Bruce Wayne."}
+        {"cover_image_url": "https://comicvine.gamespot.com/cover_correct.jpg", "description": "The Council of Crows attacks Mockford City and Barnaby Wells."}
     ]
     monkeypatch.setattr(
         "tagger_app.sources.comicvine.search_comicvine_multi",
         lambda query, api_key, limit=5: candidates
     )
     cov = gcd.find_fallback_cover(
-        "Batman", "1",
-        description="Batman fights the Court of Owls across Gotham City.",
+        "Nightward", "1",
+        description="Nightward fights the Council of Crows across Mockford City.",
         comicvine_api_key="mock_key"
     )
     assert cov == "https://comicvine.gamespot.com/cover_correct.jpg"
@@ -145,14 +145,14 @@ def test_gcd_filters_nn_issues(monkeypatch):
     # Mock series response with 3 issue URLs
     series_resp = {
         "results": [{
-            "name": "3-D Batman",
+            "name": "3-D Nightward",
             "active_issues": ["https://www.comics.org/api/issue/1/", "https://www.comics.org/api/issue/2/", "https://www.comics.org/api/issue/3/"]
         }]
     }
 
-    issue_1 = {"series_name": "3-D Batman", "number": "[nn]", "notes": "Slipcase"}
-    issue_2 = {"series_name": "3-D Batman", "number": "#[nn] #[nn]", "notes": "Double"}
-    issue_3 = {"series_name": "3-D Batman", "number": "1", "notes": "Regular issue"}
+    issue_1 = {"series_name": "3-D Nightward", "number": "[nn]", "notes": "Slipcase"}
+    issue_2 = {"series_name": "3-D Nightward", "number": "#[nn] #[nn]", "notes": "Double"}
+    issue_3 = {"series_name": "3-D Nightward", "number": "1", "notes": "Regular issue"}
 
     def fake_get(url, *args, **kwargs):
         class Resp:
@@ -171,7 +171,7 @@ def test_gcd_filters_nn_issues(monkeypatch):
 
     monkeypatch.setattr(covers.requests, "get", fake_get)
     monkeypatch.setattr("requests.get", fake_get)
-    results = gcd.search_gcd_multi("3-D Batman")
+    results = gcd.search_gcd_multi("3-D Nightward")
     assert len(results) == 1
     assert results[0]["number"] == "1"
 
@@ -183,12 +183,12 @@ def test_gcd_resolve_skips_nn_candidates(monkeypatch):
         gcd,
         "search_gcd_multi",
         lambda *args, **kwargs: [
-            {"series": "3-D Batman", "number": "#[nn] #[nn]", "title": "3-D Batman #[nn] #[nn]"},
-            {"series": "3-D Batman", "number": "[nn]", "title": "3-D Batman #[nn]"},
-            {"series": "3-D Batman", "number": "1", "title": "3-D Batman #1"}
+            {"series": "3-D Nightward", "number": "#[nn] #[nn]", "title": "3-D Nightward #[nn] #[nn]"},
+            {"series": "3-D Nightward", "number": "[nn]", "title": "3-D Nightward #[nn]"},
+            {"series": "3-D Nightward", "number": "1", "title": "3-D Nightward #1"}
         ]
     )
-    candidates = gcd.resolve_gcd("3-D Batman 01.cbz")
+    candidates = gcd.resolve_gcd("3-D Nightward 01.cbz")
     assert len(candidates) == 1
     meta, score, source_url = candidates[0]
     assert meta.get("number") == "1"
@@ -258,9 +258,9 @@ def test_compare_covers_python_blocks_metadata_and_loopback_ssrf(monkeypatch, tm
     assert score_loop == 0.0
     assert len(network_calls) == 0
 
-    # 3. LAN URL (e.g. 192.168.0.50) must NOT be blocked by SSRF (safe for local setups)
-    covers.compare_covers_python(str(dummy_img), "http://192.168.0.50/cover.jpg")
-    assert "http://192.168.0.50/cover.jpg" in network_calls
+    # 3. LAN URL (e.g. 10.0.0.50) must NOT be blocked by SSRF (safe for local setups)
+    covers.compare_covers_python(str(dummy_img), "http://10.0.0.50/cover.jpg")
+    assert "http://10.0.0.50/cover.jpg" in network_calls
 
 
 

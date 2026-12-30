@@ -13,8 +13,8 @@ function createAuthOpenerSandbox({ fetchImpl, onLine = true, authEnabled = true 
   document.body.appendChild(viewerPagesDiv);
 
   const state = {
-    API_BASE_URL: '/comics-example-host',
-    APP_CONFIG: { baseUrl: '/comics-example-host', authEnabled },
+    API_BASE_URL: '/comics-mock',
+    APP_CONFIG: { baseUrl: '/comics-mock', authEnabled },
     viewerPagesDiv,
     pageUrlCache: new Map(),
     preloadedImages: new Map(),
@@ -106,12 +106,12 @@ describe('viewer-opener.js Cloudflare auth & encodePath handling', () => {
     await sandbox.openComicViewer({
       id: 'c1',
       name: 'Issue 1',
-      path: 'lib_0/DC Comics/Batman #1.cbz'
+      path: 'lib_0/DC Comics/Nightward #1.cbz'
     });
 
     const requestedUrl = fetchMock.mock.calls[0][0];
     const encodedParam = new URL(`http://localhost${requestedUrl}`).searchParams.get('path');
-    expect(Buffer.from(encodedParam, 'base64').toString('utf8')).toBe('lib_0/DC Comics/Batman #1.cbz');
+    expect(Buffer.from(encodedParam, 'base64').toString('utf8')).toBe('lib_0/DC Comics/Nightward #1.cbz');
   });
 
   it('detects 401 session expiry, shows sign-in reload message, and triggers guarded reload', async () => {
@@ -125,7 +125,7 @@ describe('viewer-opener.js Cloudflare auth & encodePath handling', () => {
     await sandbox.openComicViewer({
       id: 'c2',
       name: 'Issue 2',
-      path: 'lib_0/DC Comics/Batman #2.cbz'
+      path: 'lib_0/DC Comics/Nightward #2.cbz'
     });
 
     expect(viewerPagesDiv.textContent).toMatch(/session expired/i);

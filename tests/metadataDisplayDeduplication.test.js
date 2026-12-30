@@ -70,8 +70,8 @@ describe('Frontend Metadata Display - Canonical Key Deduplication', () => {
 
     const dualCasedData = {
       // PascalCase
-      Title: 'The Phantom Stranger',
-      Series: 'The Phantom Stranger Omnibus',
+      Title: 'The Hidden Wanderer',
+      Series: 'The Hidden Wanderer Omnibus',
       Number: '1',
       Publisher: 'DC Comics',
       Writer: 'John Broome',
@@ -79,12 +79,12 @@ describe('Frontend Metadata Display - Canonical Key Deduplication', () => {
       Year: '2023',
       CoverDate: '2023-08',
       // Lowercase / snake_case duplicates
-      title: 'The Phantom Stranger',
-      series: 'The Phantom Stranger Omnibus',
+      title: 'The Hidden Wanderer',
+      series: 'The Hidden Wanderer Omnibus',
       number: '1',
       issue: '1',
       issue_number: '1',
-      issue_title: 'The Phantom Stranger',
+      issue_title: 'The Hidden Wanderer',
       publisher: 'DC Comics',
       writer: 'John Broome',
       description: 'The greatest supernatural adventures.',
@@ -125,8 +125,8 @@ describe('Frontend Metadata Display - Canonical Key Deduplication', () => {
     loadClientScript(path.join(__dirname, '../public/js/metadata.js'), sandbox);
 
     const manualData = {
-      Title: 'Batman #45',
-      Series: 'Batman',
+      Title: 'Nightward #45',
+      Series: 'Nightward',
       Number: '45',
       Publisher: 'DC Comics'
     };
@@ -137,16 +137,16 @@ describe('Frontend Metadata Display - Canonical Key Deduplication', () => {
     const form = document.getElementById('metadata-form');
     const titleInput = form.querySelector('[name="Title"]');
     expect(titleInput).not.toBeNull();
-    expect(titleInput.value).toBe('Batman #45');
-    expect(manualData.Title).toBe('Batman #45');
+    expect(titleInput.value).toBe('Nightward #45');
+    expect(manualData.Title).toBe('Nightward #45');
   });
 
-  it('preserves generic volume/issue titles like "vol 1" when editing series like "Animal"', () => {
+  it('preserves generic volume/issue titles like "vol 1" when editing series like "Mammal"', () => {
     loadClientScript(path.join(__dirname, '../public/js/metadata.js'), sandbox);
 
     const animalData = {
       Title: 'vol 1',
-      Series: 'Animal',
+      Series: 'Mammal',
       Number: '1',
       Publisher: 'DC Comics'
     };

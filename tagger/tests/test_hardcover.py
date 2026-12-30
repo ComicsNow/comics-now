@@ -30,7 +30,7 @@ def test_build_auth_headers_normalizes_bearer():
 
 def test_resolve_hardcover_noops_without_api_key():
     msgs = []
-    res = hardcover.resolve_hardcover("Saga Vol. 1.cbz", api_key="", on_progress=msgs.append)
+    res = hardcover.resolve_hardcover("Vela Vol. 1.cbz", api_key="", on_progress=msgs.append)
     assert res == []
     assert any("Skipped" in m for m in msgs)
 
@@ -49,26 +49,26 @@ def test_search_hardcover_by_isbn_and_edition_extraction(monkeypatch):
                     {
                         "isbn_13": "9781607066019",
                         "isbn_10": "1607066017",
-                        "title": "Saga, Volume 1",
+                        "title": "Vela, Volume 1",
                         "pages": 160,
                         "release_date": "2012-10-10",
-                        "image": {"url": "https://assets.hardcover.app/editions/saga-v1.jpg"},
+                        "image": {"url": "https://assets.hardcover.app/editions/vela-v1.jpg"},
                         "publisher": {"name": "Image Comics"},
                         "book": {
                             "id": 101,
-                            "title": "Saga, Volume 1",
+                            "title": "Vela, Volume 1",
                             "description": "Two soldiers from opposite sides of a galactic war risk everything for their newborn daughter.",
                             "release_year": 2012,
-                            "slug": "saga-volume-1",
+                            "slug": "vela-volume-1",
                             "pages": 160,
                             "cached_tags": {"Genre": [{"tag": "Sci-Fi"}, {"tag": "Fantasy"}]},
-                            "image": {"url": "https://assets.hardcover.app/books/saga-v1.jpg"},
+                            "image": {"url": "https://assets.hardcover.app/books/vela-v1.jpg"},
                             "contributions": [
-                                {"contribution": "Writer", "author": {"name": "Brian K. Vaughan"}},
-                                {"contribution": "Illustrator", "author": {"name": "Fiona Staples"}},
+                                {"contribution": "Writer", "author": {"name": "Bryn K. Vance"}},
+                                {"contribution": "Illustrator", "author": {"name": "Freya Stokes"}},
                             ],
                             "book_series": [
-                                {"position": 1.0, "series": {"name": "Saga"}},
+                                {"position": 1.0, "series": {"name": "Vela"}},
                             ],
                         },
                     }
@@ -79,7 +79,7 @@ def test_search_hardcover_by_isbn_and_edition_extraction(monkeypatch):
     monkeypatch.setattr(hardcover.requests, "post", fake_post)
 
     res = hardcover.search_hardcover_multi(
-        "Saga",
+        "Vela",
         api_key="mock-hardcover-token-test-001",
         isbn="978-1-60706-601-9",
     )
@@ -88,15 +88,15 @@ def test_search_hardcover_by_isbn_and_edition_extraction(monkeypatch):
     assert captured["headers"]["Authorization"] == "Bearer mock-hardcover-token-test-001"
     assert "editions(" in captured["json"]["query"]
     assert captured["json"]["variables"]["isbn"] == "9781607066019"
-    assert item["series"] == "Saga"
+    assert item["series"] == "Vela"
     assert item["volume"] == "1"
-    assert item["writer"] == "Brian K. Vaughan"
-    assert item["penciller"] == "Fiona Staples"
+    assert item["writer"] == "Bryn K. Vance"
+    assert item["penciller"] == "Freya Stokes"
     assert item["publisher"] == "Image"
     assert item["pages"] == "160"
     assert item["isbn"] == "9781607066019"
-    assert item["cover_image_url"] == "https://assets.hardcover.app/editions/saga-v1.jpg"
-    assert item["source_url"] == "https://hardcover.app/books/saga-volume-1"
+    assert item["cover_image_url"] == "https://assets.hardcover.app/editions/vela-v1.jpg"
+    assert item["source_url"] == "https://hardcover.app/books/vela-volume-1"
 
 
 def test_search_hardcover_title_and_year_filter_selects_matching_edition(monkeypatch):
@@ -107,34 +107,34 @@ def test_search_hardcover_title_and_year_filter_selects_matching_edition(monkeyp
                 "books": [
                     {
                         "id": 1,
-                        "title": "Watchmen",
+                        "title": "Clockkeepers",
                         "release_year": 1987,
-                        "slug": "watchmen",
+                        "slug": "clockkeepers",
                         "image": {"url": "http://127.0.0.1/unsafe.jpg"},
-                        "contributions": [{"contribution": "Author", "author": {"name": "Alan Moore"}}],
+                        "contributions": [{"contribution": "Author", "author": {"name": "Aldo Marsh"}}],
                         "book_series": [],
                         "editions": [
                             {
                                 "isbn_13": "9780930289232",
                                 "pages": 416,
                                 "release_date": "1987-09-01",
-                                "image": {"url": "https://assets.hardcover.app/editions/watchmen-1987.jpg"},
+                                "image": {"url": "https://assets.hardcover.app/editions/clockkeepers-1987.jpg"},
                                 "publisher": {"name": "DC Comics"},
                             },
                             {
                                 "isbn_13": "9781779501127",
                                 "pages": 448,
                                 "release_date": "2019-05-01",
-                                "image": {"url": "https://assets.hardcover.app/editions/watchmen-2019.jpg"},
+                                "image": {"url": "https://assets.hardcover.app/editions/clockkeepers-2019.jpg"},
                                 "publisher": {"name": "DC Comics"},
                             },
                         ],
                     },
                     {
                         "id": 2,
-                        "title": "Watchmen Companion",
+                        "title": "Clockkeepers Companion",
                         "release_year": 2015,
-                        "slug": "watchmen-companion",
+                        "slug": "clockkeepers-companion",
                         "contributions": [],
                         "book_series": [],
                         "editions": [],
@@ -146,13 +146,13 @@ def test_search_hardcover_title_and_year_filter_selects_matching_edition(monkeyp
     monkeypatch.setattr(hardcover.requests, "post", fake_post)
 
     res = hardcover.search_hardcover_multi(
-        "Watchmen",
+        "Clockkeepers",
         api_key="mock-hardcover-token-test-001",
         year=2019,
     )
     assert len(res) == 1
     assert res[0]["pages"] == "448"
-    assert res[0]["cover_image_url"] == "https://assets.hardcover.app/editions/watchmen-2019.jpg"
+    assert res[0]["cover_image_url"] == "https://assets.hardcover.app/editions/clockkeepers-2019.jpg"
 
 
 def test_select_best_edition_rejects_unsafe_cover():

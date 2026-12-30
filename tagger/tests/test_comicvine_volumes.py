@@ -22,26 +22,26 @@ def test_search_volumes_uses_volume_resource(monkeypatch):
 
     monkeypatch.setattr(comicvine.requests, "get", fake_get)
     monkeypatch.setattr(comicvine, "fetch_comicvine_metadata",
-                        lambda url, key: {"title": "Saga", "publisher": "Image", "publish_date": "2014"})
+                        lambda url, key: {"title": "Vela", "publisher": "Image", "publish_date": "2014"})
 
-    out = comicvine.search_comicvine_volumes("Saga", "KEY", limit=3)
+    out = comicvine.search_comicvine_volumes("Vela", "KEY", limit=3)
     assert captured["params"]["resources"] == "volume"
-    assert out and out[0]["title"] == "Saga"
+    assert out and out[0]["title"] == "Vela"
 
 
 def test_resolve_runs_both_issue_and_volume(monkeypatch):
     calls = []
     monkeypatch.setattr(comicvine, "search_comicvine_multi",
                         lambda q, k, limit=5: (calls.append("issue") or
-                                               [{"title": "Saga #3", "cover_image_url": None,
+                                               [{"title": "Vela #3", "cover_image_url": None,
                                                  "source_url": "issue-url"}]))
     monkeypatch.setattr(comicvine, "search_comicvine_volumes",
                         lambda q, k, limit=5: (calls.append("volume") or
-                                               [{"title": "Saga", "publisher": "Image",
+                                               [{"title": "Vela", "publisher": "Image",
                                                  "publish_date": "2014", "cover_image_url": None,
                                                  "source_url": "volume-url"}]))
 
-    cands = comicvine.resolve_comicvine("Saga Vol 3 (2014).cbz", "KEY", cover_path=None)
+    cands = comicvine.resolve_comicvine("Vela Vol 3 (2014).cbz", "KEY", cover_path=None)
     assert "issue" in calls and "volume" in calls
     assert len(cands) == 2
 
@@ -49,14 +49,14 @@ def test_resolve_runs_both_issue_and_volume(monkeypatch):
 def test_volume_candidate_has_must_have_fields(monkeypatch):
     monkeypatch.setattr(comicvine, "search_comicvine_multi", lambda q, k, limit=5: [])
     monkeypatch.setattr(comicvine, "search_comicvine_volumes",
-                        lambda q, k, limit=5: [{"title": "Saga", "publisher": "Image",
+                        lambda q, k, limit=5: [{"title": "Vela", "publisher": "Image",
                                                 "publish_date": "2014", "cover_image_url": None,
                                                 "source_url": "volume-url"}])
 
-    cands = comicvine.resolve_comicvine("Saga Vol 3 (2014).cbz", "KEY", cover_path=None)
+    cands = comicvine.resolve_comicvine("Vela Vol 3 (2014).cbz", "KEY", cover_path=None)
     assert len(cands) == 1
     meta, score, url = cands[0]
-    assert meta["series"] == "Saga"            # series
+    assert meta["series"] == "Vela"            # series
     assert meta["number"] == "3"               # issue/volume number recovered from filename
     assert meta["publisher"] == "Image"        # publisher
     assert meta["year"] == "2014"              # year (from start_year)
@@ -65,9 +65,9 @@ def test_volume_candidate_has_must_have_fields(monkeypatch):
 def test_volume_number_defaults_when_absent(monkeypatch):
     monkeypatch.setattr(comicvine, "search_comicvine_multi", lambda q, k, limit=5: [])
     monkeypatch.setattr(comicvine, "search_comicvine_volumes",
-                        lambda q, k, limit=5: [{"title": "Watchmen", "publisher": "DC",
+                        lambda q, k, limit=5: [{"title": "Clockkeepers", "publisher": "DC",
                                                 "publish_date": "1986", "cover_image_url": None,
                                                 "source_url": "v"}])
-    cands = comicvine.resolve_comicvine("Watchmen (1986).cbz", "KEY", cover_path=None)
+    cands = comicvine.resolve_comicvine("Clockkeepers (1986).cbz", "KEY", cover_path=None)
     meta = cands[0][0]
-    assert meta["series"] == "Watchmen" and meta["number"] == "1"  # normalize default
+    assert meta["series"] == "Clockkeepers" and meta["number"] == "1"  # normalize default

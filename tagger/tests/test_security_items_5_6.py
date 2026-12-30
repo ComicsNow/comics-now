@@ -15,7 +15,7 @@ def test_config_enforces_comic_roots_allowlist(tmp_path, monkeypatch):
     allowed.mkdir()
     allowed_sub = allowed / "DC"
     allowed_sub.mkdir()
-    allowed_cbz = allowed_sub / "batman_1.cbz"
+    allowed_cbz = allowed_sub / "nightward_1.cbz"
     allowed_cbz.write_bytes(b"PK\x03\x04")
 
     outside = tmp_path / "comics_root_evil"
@@ -84,7 +84,7 @@ def test_library_store_scopes_user_status_and_fixes_zero_indexed_read_status(tmp
     conn.execute("CREATE TABLE user_comic_status (userId TEXT, comicId TEXT, lastReadPage INT, totalPages INT, PRIMARY KEY (userId, comicId))")
     conn.execute(
         "INSERT INTO comics VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        ("c1", "Batman #1 (2016).cbz", "Batman", "DC Comics", json.dumps({"Series": "Batman", "Number": "1", "Year": 2016}), "/mock/Batman #1.cbz", 20, 0),
+        ("c1", "Nightward #1 (2016).cbz", "Nightward", "DC Comics", json.dumps({"Series": "Nightward", "Number": "1", "Year": 2016}), "/mock/Nightward #1.cbz", 20, 0),
     )
     # User 1 finished comic (0-indexed page 19 of 20)
     conn.execute("INSERT INTO user_comic_status VALUES ('u1', 'c1', 19, 20)")
@@ -99,14 +99,14 @@ def test_library_store_scopes_user_status_and_fixes_zero_indexed_read_status(tmp
     _, series_u3, _, _ = _load_library_comics(cn_db, user_id="u3")
 
     # No duplicated rows in series_map!
-    assert len(series_u1["batman"]) == 1
-    assert len(series_u2["batman"]) == 1
-    assert len(series_u3["batman"]) == 1
+    assert len(series_u1["nightward"]) == 1
+    assert len(series_u2["nightward"]) == 1
+    assert len(series_u3["nightward"]) == 1
 
     # 0-indexed page 19 of 20 is "read", NOT "reading"
-    assert series_u1["batman"][0]["readStatus"] == "read"
-    assert series_u2["batman"][0]["readStatus"] == "reading"
-    assert series_u3["batman"][0]["readStatus"] == "unread"
+    assert series_u1["nightward"][0]["readStatus"] == "read"
+    assert series_u2["nightward"][0]["readStatus"] == "reading"
+    assert series_u3["nightward"][0]["readStatus"] == "unread"
 
 
 def test_story_arcs_matcher_supports_user_id_and_owned_ids(tmp_path):
@@ -116,7 +116,7 @@ def test_story_arcs_matcher_supports_user_id_and_owned_ids(tmp_path):
     conn.execute("CREATE TABLE user_comic_status (userId TEXT, comicId TEXT, lastReadPage INT, totalPages INT, PRIMARY KEY (userId, comicId))")
     conn.execute(
         "INSERT INTO comics VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        ("c1", "Batman #1 (2016).cbz", "Batman", "DC Comics", json.dumps({"Series": "Batman", "Number": "1", "Year": 2016}), "/mock/Batman #1.cbz", 10, 0),
+        ("c1", "Nightward #1 (2016).cbz", "Nightward", "DC Comics", json.dumps({"Series": "Nightward", "Number": "1", "Year": 2016}), "/mock/Nightward #1.cbz", 10, 0),
     )
     conn.execute("INSERT INTO user_comic_status VALUES ('u1', 'c1', 9, 10)")
     conn.commit()
@@ -126,10 +126,10 @@ def test_story_arcs_matcher_supports_user_id_and_owned_ids(tmp_path):
     rconn = sqlite3.connect(str(ro_db))
     init_continuity_db(rconn)
     rconn.execute(
-        "INSERT INTO reading_orders (id, title, publisher, url, issue_count) VALUES ('arc-1', 'Batman Arc', 'DC Comics', 'https://example.com/arc', 1)"
+        "INSERT INTO reading_orders (id, title, publisher, url, issue_count) VALUES ('arc-1', 'Nightward Arc', 'DC Comics', 'https://example.com/arc', 1)"
     )
     rconn.execute(
-        "INSERT INTO reading_order_issues (reading_order_id, position, series_name, issue_number, publication_date) VALUES ('arc-1', 1, 'Batman', '1', '2016-06-01')"
+        "INSERT INTO reading_order_issues (reading_order_id, position, series_name, issue_number, publication_date) VALUES ('arc-1', 1, 'Nightward', '1', '2016-06-01')"
     )
     rconn.commit()
     rconn.close()

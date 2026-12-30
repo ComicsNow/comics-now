@@ -20,7 +20,7 @@ describe('Guided-view sidecar route - revalidation caching', () => {
       id: 'comic-1',
       path: path.join(tempDir, 'comic.cbz'),
       publisher: 'DC',
-      series: 'Batman',
+      series: 'Nightward',
       guidedViewStatus: 'completed',
       guidedViewPath: sidecarPath
     };

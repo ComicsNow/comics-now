@@ -51,7 +51,7 @@ describe('Sync Module - Device & Progress Synchronization', () => {
               DC: {
                 _counts: { read: 0, 'in-progress': 0, unread: 1 },
                 series: {
-                  Batman: [
+                  Nightward: [
                     { id: 'comic-1', totalPages: 20, progress: { lastReadPage: 0 } }
                   ]
                 }
@@ -62,7 +62,7 @@ describe('Sync Module - Device & Progress Synchronization', () => {
       },
       fetch: jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) }))
     };
-    sandbox.state.library.main.publishers.DC.series.Batman._counts = { read: 0, 'in-progress': 0, unread: 1 };
+    sandbox.state.library.main.publishers.DC.series.Nightward._counts = { read: 0, 'in-progress': 0, unread: 1 };
     vm.createContext(sandbox);
 
     loadClientScript('public/js/sync/device.js');
@@ -96,10 +96,10 @@ describe('Sync Module - Device & Progress Synchronization', () => {
 
   test('updateLocalProgressAndCounts modifies comic page and decrements unread count', () => {
     sandbox.updateLocalProgressAndCounts('comic-1', 5);
-    const comic = sandbox.state.library.main.publishers.DC.series.Batman[0];
+    const comic = sandbox.state.library.main.publishers.DC.series.Nightward[0];
     expect(comic.progress.lastReadPage).toBe(5);
 
-    const counts = sandbox.state.library.main.publishers.DC.series.Batman._counts;
+    const counts = sandbox.state.library.main.publishers.DC.series.Nightward._counts;
     expect(counts['in-progress']).toBe(1);
     expect(counts.unread).toBe(0);
   });

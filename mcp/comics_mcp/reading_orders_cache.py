@@ -3,7 +3,7 @@ import re
 import pathlib
 from typing import Optional, Dict, Any, List
 
-CACHE_DIR = pathlib.Path("/opt/comics-now/metadata/reading_orders")
+CACHE_DIR = pathlib.Path(__file__).resolve().parents[2] / "metadata" / "reading_orders"
 
 
 def slugify(text: str) -> str:

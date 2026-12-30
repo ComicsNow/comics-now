@@ -119,7 +119,7 @@ describe('Library Smartlists Modular Units', () => {
 
     test('getReadingListsForPublisher filters cached lists', () => {
       env.sandbox.setCachedReadingLists([
-        { id: 'l1', name: 'Batman Event', publishers: ['DC Comics'] },
+        { id: 'l1', name: 'Nightward Event', publishers: ['DC Comics'] },
         { id: 'l2', name: 'Secret Wars', publishers: ['Marvel'] }
       ]);
 
@@ -152,7 +152,7 @@ describe('Library Smartlists Modular Units', () => {
   describe('counters.js', () => {
     test('rebuildMangaSmartLists splits comics into manga and non-manga collections', () => {
       env.state.comicIdMap.set('c1', { id: 'c1', name: 'Berserk 01', mangaMode: true });
-      env.state.comicIdMap.set('c2', { id: 'c2', name: 'Batman 01', mangaMode: false });
+      env.state.comicIdMap.set('c2', { id: 'c2', name: 'Nightward 01', mangaMode: false });
 
       env.sandbox.rebuildMangaSmartLists();
 

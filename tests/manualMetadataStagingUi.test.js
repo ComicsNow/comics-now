@@ -51,7 +51,7 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
       <div id="metadata-content">
         <section id="metadata-sub-cv">
           <form id="search-form">
-            <input id="cv-query" value="Batman" />
+            <input id="cv-query" value="Nightward" />
             <select id="cv-resources">
               <option value="issue">Issue</option>
             </select>
@@ -94,8 +94,8 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
 
     sandbox = {
       window: {
-        currentComic: { id: 'comic-123', name: 'Batman 001.cbz', filename: 'Batman 001.cbz' },
-        currentMetadata: { Series: 'Batman' }
+        currentComic: { id: 'comic-123', name: 'Nightward 001.cbz', filename: 'Nightward 001.cbz' },
+        currentMetadata: { Series: 'Nightward' }
       },
       document,
       console,
@@ -103,8 +103,8 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
       clearTimeout,
       state: {
         API_BASE_URL: '',
-        currentComic: { id: 'comic-123', name: 'Batman 001.cbz', filename: 'Batman 001.cbz' },
-        currentMetadata: { Series: 'Batman' },
+        currentComic: { id: 'comic-123', name: 'Nightward 001.cbz', filename: 'Nightward 001.cbz' },
+        currentMetadata: { Series: 'Nightward' },
         metadataHasUnsavedChanges: false,
         renderMetadataDisplay: jest.fn(),
         sanitizeMetadata: jest.fn(m => m)
@@ -126,15 +126,15 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
         id: 'external-gcd-1',
         type: 'issue',
         source: 'gcd',
-        name: 'Batman #1',
-        volumeName: 'Batman',
+        name: 'Nightward #1',
+        volumeName: 'Nightward',
         issueNumber: '1',
         fullMetadata: {
-          Title: 'Batman',
-          Series: 'Batman',
+          Title: 'Nightward',
+          Series: 'Nightward',
           Number: '1',
           Publisher: 'DC Comics',
-          Writer: 'Scott Snyder'
+          Writer: 'Sven Snell'
         }
       }
     ];
@@ -164,19 +164,19 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
         id: 'external-gcd-1',
         type: 'issue',
         source: 'gcd',
-        name: 'Batman #1',
-        volumeName: 'Batman',
+        name: 'Nightward #1',
+        volumeName: 'Nightward',
         issueNumber: '1',
-        fullMetadata: { Series: 'Batman', Number: '1', Publisher: 'DC Comics' }
+        fullMetadata: { Series: 'Nightward', Number: '1', Publisher: 'DC Comics' }
       },
       {
         id: 'external-metron-2',
         type: 'issue',
         source: 'metron',
-        name: 'Batman #1',
-        volumeName: 'Batman (2011)',
+        name: 'Nightward #1',
+        volumeName: 'Nightward (2011)',
         issueNumber: '1',
-        fullMetadata: { Series: 'Batman', Title: 'The Court of Owls', Number: '1' }
+        fullMetadata: { Series: 'Nightward', Title: 'The Council of Crows', Number: '1' }
       }
     ];
 
@@ -224,15 +224,15 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
         id: 'external-gcd-1',
         type: 'issue',
         source: 'gcd',
-        name: 'Batman #1',
-        fullMetadata: { Series: 'Batman', Number: '1', Publisher: 'DC Comics' }
+        name: 'Nightward #1',
+        fullMetadata: { Series: 'Nightward', Number: '1', Publisher: 'DC Comics' }
       },
       {
         id: 'external-metron-2',
         type: 'issue',
         source: 'metron',
-        name: 'Batman #1',
-        fullMetadata: { Series: 'Batman', Title: 'The Court of Owls', Number: '1' }
+        name: 'Nightward #1',
+        fullMetadata: { Series: 'Nightward', Title: 'The Council of Crows', Number: '1' }
       }
     ];
 
@@ -244,8 +244,8 @@ describe('Manual Tagging Source Staging Tray & Gemini Flash Synthesis UI', () =>
     stageBtns[1].click();
 
     const synthResult = {
-      Series: 'Batman',
-      Title: 'The Court of Owls',
+      Series: 'Nightward',
+      Title: 'The Council of Crows',
       Number: '1',
       Publisher: 'DC Comics'
     };

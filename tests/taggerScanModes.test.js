@@ -27,7 +27,7 @@ const {
   getScanScopeCounts
 } = require('../server/services/tagger');
 
-const completeMeta = { Series: 'Batman', Publisher: 'DC Comics', Number: '1', Year: '2016' };
+const completeMeta = { Series: 'Nightward', Publisher: 'DC Comics', Number: '1', Year: '2016' };
 
 describe('resolveScanMode', () => {
   beforeEach(() => {
@@ -68,7 +68,7 @@ describe('runComicTagger scoped scan modes', () => {
   let dbRunSpy;
   let metaSpy;
 
-  function mockSingleComic(name = 'Batman 01.cbz') {
+  function mockSingleComic(name = 'Nightward 01.cbz') {
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs.promises, 'readdir').mockResolvedValue([{ name, isFile: () => true }]);
     jest.spyOn(fs.promises, 'stat').mockResolvedValue({ mtimeMs: 10000 });

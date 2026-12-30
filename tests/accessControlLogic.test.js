@@ -30,7 +30,7 @@ describe('Access Control Logic (Pure)', () => {
     test('user with root_folder child_access gets access', async () => {
         const accessList = [{ accessType: 'root_folder', accessValue: METADATA_ROOT, direct_access: 0, child_access: 1 }];
         const result = await checkComicAccess({
-            userId: 2, userRole: 'user', comicPath: `${METADATA_ROOT}/Marvel/Spider-Man/issue1.cbz`, publisher: 'Marvel', series: 'Spider-Man', rootFolders: ROOT_FOLDERS, comicId: null, preFetchedAccessList: accessList, dbAllFunc: mockDbAll
+            userId: 2, userRole: 'user', comicPath: `${METADATA_ROOT}/Marvel/Newt-Man/issue1.cbz`, publisher: 'Marvel', series: 'Newt-Man', rootFolders: ROOT_FOLDERS, comicId: null, preFetchedAccessList: accessList, dbAllFunc: mockDbAll
         });
         expect(result).toBe(true);
     });
@@ -41,7 +41,7 @@ describe('Access Control Logic (Pure)', () => {
             { accessType: 'publisher', accessValue: 'Marvel', direct_access: 0, child_access: 1 }
         ];
         const result = await checkComicAccess({
-            userId: 3, userRole: 'user', comicPath: `${METADATA_ROOT}/Marvel/Spider-Man/issue1.cbz`, publisher: 'Marvel', series: 'Spider-Man', rootFolders: ROOT_FOLDERS, comicId: null, preFetchedAccessList: accessList, dbAllFunc: mockDbAll
+            userId: 3, userRole: 'user', comicPath: `${METADATA_ROOT}/Marvel/Newt-Man/issue1.cbz`, publisher: 'Marvel', series: 'Newt-Man', rootFolders: ROOT_FOLDERS, comicId: null, preFetchedAccessList: accessList, dbAllFunc: mockDbAll
         });
         expect(result).toBe(true);
     });

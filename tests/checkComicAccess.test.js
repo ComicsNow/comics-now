@@ -8,9 +8,9 @@ describe('checkComicAccess', () => {
     const result = await checkComicAccess({
       userId: 1,
       userRole: 'admin',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: [] // empty access list, should still be true for admin
@@ -25,9 +25,9 @@ describe('checkComicAccess', () => {
     const result = await checkComicAccess({
       userId: 2,
       userRole: 'user',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: accessList
@@ -42,9 +42,9 @@ describe('checkComicAccess', () => {
     const result = await checkComicAccess({
       userId: 3,
       userRole: 'user',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: accessList
@@ -60,9 +60,9 @@ describe('checkComicAccess', () => {
     const result = await checkComicAccess({
       userId: 4,
       userRole: 'user',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: accessList
@@ -77,9 +77,9 @@ describe('checkComicAccess', () => {
     const result = await checkComicAccess({
       userId: 5,
       userRole: 'user',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: accessList
@@ -91,14 +91,14 @@ describe('checkComicAccess', () => {
     const accessList = [
       { accessType: 'root_folder', accessValue: ROOT, direct_access: 1, child_access: 0 },
       { accessType: 'publisher', accessValue: 'Marvel', direct_access: 1, child_access: 0 },
-      { accessType: 'series', accessValue: 'Spider-Man', direct_access: 1, child_access: 0 },
+      { accessType: 'series', accessValue: 'Newt-Man', direct_access: 1, child_access: 0 },
     ];
     const result = await checkComicAccess({
       userId: 6,
       userRole: 'user',
-      comicPath: `${ROOT}/Marvel/Spider-Man/issue1.cbz`,
+      comicPath: `${ROOT}/Marvel/Newt-Man/issue1.cbz`,
       publisher: 'Marvel',
-      series: 'Spider-Man',
+      series: 'Newt-Man',
       rootFolders: ROOT_FOLDERS,
       comicId: null,
       preFetchedAccessList: accessList

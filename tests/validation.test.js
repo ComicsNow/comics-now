@@ -103,7 +103,7 @@ describe('validateSearchQuery', () => {
   });
 
   test('trims whitespace', () => {
-    expect(validateSearchQuery('  batman  ').sanitized).toBe('batman');
+    expect(validateSearchQuery('  nightward  ').sanitized).toBe('nightward');
   });
 
   test('rejects queries longer than 500 characters', () => {
@@ -114,6 +114,6 @@ describe('validateSearchQuery', () => {
   });
 
   test('accepts valid queries', () => {
-    expect(validateSearchQuery('Spider-Man').valid).toBe(true);
+    expect(validateSearchQuery('Newt-Man').valid).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ describe('POST /api/v1/users/:userId/access', () => {
   let accessHandler;
 
   const COMICS = [
-    { path: '/comics/DC Comics/Batman/Batman 1.cbz', publisher: 'DC Comics', series: 'Batman' },
+    { path: '/comics/DC Comics/Nightward/Nightward 1.cbz', publisher: 'DC Comics', series: 'Nightward' },
     { path: '/comics/IDW Publishing/X/X 1.cbz', publisher: 'IDW Publishing', series: 'X' },
     { path: '/elsewhere/Other/Other 1.cbz', publisher: 'Other Pub', series: 'Y' }
   ];
@@ -94,7 +94,7 @@ describe('POST /api/v1/users/:userId/access', () => {
       body: {
         access: [
           { accessType: 'publisher', accessValue: 'DC Comics', direct_access: true, child_access: true },
-          { accessType: 'series', accessValue: 'Batman', direct_access: true, child_access: true }
+          { accessType: 'series', accessValue: 'Nightward', direct_access: true, child_access: true }
         ]
       }
     };
@@ -117,7 +117,7 @@ describe('POST /api/v1/users/:userId/access', () => {
       params: { userId: 'u1' },
       body: {
         access: [
-          { accessType: 'series', accessValue: 'Batman', direct_access: true, child_access: true }
+          { accessType: 'series', accessValue: 'Nightward', direct_access: true, child_access: true }
         ]
       }
     };
@@ -129,13 +129,13 @@ describe('POST /api/v1/users/:userId/access', () => {
       ['DELETE FROM user_library_access WHERE userId = ?', ['u1']],
       [
         'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',
-        ['u1', 'series', 'Batman', 1, 0]
+        ['u1', 'series', 'Nightward', 1, 0]
       ]
     ]);
     expect(deps.log).toHaveBeenCalledWith(
       'INFO',
       'ACCESS',
-      expect.stringContaining('Normalized series:Batman')
+      expect.stringContaining('Normalized series:Nightward')
     );
   });
 
@@ -144,7 +144,7 @@ describe('POST /api/v1/users/:userId/access', () => {
       params: { userId: 'u1' },
       body: {
         access: [
-          { accessType: 'comic', accessValue: '/comics/DC Comics/Batman/Batman 1.cbz', direct_access: true },
+          { accessType: 'comic', accessValue: '/comics/DC Comics/Nightward/Nightward 1.cbz', direct_access: true },
           { accessType: 'folder', accessValue: '/comics/DC Comics', direct_access: true, child_access: true }
         ]
       }
@@ -159,7 +159,7 @@ describe('POST /api/v1/users/:userId/access', () => {
       ['DELETE FROM user_library_access WHERE userId = ?', ['u1']],
       [
         'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, 0)',
-        ['u1', 'comic', '/comics/DC Comics/Batman/Batman 1.cbz', 1]
+        ['u1', 'comic', '/comics/DC Comics/Nightward/Nightward 1.cbz', 1]
       ],
       [
         'INSERT INTO user_library_access (userId, accessType, accessValue, direct_access, child_access) VALUES (?, ?, ?, ?, ?)',

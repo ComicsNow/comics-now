@@ -8,7 +8,7 @@ describe('runComicTagger per-run consolidated scan audit logging', () => {
   beforeEach(() => {
     jest.resetModules();
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'runner-audit-'));
-    fs.writeFileSync(path.join(tmpDir, 'Batman 001.cbz'), 'a');
+    fs.writeFileSync(path.join(tmpDir, 'Nightward 001.cbz'), 'a');
     fs.writeFileSync(path.join(tmpDir, 'Skipped 002.cbz'), 'b');
     fs.writeFileSync(path.join(tmpDir, 'Broken 003.cbz'), 'c');
   });
@@ -22,8 +22,8 @@ describe('runComicTagger per-run consolidated scan audit logging', () => {
     const saveRunScanLog = jest.fn().mockResolvedValue({ success: true });
     const callTaggerEngineWithProgress = jest.fn(async (_url, reqBody) => {
       expect(reqBody.skip_scan_log).toBe(true);
-      if (reqBody.path.endsWith('Batman 001.cbz')) {
-        return { status: 'tagged', matched_title: 'Batman #1', confidence: 0.96, source: 'ComicVine', metadata: {} };
+      if (reqBody.path.endsWith('Nightward 001.cbz')) {
+        return { status: 'tagged', matched_title: 'Nightward #1', confidence: 0.96, source: 'ComicVine', metadata: {} };
       }
       return { status: 'failed', error: 'No match' };
     });

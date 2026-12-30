@@ -46,13 +46,13 @@ describe('Admin Rename Route', () => {
     // Mock existsSync, access, and rename
     jest.spyOn(fs, 'existsSync').mockImplementation((p) => {
       if (p === '/comics') return true;
-      if (p === '/comics/Justice League.cbz') return true;
+      if (p === '/comics/Harbour Guild.cbz') return true;
       return false; // new path does not exist, safe to rename
     });
 
     jest.spyOn(fs.promises, 'access').mockImplementation(async (p) => {
       if (p === '/comics') return;
-      if (p === '/comics/Justice League.cbz') return;
+      if (p === '/comics/Harbour Guild.cbz') return;
       throw new Error("ENOENT");
     });
 
@@ -62,10 +62,10 @@ describe('Admin Rename Route', () => {
     deps.dbAll.mockResolvedValue([
       {
         id: '123',
-        path: '/comics/Justice League.cbz',
-        name: 'Justice League.cbz',
+        path: '/comics/Harbour Guild.cbz',
+        name: 'Harbour Guild.cbz',
         metadata: JSON.stringify({
-          Series: 'Justice League: The Omega Act',
+          Series: 'Harbour Guild: The Mock Act',
           Number: '1',
           Publisher: 'DC Comics',
           'Cover Date': '2025-12-01'
@@ -90,17 +90,17 @@ describe('Admin Rename Route', () => {
       errors: 0,
       results: [
         {
-          file: 'Justice League.cbz',
+          file: 'Harbour Guild.cbz',
           success: true,
-          newName: '01 Justice League: The Omega Act [DC Comics] (2025).cbz',
-          output: 'Renamed to: 01 Justice League: The Omega Act [DC Comics] (2025).cbz'
+          newName: '01 Harbour Guild: The Mock Act [DC Comics] (2025).cbz',
+          output: 'Renamed to: 01 Harbour Guild: The Mock Act [DC Comics] (2025).cbz'
         }
       ]
     }));
 
     expect(renameSpy).toHaveBeenCalledWith(
-      '/comics/Justice League.cbz',
-      '/comics/01 Justice League: The Omega Act [DC Comics] (2025).cbz'
+      '/comics/Harbour Guild.cbz',
+      '/comics/01 Harbour Guild: The Mock Act [DC Comics] (2025).cbz'
     );
 
     // A kept original is intentionally not renamed, and its link is left untouched.

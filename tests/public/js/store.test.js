@@ -309,13 +309,13 @@ describe('Store Architecture (Phase 1)', () => {
 
       actions.setView('series', {
         publisher: 'Marvel',
-        series: 'Spider-Man',
+        series: 'Newt-Man',
         folder: '/comics'
       });
 
       expect(store.get('currentView')).toBe('series');
       expect(store.get('currentPublisher')).toBe('Marvel');
-      expect(store.get('currentSeries')).toBe('Spider-Man');
+      expect(store.get('currentSeries')).toBe('Newt-Man');
       expect(store.get('currentRootFolder')).toBe('/comics');
       expect(listener).toHaveBeenCalledWith(expect.objectContaining({ view: 'series' }));
     });

@@ -23,7 +23,7 @@ describe('Progress JS Module', () => {
             'DC': {
               _counts: { unread: 5, read: 2 },
               series: {
-                'Batman': {
+                'Nightward': {
                   _counts: { unread: 3, read: 1 },
                   _hasDetails: false
                 }
@@ -106,9 +106,9 @@ describe('Progress JS Module', () => {
 
   describe('updateLazyLoadingCounts', () => {
     it('should correctly increment and decrement counts', () => {
-      sandbox.updateLazyLoadingCounts('Folder1', 'DC', 'Batman', 'unread', 'read');
+      sandbox.updateLazyLoadingCounts('Folder1', 'DC', 'Nightward', 'unread', 'read');
 
-      const seriesData = sandbox.state.library['Folder1'].publishers['DC'].series['Batman'];
+      const seriesData = sandbox.state.library['Folder1'].publishers['DC'].series['Nightward'];
       expect(seriesData._counts.unread).toBe(2);
       expect(seriesData._counts.read).toBe(2);
 
@@ -119,9 +119,9 @@ describe('Progress JS Module', () => {
 
     it('should do nothing if library is not lazy loaded', () => {
       sandbox.state.library._isLazyLoaded = false;
-      sandbox.updateLazyLoadingCounts('Folder1', 'DC', 'Batman', 'unread', 'read');
+      sandbox.updateLazyLoadingCounts('Folder1', 'DC', 'Nightward', 'unread', 'read');
 
-      const seriesData = sandbox.state.library['Folder1'].publishers['DC'].series['Batman'];
+      const seriesData = sandbox.state.library['Folder1'].publishers['DC'].series['Nightward'];
       expect(seriesData._counts.unread).toBe(3); // unchanged
     });
   });
