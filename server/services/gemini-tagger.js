@@ -13,9 +13,8 @@
  * Falls back to standard tagger cover matching (pHash) with zero alteration.
  */
 
-const cryptoVault = require('../utils/crypto-vault');
 const { startMidnightPacificScheduler } = require('./gemini-quota');
-const { getConfig, checkAndIncrementQuota } = require('./gemini-tag/resolver');
+const { loadGeminiConfig, checkAndIncrementQuota } = require('./gemini-tag/resolver');
 const { evaluateWithGemini } = require('./gemini-tag/evaluator');
 
 let isHookInstalled = false;
@@ -50,69 +49,7 @@ function createTaggerFetch(ctx, getBaseFetch = () => globalThis.fetch) {
       return originalFetch(input, init);
     }
 
-    const config = getConfig(ctx);
-
-    if (ctx.db && typeof ctx.db.dbGet === 'function') {
-      try {
-        const enabledRow = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiCoverMatchEnabled'");
-        if (enabledRow && enabledRow.value !== undefined && enabledRow.value !== null) {
-          let parsedEnabled = enabledRow.value;
-          try { parsedEnabled = JSON.parse(enabledRow.value); } catch { parsedEnabled = enabledRow.value; }
-          config.enabled = parsedEnabled !== false && parsedEnabled !== 'false' && parsedEnabled !== 0 && parsedEnabled !== '0';
-          if (ctx.config) ctx.config.geminiCoverMatchEnabled = config.enabled;
-        }
-      } catch (_) {}
-    }
-
-    if (!config.termsAccepted && ctx.db && typeof ctx.db.dbGet === 'function') {
-      try {
-        const row = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiTermsAccepted'");
-        if (row && (row.value === 'true' || row.value === '"true"' || row.value === true)) {
-          config.termsAccepted = true;
-          if (ctx.config) ctx.config.geminiTermsAccepted = true;
-        }
-      } catch (_) {}
-    }
-
-    if ((!config.apiKey || config.apiKey.startsWith('enc:v1:')) && ctx.db && typeof ctx.db.dbGet === 'function') {
-      try {
-        const keyRow = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiApiKey'");
-        if (keyRow?.value) {
-          let rawVal = keyRow.value;
-          try { rawVal = JSON.parse(rawVal); } catch { rawVal = keyRow.value; }
-          config.apiKey = (cryptoVault.decrypt(rawVal) || rawVal || '').trim();
-          if (ctx.config) ctx.config.geminiApiKey = config.apiKey;
-        }
-      } catch (_) {}
-    }
-
-    if (ctx.db && typeof ctx.db.dbGet === 'function') {
-      try {
-        const thinkingRow = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiThinkingLevel'");
-        if (thinkingRow?.value) {
-          let rawThinking = thinkingRow.value;
-          try { rawThinking = JSON.parse(rawThinking); } catch { rawThinking = thinkingRow.value; }
-          const clean = String(rawThinking).toLowerCase().trim();
-          if (['minimal', 'low', 'medium', 'high'].includes(clean)) {
-            config.thinkingLevel = clean;
-            if (ctx.config) ctx.config.geminiThinkingLevel = clean;
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const modelRow = await ctx.db.dbGet("SELECT value FROM settings WHERE key = 'geminiModel'");
-        if (modelRow?.value) {
-          let rawModel = modelRow.value;
-          try { rawModel = JSON.parse(rawModel); } catch { rawModel = modelRow.value; }
-          const cleanModel = String(rawModel).trim();
-          if (cleanModel) {
-            config.model = cleanModel;
-            if (ctx.config) ctx.config.geminiModel = cleanModel;
-          }
-        }
-      } catch (_) {}
-    }
+    const config = await loadGeminiConfig(ctx);
 
     // If Gemini is disabled, has no API key, or terms have not been accepted, pass through completely unaltered
     if (!config.enabled || !config.apiKey || !config.termsAccepted) {

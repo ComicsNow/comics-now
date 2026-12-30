@@ -9,6 +9,7 @@ const { getTaggerAuthHeaders } = require('../tagger-process');
 const { getComicPages, extractPageBuffer } = require('../library-pages');
 const { buildTaggedDbMeta, checkFileSuccess } = require('./persist');
 const companionSync = require('./companion-sync');
+const { describeMatch } = require('./source-choice');
 
 let pendingMatchState = null;
 let userChoiceResolver = null;
@@ -42,22 +43,10 @@ function clearReviewState(cancelled) {
 function buildReviewState(entryName, filePath, resCandidates, options = {}) {
   const absolutePath = path.isAbsolute(filePath) ? filePath : path.resolve(filePath);
   
-  const formattedMatches = (resCandidates || []).map((c, index) => {
-    const meta = c.metadata || {};
-    const candidateTitle = meta.title || (meta.series ? `${meta.series} #${meta.number || meta.issue || '?'}` : 'Unknown Title');
-    return {
-      choice: String(index + 1),
-      title: candidateTitle,
-      year: meta.publish_date ? new Date(meta.publish_date).getFullYear().toString() : (meta.year || 'Unknown Year'),
-      issue: meta.issue || meta.number || '?',
-      publisher: meta.publisher || 'Unknown Publisher',
-      extra: meta.description ? meta.description.substring(0, 150) + '...' : null,
-      coverUrl: meta.cover_image_url || null,
-      fullMetadata: meta,
-      score: c.score,
-      source: c.source
-    };
-  });
+  const formattedMatches = (resCandidates || []).map((candidate, index) => ({
+    choice: String(index + 1),
+    ...describeMatch(candidate)
+  }));
 
   for (const m of formattedMatches) {
     const isBlockedCover = !m.coverUrl || m.coverUrl.includes('comics.org');

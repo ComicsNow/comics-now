@@ -82,7 +82,7 @@ def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
     score = 0.0
     candidates = []
 
-    def add_candidate(meta, score_val, source):
+    def add_candidate(meta, score_val, source, source_records):
         if meta and score_val >= lower_threshold:
             m_url = source if (isinstance(source, str) and (source.startswith('http') or '.com' in source)) else meta.get('source_url', '')
             meta["source_url"] = m_url or source or meta.get('source_url', '')
@@ -92,7 +92,8 @@ def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
                     "metadata": meta,
                     "score": s_val,
                     "source": source,
-                    "matching_url": m_url
+                    "matching_url": m_url,
+                    "source_records": source_records
                 })
                 if on_progress:
                     src_label = source.split('/')[2] if (isinstance(source, str) and '://' in source) else source
@@ -141,11 +142,12 @@ def process_single_cbz_file(file_path, comicvine_api_key, google_books_api_key=N
             metron_pass=metron_pass,
             enabled_sources=enabled_sources,
             on_progress=on_prog_cb,
-            existing_meta=existing_meta
+            existing_meta=existing_meta,
+            keep_records=True
         )
 
         for m, s_val, src in consolidated_cands:
-            add_candidate(m, s_val, src)
+            add_candidate(m, s_val, src, m.pop("source_records", []))
             if s_val > score:
                 metadata = m
                 score = s_val

@@ -18,6 +18,7 @@ import {
 } from '../globals.js';
 import { appendLocalCtLogLine } from './logging.js';
 import { fetchCtScopeCounts } from './scan.js';
+import { renderMatchSources } from './match-sources.js';
 
 const global = typeof canonicalGlobal !== 'undefined' ? canonicalGlobal : new Proxy(typeof window !== 'undefined' ? window : globalThis, {
   get: (t, p) => (typeof state !== 'undefined' && p in state) ? state[p] : t[p],
@@ -140,6 +141,8 @@ export async function fetchPendingMatchDetails(isManual = false) {
     }
 
     const matchesToRender = details.matches || [];
+    const chosen = details.fileName === lastRenderedFileName
+      ? document.querySelector('.ct-match-select:checked')?.dataset.choice : null;
 
     if (details.fileName !== lastRenderedFileName) {
       clearCtMatches();
@@ -158,7 +161,12 @@ export async function fetchPendingMatchDetails(isManual = false) {
     if (noMatchesDiv) noMatchesDiv.classList.add('hidden');
     if (matchTable) matchTable.classList.remove('hidden');
     
-    if (ctMatchBody) renderContent(ctMatchBody, safeRaw(matchHtml));
+    if (ctMatchBody) {
+      renderContent(ctMatchBody, safeRaw(matchHtml));
+      renderMatchSources(matchesToRender, () => fetchPendingMatchDetails(true));
+      const chosenRadio = chosen && document.getElementById(`match-${chosen}`);
+      if (chosenRadio) chosenRadio.checked = true;
+    }
   } catch (error) {
     console.error('[CT] Error fetching match details:', error);
   } finally {

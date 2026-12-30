@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { chooseSources, publicMatches } = require('../../../services/tagger/source-choice');
 
 const VALID_SCAN_MODES = ['default', 'unmatched', 'existing-xml', 'force'];
 
@@ -75,6 +76,16 @@ module.exports = function attachExecutionRoutes(router, deps) {
     }
   });
 
+  router.post('/api/v1/tag-comics-now/sources', async (req, res) => {
+    try {
+      const { choice, used } = req.body || {};
+      await chooseSources({ choice, used, getPending: getPendingMatch });
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(400).json({ ok: false, message: e.message });
+    }
+  });
+
   router.post('/api/v1/tag-comics-now/skip', async (req, res) => {
     try {
       skipCurrentMatch();
@@ -107,6 +118,7 @@ module.exports = function attachExecutionRoutes(router, deps) {
     const { previewBuffer, waitingLogId, ...safePending } = pending || {};
     res.json({
       ...safePending,
+      ...(safePending.matches ? { matches: publicMatches(safePending.matches) } : {}),
       waitingForResponse: !!(pending && pending.waitingForResponse),
       isRunning: running || fileRunning
     });
@@ -123,7 +135,7 @@ module.exports = function attachExecutionRoutes(router, deps) {
       const response = {
         ...safePending,
         firstPageUrl: null,
-        matches: pending.matches || []
+        matches: publicMatches(pending.matches)
       };
 
       if (log) log('INFO', 'CT', `Returning pending details: ${response.matches.length} candidate(s)`);

@@ -149,13 +149,14 @@ def enrich_metadata_from_other_sources(primary_meta, all_candidates, lower_thres
     return merged
 
 
-def consolidate_all_candidates(candidates_list, codex=None):
+def consolidate_all_candidates(candidates_list, codex=None, keep_records=False):
     """
     Consolidates a list of candidates from multiple sources.
     Candidates that refer to the same comic (matching ISBN or similar series/alt_titles
     and matching volume/issue number) are grouped together. In each group, the metadata
     fields are synthesized across all group candidates using field-by-field best selection.
     Returns a sorted list of consolidated (metadata_dict, score, source_url) candidates.
+    With keep_records, each metadata dict also has "source_records": what every source said by itself.
     """
     if not candidates_list:
         return []
@@ -206,6 +207,8 @@ def consolidate_all_candidates(candidates_list, codex=None):
         best_score = max(c["score"] for c in group)
         merged_meta = merge_best_metadata_fields(group, codex=codex)
         source_url = merged_meta.get("source_url") or group[0]["source"]
+        if keep_records:
+            merged_meta["source_records"] = [cand["metadata"] for cand in group]
         results.append((merged_meta, best_score, source_url))
 
     # Sort results by score descending
@@ -231,7 +234,7 @@ def query_all_sources_sequentially(filename, cover_path=None, comicvine_api_key=
                                    metron_user=None, metron_pass=None,
                                    gcd_user=None, gcd_pass=None,
                                    enabled_sources=None, on_progress=None,
-                                   existing_meta=None, publisher_codex=None):
+                                   existing_meta=None, publisher_codex=None, keep_records=False):
     """
     Queries all enabled sources concurrently to gather metadata across providers.
     All candidates are synthesized using field-by-field best metadata selection.
@@ -310,7 +313,7 @@ def query_all_sources_sequentially(filename, cover_path=None, comicvine_api_key=
             raw_candidates.extend(results_by_idx[idx])
 
     # Consolidate all candidates across sources using field-by-field best selection
-    consolidated = consolidate_all_candidates(raw_candidates, codex=publisher_codex)
+    consolidated = consolidate_all_candidates(raw_candidates, codex=publisher_codex, keep_records=keep_records)
     return consolidated
 
 
